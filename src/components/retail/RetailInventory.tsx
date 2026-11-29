@@ -25,8 +25,6 @@ type FormState = {
   selling_price: string;
   pack_quantity: string;
   pack_price: string;
-  carton_quantity: string;
-  carton_price: string;
   barcode: string;
   min_stock: string;
   category: string;
@@ -49,8 +47,6 @@ const emptyForm = (): FormState => ({
   selling_price: "",
   pack_quantity: "",
   pack_price: "",
-  carton_quantity: "",
-  carton_price: "",
   barcode: "",
   min_stock: "0",
   category: "",
@@ -181,8 +177,6 @@ export function RetailInventory() {
         selling_price: full.selling_price || "",
         pack_quantity: blankIfZero(variant?.pack_quantity || full.pack_quantity),
         pack_price: blankIfZero(variant?.pack_price || full.pack_price),
-        carton_quantity: blankIfZero(variant?.carton_quantity || full.carton_quantity),
-        carton_price: blankIfZero(variant?.carton_price || full.carton_price),
         barcode: full.barcode || "",
         min_stock: full.min_stock || "0",
         category: full.category || "",
@@ -203,12 +197,8 @@ export function RetailInventory() {
     if (!(piece >= 0)) return "Enter a piece selling price.";
     const packQty = Number(form.pack_quantity || 0);
     const packPrice = Number(form.pack_price || 0);
-    if (packQty > 0 && !(packPrice > 0)) return "Enter the pack price.";
-    if (packPrice > 0 && !(packQty > 0)) return "Enter how many pieces are in one pack.";
-    const cartonQty = Number(form.carton_quantity || 0);
-    const cartonPrice = Number(form.carton_price || 0);
-    if (cartonQty > 0 && !(cartonPrice > 0)) return "Enter the carton price.";
-    if (cartonPrice > 0 && !(cartonQty > 0)) return "Enter how many pieces are in one carton.";
+    if (packQty > 0 && !(packPrice > 0)) return "Enter the packet price.";
+    if (packPrice > 0 && !(packQty > 0)) return "Enter how many pieces are in one packet.";
     if (form.quantity !== "" && Number(form.quantity) < 0) return "Quantity cannot be negative.";
     return "";
   }
@@ -234,8 +224,9 @@ export function RetailInventory() {
       garment_type: form.garment_type,
       pack_quantity: form.pack_quantity || "0",
       pack_price: form.pack_price || "0",
-      carton_quantity: form.carton_quantity || "0",
-      carton_price: form.carton_price || "0",
+      carton_quantity: "0",
+      carton_price: "0",
+      carton_barcode: "",
     };
     if (!editing && Number(form.quantity) > 0) {
       payload.opening_stock = [{ quantity: form.quantity }];
@@ -285,7 +276,7 @@ export function RetailInventory() {
       <PageHeader
         eyebrow="General retail"
         title="Inventory"
-        description="Stock each size as Economy or Jumbo. Set the piece price, the pack price, and the carton (cotton) price. POS sells all three."
+        description="Stock each size as Economy or Jumbo. Set the piece price and the packet price. POS sells a packet, or pieces from that packet."
         action={manage ? <Button onClick={openCreate}><Plus size={16} /> Add item</Button> : undefined}
       />
 
@@ -344,7 +335,7 @@ export function RetailInventory() {
         <SearchField value={list.search} onChange={list.setSearch} placeholder="Search product, item code or barcode" />
       </div>
 
-      <ListState loading={list.loading} count={list.count} emptyTitle="No inventory yet" emptyHint="Add a product with its size, type, quantity, pack and carton prices." cols={8}>
+      <ListState loading={list.loading} count={list.count} emptyTitle="No inventory yet" emptyHint="Add a product with its size, type, quantity, and packet price." cols={7}>
         <div className="card overflow-x-auto">
           <table className="min-w-[72rem] w-full text-left text-sm">
             <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
@@ -354,8 +345,7 @@ export function RetailInventory() {
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Qty</th>
                 <th className="px-4 py-3">Piece</th>
-                <th className="px-4 py-3">Per pack</th>
-                <th className="px-4 py-3">Per carton</th>
+                <th className="px-4 py-3">Packet</th>
                 {manage ? <th className="px-4 py-3" /> : null}
               </tr>
             </thead>
@@ -382,14 +372,6 @@ export function RetailInventory() {
                       <>
                         <p className="font-medium">{rs(row.pack_price)}</p>
                         <p className="text-xs text-surface-400">{pcs(row.pack_quantity)} pcs</p>
-                      </>
-                    ) : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {Number(row.carton_quantity) > 0 ? (
-                      <>
-                        <p className="font-medium">{rs(row.carton_price)}</p>
-                        <p className="text-xs text-surface-400">{pcs(row.carton_quantity)} pcs</p>
                       </>
                     ) : "—"}
                   </td>
@@ -442,27 +424,14 @@ export function RetailInventory() {
           </div>
 
           <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
-            <p className="text-sm font-medium text-surface-900">Per pack</p>
-            <p className="mb-3 text-xs text-surface-400">How many pieces are in one pack, and the price of that pack.</p>
+            <p className="text-sm font-medium text-surface-900">Packet</p>
+            <p className="mb-3 text-xs text-surface-400">How many pieces are in one packet, and the price of that packet. Pieces can still be sold on their own.</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Pieces in a pack">
+              <Field label="Pieces in a packet">
                 <Input inputMode="decimal" value={form.pack_quantity} onChange={(e) => setForm({ ...form, pack_quantity: e.target.value })} placeholder="6" />
               </Field>
-              <Field label="Pack price">
+              <Field label="Packet price">
                 <Input inputMode="decimal" value={form.pack_price} onChange={(e) => setForm({ ...form, pack_price: e.target.value })} placeholder="450" />
-              </Field>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
-            <p className="text-sm font-medium text-surface-900">Per carton</p>
-            <p className="mb-3 text-xs text-surface-400">Carton is the cotton. Pieces inside one carton, and the carton price.</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Pieces in a carton">
-                <Input inputMode="decimal" value={form.carton_quantity} onChange={(e) => setForm({ ...form, carton_quantity: e.target.value })} placeholder="24" />
-              </Field>
-              <Field label="Carton price">
-                <Input inputMode="decimal" value={form.carton_price} onChange={(e) => setForm({ ...form, carton_price: e.target.value })} placeholder="1600" />
               </Field>
             </div>
           </div>
@@ -483,8 +452,7 @@ export function RetailInventory() {
           </Field>
           {form.pack_quantity && form.pack_price ? (
             <p className="text-xs text-brand-700">
-              Piece {rs(form.selling_price || 0)} · Pack of {pcs(form.pack_quantity)} {rs(form.pack_price)}
-              {Number(form.carton_quantity) > 0 ? ` · Carton of ${pcs(form.carton_quantity)} ${rs(form.carton_price || 0)}` : ""}
+              Piece {rs(form.selling_price || 0)} · Packet of {pcs(form.pack_quantity)} {rs(form.pack_price)}
             </p>
           ) : null}
           <Button type="submit" disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : "Save item"}</Button>

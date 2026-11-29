@@ -245,31 +245,31 @@ export function RetailCounter({
                   <p className="line-clamp-2 text-sm font-semibold text-slate-900">{item.product}</p>
                   {meta ? <p className="mt-0.5 text-[11px] text-slate-400">{meta}</p> : null}
                   <p className="mt-1 text-xs font-medium text-brand-600">
-                    {item.track_stock ? `Stock: ${fmtQty(item.qty)}` : "Not tracked"}
+                    {item.track_stock ? `Stock: ${fmtQty(item.qty)} pcs` : "Not tracked"}
                   </p>
-                  <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                    <div>
-                      <p className="text-base font-bold text-brand-700">{rs(item.selling_price)}</p>
-                      {Number(item.pack_price) > 0 && Number(item.pack_quantity) > 0 ? (
-                        <button type="button" className="text-[11px] font-medium text-slate-500 hover:text-brand-700" onClick={() => addBundle(item, "pack")}>
-                          Pack {rs(item.pack_price)}
-                        </button>
-                      ) : null}
-                      {Number(item.carton_price) > 0 && Number(item.carton_quantity) > 0 ? (
-                        <button type="button" className="block text-[11px] font-medium text-slate-500 hover:text-brand-700" onClick={() => addBundle(item, "carton")}>
-                          Carton {rs(item.carton_price)}
-                        </button>
-                      ) : null}
-                    </div>
+                  <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                     <button
                       type="button"
                       disabled={out}
                       onClick={() => addBundle(item, "piece")}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600 text-lg font-semibold text-white hover:bg-brand-700 disabled:bg-slate-200"
-                      aria-label={`Add ${item.product}`}
+                      className="rounded-xl bg-slate-900 px-2 py-2 text-left text-white hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-400"
                     >
-                      +
+                      <span className="block text-[10px] font-medium uppercase tracking-wide text-white/70">Piece</span>
+                      <span className="block text-sm font-semibold">{rs(item.selling_price)}</span>
                     </button>
+                    {Number(item.pack_price) > 0 && Number(item.pack_quantity) > 0 ? (
+                      <button
+                        type="button"
+                        disabled={out || (item.track_stock && Number(item.qty) < Number(item.pack_quantity))}
+                        onClick={() => addBundle(item, "pack")}
+                        className="rounded-xl bg-brand-600 px-2 py-2 text-left text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
+                      >
+                        <span className="block text-[10px] font-medium uppercase tracking-wide text-white/70">Packet ×{fmtQty(item.pack_quantity)}</span>
+                        <span className="block text-sm font-semibold">{rs(item.pack_price)}</span>
+                      </button>
+                    ) : (
+                      <span className="grid place-items-center rounded-xl bg-slate-50 px-2 py-2 text-center text-[11px] text-slate-400">No packet</span>
+                    )}
                   </div>
                 </article>
               );
@@ -361,11 +361,11 @@ export function RetailCounter({
                 const unit = row.saleUnit || "piece";
                 const step = bundleSize(row.item, unit);
                 const shown = step > 1 ? row.qty / step : row.qty;
-                const rate = step > 1 ? (unit === "pack" ? Number(row.item.pack_price) : Number(row.item.carton_price)) : row.unit;
+                const rate = unit === "pack" ? Number(row.item.pack_price) : unit === "carton" ? Number(row.item.carton_price) : row.unit;
                 const maxPieces = row.item.track_stock ? Math.max(0, Number(row.item.qty)) : 99;
                 const maxShown = Math.max(1, Math.floor(maxPieces / step));
                 const choices = Math.min(99, Math.max(shown, maxShown));
-                const title = [row.item.product, row.item.size, typeName(row.item.garment_type), unit === "piece" ? "" : unit === "pack" ? "Pack" : "Carton"].filter(Boolean).join(" · ");
+                const title = [row.item.product, row.item.size, typeName(row.item.garment_type), unit === "piece" ? "Piece" : unit === "pack" ? "Packet" : "Carton"].filter(Boolean).join(" · ");
                 return (
                   <tr key={`${row.item.id}:${unit}`} className="border-t border-slate-50 align-middle">
                     <td className="px-4 py-2">

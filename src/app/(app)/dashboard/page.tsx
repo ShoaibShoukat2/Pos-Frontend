@@ -118,7 +118,7 @@ export default function DashboardPage() {
           user?.business_type === "pizza"
             ? "Menu, counter, today’s pizzas, cash and staff."
             : retail
-              ? "Inventory, piece / pack / carton prices, and today’s counter."
+              ? "Inventory, piece and packet prices, and today’s counter."
             : data
               ? `${data.from} → ${data.to}`
               : "Live sales, cash, people and catalog activity."
@@ -182,7 +182,7 @@ export default function DashboardPage() {
           <StatCard icon={Wallet} tone="hero" label={period === "today" ? "Sales today" : "Sales"} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Net profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={rs(data.outstanding)} href="/customers" />
-          <StatCard icon={Package} label={retail || pharmacy ? "Inventory" : "Products"} value={String(data.products)} hint={retail ? "Sizes, packs and cartons" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
+          <StatCard icon={Package} label={retail || pharmacy ? "Inventory" : "Products"} value={String(data.products)} hint={retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
         </StatGrid>
       ) : !loading && !error ? (
         <p className="text-sm text-surface-400">Numbers appear once you have report access.</p>
@@ -497,8 +497,8 @@ const PIZZA_LINKS = [
 
 function RetailShortcuts() {
   const links = [
-    { href: "/products", title: "Inventory", detail: "Name, size, Economy or Jumbo, pack and carton prices." },
-    { href: "/pos", title: "POS", detail: "Sell a piece, a pack, or a full carton." },
+    { href: "/products", title: "Inventory", detail: "Name, size, Economy or Jumbo, and the packet price." },
+    { href: "/pos", title: "POS", detail: "Sell a packet, or sell its pieces separately." },
     { href: "/stock", title: "Stock", detail: "See what came in and what left the shelf." },
   ];
   return (

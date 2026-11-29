@@ -304,6 +304,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const officeHref = user ? homeFor(user) : "/dashboard";
 
   function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece") {
+    if (isGeneralRetail(user) && unit === "carton") {
+      setError("Sell a packet, or sell pieces separately.");
+      return;
+    }
     setSelectedId(item.id);
     const step = bundleSize(item, unit);
     const key = lineKey(item.id, unit);
