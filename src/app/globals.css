@@ -339,18 +339,47 @@ th, td { overflow-wrap: break-word; }
   }
   @page room-qr { size: A4 portrait; margin: 10mm; }
   body.printing-room-qr { background: white !important; }
+  body.printing-room-qr,
+  body.printing-room-qr * {
+    overflow: visible !important;
+    max-height: none !important;
+  }
   body.printing-room-qr aside,
   body.printing-room-qr header,
   body.printing-room-qr .no-qr-print {
     display: none !important;
   }
   body.printing-room-qr main {
-    overflow: visible !important;
+    display: block !important;
     height: auto !important;
     padding: 0 !important;
+    visibility: visible !important;
+  }
+  body.printing-room-qr main,
+  body.printing-room-qr main *,
+  body.printing-room-qr #room-qr-print,
+  body.printing-room-qr #room-qr-print * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    opacity: 1 !important;
   }
   body.printing-room-qr #room-qr-print {
     page: room-qr;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: white !important;
+  }
+  body.printing-room-qr #room-qr-print img {
+    display: block !important;
+    width: 52mm !important;
+    height: 52mm !important;
+    max-width: 52mm !important;
+    margin: 3mm auto !important;
+    background: white !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   body.printing-room-qr #room-profile-print {
     display: none !important;
@@ -365,6 +394,7 @@ th, td { overflow-wrap: break-word; }
     page-break-inside: avoid;
     border: 1px solid #111 !important;
     box-shadow: none !important;
+    background: white !important;
   }
   @page room-sheet { size: A4 portrait; margin: 10mm; }
   body.printing-room-sheet { background: white !important; }

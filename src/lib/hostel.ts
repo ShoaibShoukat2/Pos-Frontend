@@ -127,8 +127,12 @@ export function roomIdFromScan(value: string) {
 
 export function printRoomQr() {
   document.body.classList.add("printing-room-qr");
-  window.print();
-  window.setTimeout(() => document.body.classList.remove("printing-room-qr"), 400);
+  const finish = () => {
+    document.body.classList.remove("printing-room-qr");
+    window.removeEventListener("afterprint", finish);
+  };
+  window.addEventListener("afterprint", finish);
+  window.requestAnimationFrame(() => window.print());
 }
 
 export function printRoomSheet() {
