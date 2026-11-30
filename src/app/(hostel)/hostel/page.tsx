@@ -12,10 +12,36 @@ import { useHostel } from "@/components/hostel/session";
 import { api } from "@/lib/api";
 import { errText, pkr, listOf, roomIdFromScan } from "@/lib/hostel";
 
+type MonthRecord = {
+  key: string;
+  label: string;
+  collected: string;
+  expenses: string | null;
+  profit: string | null;
+  payments: number;
+};
+
+type MonthMatch = {
+  id: string;
+  receipt_no: string;
+  customer: string;
+  customer_id: string;
+  amount: string;
+  date: string;
+  month_key: string;
+  month_label: string;
+  method: string;
+  branch: string;
+  received_by: string;
+};
+
 type Dash = {
   role: string;
   show_finance: boolean;
   period: { from: string; to: string };
+  cycle: { label: string; key: string; live_label: string; live_key: string; is_current: boolean; resets_on: string };
+  archive: MonthRecord[];
+  matches: MonthMatch[];
   stats: Record<string, string | number | null>;
   charts: {
     revenue: { label: string; value: number }[];
@@ -40,6 +66,8 @@ export default function HostelDashboardPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [staff, setStaff] = useState<Person[]>([]);
   const [filters, setFilters] = useState({ branch: "", month: "", employee: "", payment_status: "" });
+  const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
 
   useEffect(() => {
     api("/api/hostel/branches/").then((rows) => setBranches(listOf(rows))).catch(() => setBranches([]));
@@ -47,6 +75,11 @@ export default function HostelDashboardPage() {
       api("/api/hostel/employees/").then((rows) => setStaff(listOf(rows))).catch(() => setStaff([]));
     }
   }, [session?.role]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setSubmittedQuery(query.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [query]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -58,10 +91,11 @@ export default function HostelDashboardPage() {
       params.set("year", year);
       params.set("month", String(Number(month)));
     }
+    if (submittedQuery.length >= 2 && session?.role !== "employee") params.set("q", submittedQuery);
     api<Dash>(`/api/hostel/dashboard/?${params.toString()}`)
       .then(setData)
       .catch((err) => setError(errText(err)));
-  }, [filters]);
+  }, [filters, submittedQuery, session?.role]);
 
   const onScan = useCallback((value: string) => {
     const roomId = roomIdFromScan(value);
@@ -92,21 +126,6 @@ export default function HostelDashboardPage() {
         </Modal>
       ) : null}
       <DashHeader name={session?.full_name || ""} subtitle={`${session?.hostel_name || "Hostel"} · ${session?.role || ""}`}>
-        <select className="field" value={filters.month} onChange={(event) => setFilters({ ...filters, month: event.target.value })}>
-          <option value="">This month</option>
-          <option value="2026-01">Jan 2026</option>
-          <option value="2026-02">Feb 2026</option>
-          <option value="2026-03">Mar 2026</option>
-          <option value="2026-04">Apr 2026</option>
-          <option value="2026-05">May 2026</option>
-          <option value="2026-06">Jun 2026</option>
-          <option value="2026-07">Jul 2026</option>
-          <option value="2026-08">Aug 2026</option>
-          <option value="2026-09">Sep 2026</option>
-          <option value="2026-10">Oct 2026</option>
-          <option value="2026-11">Nov 2026</option>
-          <option value="2026-12">Dec 2026</option>
-        </select>
         {session?.role === "owner" ? (
           <select className="field" value={filters.branch} onChange={(event) => setFilters({ ...filters, branch: event.target.value })}>
             <option value="">All branches</option>
@@ -128,13 +147,23 @@ export default function HostelDashboardPage() {
         </select>
       </DashHeader>
       {error ? <DashNotice>{error}</DashNotice> : null}
+      {data && !data.cycle.is_current ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-royal-100 bg-white px-4 py-3 shadow-card">
+          <p className="text-sm text-slate-600">
+            <span className="font-semibold text-slate-900">{data.cycle.label}</span> is saved on the side. {data.cycle.live_label} starts again from zero.
+          </p>
+          <button type="button" className="btn btn-ghost" onClick={() => setFilters({ ...filters, month: "" })}>Back to this month</button>
+        </div>
+      ) : null}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0 space-y-5">
       <StatGrid cols="xl:grid-cols-5">
         {session?.role === "owner" ? <StatCard icon={Building2} label="Branches" value={String(stats?.branches ?? "—")} href="/hostel/branches" /> : null}
         <StatCard icon={BedDouble} label="Rooms" value={String(stats?.rooms ?? "—")} href="/hostel/rooms" />
         <StatCard icon={BedDouble} label="Seats" value={String(stats?.seats ?? "—")} hint={`${stats?.available ?? 0} free`} href="/hostel/seats" tone="hero" />
         <StatCard icon={Users} label="Customers" value={String(stats?.active_customers ?? "—")} hint={`${stats?.customers ?? 0} total`} href="/hostel/customers" />
-        <StatCard icon={Wallet} label={filters.month ? "Collected in period" : "Collected this month"} value={stats ? pkr(stats.month_revenue) : "—"} href="/hostel/payments/history" />
-        <StatCard icon={CircleDollarSign} label="All collected" value={stats ? pkr(stats.collected) : "—"} />
+        <StatCard icon={Wallet} label={data?.cycle.is_current === false ? `Collected · ${data.cycle.label}` : "Collected this month"} value={stats ? pkr(stats.month_revenue) : "—"} hint={data?.cycle.is_current === false ? "Closed month" : "Resets on the 1st"} href="/hostel/payments/history" />
+        <StatCard icon={CircleDollarSign} label="Collected to date" value={stats ? pkr(stats.collected) : "—"} />
         <StatCard icon={Wallet} label="Pending dues" value={stats ? pkr(stats.pending) : "—"} href="/hostel/payments" />
         <StatCard icon={Wallet} label="Overdue" value={stats ? pkr(stats.overdue) : "—"} />
         {data?.show_finance ? <StatCard icon={Wallet} label="Expenses" value={pkr(stats?.expenses)} /> : null}
@@ -204,6 +233,53 @@ export default function HostelDashboardPage() {
             </div>
           )) : <p className="text-sm text-slate-400">No payments in this period.</p>}
         </Panel>
+      </div>
+      </div>
+      <aside className="space-y-4 xl:sticky xl:top-4">
+        <Panel title="Previous months" action={filters.month ? <button type="button" className="text-xs font-semibold text-royal-700" onClick={() => setFilters({ ...filters, month: "" })}>This month</button> : null}>
+          <p className="mb-3 text-xs leading-5 text-slate-500">
+            {data?.cycle.live_label || "This month"} counts from zero. When the month ends, its record stays in this list and the next month starts again.
+          </p>
+          {session?.role !== "employee" ? (
+            <input
+              className="field mb-3 w-full"
+              placeholder="Search past months by name, receipt, or staff"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          ) : null}
+          {session?.role !== "employee" && submittedQuery.length >= 2 ? (
+            <div className="mb-3 space-y-2">
+              {data?.matches?.length ? data.matches.map((row) => (
+                <button key={row.id} type="button" onClick={() => setFilters({ ...filters, month: row.month_key })} className="block w-full rounded-xl border border-slate-100 px-3 py-2 text-left hover:bg-royal-50">
+                  <span className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium text-slate-900">{row.customer}</span>
+                    <span className="font-semibold">{pkr(row.amount)}</span>
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-400">{row.month_label} · {row.receipt_no} · {row.received_by || row.branch}</span>
+                </button>
+              )) : <p className="text-sm text-slate-400">No match in previous months.</p>}
+            </div>
+          ) : null}
+          <div className="max-h-[32rem] space-y-2 overflow-y-auto">
+            {data?.archive?.length ? data.archive.map((month) => {
+              const selected = filters.month === month.key;
+              return (
+                <button key={month.key} type="button" onClick={() => setFilters({ ...filters, month: selected ? "" : month.key })} className={`block w-full rounded-xl border px-3 py-2 text-left ${selected ? "border-royal-300 bg-royal-50" : "border-slate-100 hover:bg-royal-50"}`}>
+                  <span className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium text-slate-900">{month.label}</span>
+                    <span className="font-semibold">{pkr(month.collected)}</span>
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-400">
+                    {month.payments} payment{month.payments === 1 ? "" : "s"}
+                    {month.expenses != null ? ` · expenses ${pkr(month.expenses)}` : ""}
+                  </span>
+                </button>
+              );
+            }) : <p className="text-sm text-slate-400">No closed month yet.</p>}
+          </div>
+        </Panel>
+      </aside>
       </div>
     </div>
   );
