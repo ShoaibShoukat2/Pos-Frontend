@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 
 import { Modal, Notice, StatusPill, UploadField } from "@/components/hostel/bits";
@@ -17,6 +17,7 @@ type Finance = {
 
 export default function CustomerDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { session } = useHostel();
   const [row, setRow] = useState<any>(null);
   const [error, setError] = useState("");
@@ -33,6 +34,8 @@ export default function CustomerDetailPage() {
   const [noticeNote, setNoticeNote] = useState("");
   const [nextBed, setNextBed] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [photo, setPhoto] = useState("");
+  const [photoName, setPhotoName] = useState("");
 
   function load() {
     api(`/api/hostel/customers/${params.id}/`).then((data: any) => {
@@ -55,10 +58,48 @@ export default function CustomerDetailPage() {
     event.preventDefault();
     setError("");
     try {
-      await api(`/api/hostel/customers/${params.id}/`, { method: "PATCH", body: JSON.stringify(draft) });
+      const body: Record<string, string> = { ...draft };
+      if (photo) body.photo = photo;
+      await api(`/api/hostel/customers/${params.id}/`, { method: "PATCH", body: JSON.stringify(body) });
       setEditing(false);
+      setPhoto("");
+      setPhotoName("");
       setMessage("Customer updated.");
       load();
+    } catch (err) {
+      setError(errText(err));
+    }
+  }
+
+  async function savePhoto(value: string) {
+    setError("");
+    try {
+      await api(`/api/hostel/customers/${params.id}/`, { method: "PATCH", body: JSON.stringify({ photo: value }) });
+      setMessage("Photo updated.");
+      load();
+    } catch (err) {
+      setError(errText(err));
+    }
+  }
+
+  async function markLeft() {
+    if (!window.confirm("Mark this customer as left? Their seat becomes free.")) return;
+    setError("");
+    try {
+      await api(`/api/hostel/customers/${params.id}/check-out/`, { method: "POST", body: "{}" });
+      setMessage("Customer left. The branch manager can delete this record now.");
+      load();
+    } catch (err) {
+      setError(errText(err));
+    }
+  }
+
+  async function removeCustomer() {
+    if (!window.confirm(`Delete ${row?.full_name || "this customer"}? This removes them from the branch list.`)) return;
+    setError("");
+    try {
+      await api(`/api/hostel/customers/${params.id}/`, { method: "DELETE" });
+      router.push("/hostel/customers");
     } catch (err) {
       setError(errText(err));
     }
@@ -189,6 +230,7 @@ export default function CustomerDetailPage() {
       <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <div className="rounded-2xl border border-royal-100 bg-white p-4 shadow-card">
           {row.photo ? <img src={row.photo} alt="" className="h-44 w-full rounded-xl object-cover" /> : <div className="grid h-44 place-items-center rounded-xl bg-royal-50 text-sm text-royal-700">No photo</div>}
+          <div className="mt-3"><UploadField label="Update photo" onPick={(value) => savePhoto(value)} /></div>
           <h1 className="mt-3 font-display text-2xl text-slate-900">{row.full_name}</h1>
           <p className="text-sm text-slate-500">{row.mobile || "No phone"} · {row.cnic || "No CNIC"}</p>
           <div className="mt-2"><StatusPill value={row.status} /></div>
@@ -199,7 +241,9 @@ export default function CustomerDetailPage() {
             <a className="btn btn-ghost" target="_blank" rel="noreferrer" href={waLink(row.whatsapp || row.mobile, summary("details"))}>WhatsApp details</a>
             <a className="btn btn-ghost" target="_blank" rel="noreferrer" href={waLink(row.whatsapp || row.mobile, summary("balance"))}>Share balance</a>
             <a className="btn btn-ghost" target="_blank" rel="noreferrer" href={waLink(row.whatsapp || row.mobile, summary("reminder"))}>Rent reminder</a>
-            <button className="btn btn-ghost" onClick={() => setEditing(true)}>Edit</button>
+            <button className="btn btn-ghost" onClick={() => { setPhoto(""); setPhotoName(""); setEditing(true); }}>Update</button>
+            {session?.role !== "employee" && stay?.status === "checked_in" ? <button className="btn btn-ghost" onClick={markLeft}>Customer left</button> : null}
+            {session?.role !== "employee" && !stay ? <button className="btn btn-ghost" onClick={removeCustomer}>Delete</button> : null}
             <button className="btn btn-ghost" onClick={() => setPayOpen(true)}>Record payment</button>
             <button className="btn btn-ghost" disabled={!stay} onClick={() => setExtendOpen(true)}>Change leaving date</button>
             {stay?.status === "checked_in" && !row.notice_given_on ? <button className="btn btn-ghost" onClick={() => { setNoticeDate(todayIso()); setNoticeNote(""); setNoticeOpen(true); }}>Give notice</button> : null}
@@ -276,6 +320,11 @@ export default function CustomerDetailPage() {
             {Object.entries(draft).map(([key, value]) => (
               <label key={key} className="text-xs uppercase text-slate-500">{key === "cnic" ? "CNIC, optional" : key.replaceAll("_", " ")}<input className="field mt-1 w-full normal-case" inputMode={key === "cnic" ? "numeric" : undefined} placeholder={key === "cnic" ? "35301-3263281-7" : undefined} maxLength={key === "cnic" ? 15 : undefined} value={value} onChange={(event) => setDraft({ ...draft, [key]: key === "cnic" ? formatCnic(event.target.value) : event.target.value })} /></label>
             ))}
+            <div className="sm:col-span-2">
+              {photo || row.photo ? <img src={photo || row.photo} alt="" className="mb-2 h-28 w-28 rounded-xl object-cover" /> : null}
+              <UploadField label="Customer photo" onPick={(value, name) => { setPhoto(value); setPhotoName(name); }} />
+              <p className="mt-1 text-xs normal-case text-slate-400">{photoName ? `New photo: ${photoName}` : "Choose a new photo to replace the current one."}</p>
+            </div>
             <button className="btn btn-primary sm:col-span-2" type="submit">Save</button>
           </form>
         </Modal>
