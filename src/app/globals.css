@@ -425,6 +425,14 @@ th, td { overflow-wrap: break-word; }
   }
 }
 
+.elec-board {
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.78);
+  padding: 0.85rem;
+  box-shadow: 0 16px 40px -24px rgba(27, 13, 61, 0.45);
+}
+
 .elec-pos {
   background:
     radial-gradient(880px 420px at -8% -12%, rgba(91, 53, 168, 0.18), transparent 58%),

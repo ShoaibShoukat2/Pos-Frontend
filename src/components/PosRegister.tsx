@@ -752,8 +752,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       <div className="flex shrink-0 gap-0 border-b border-surface-200 bg-white lg:hidden">
         {([
           { id: "products" as const, label: "Products", badge: null },
-          { id: "ticket"   as const, label: "Ticket",   badge: cartQty > 0 ? cartQty : null },
-          { id: "pay"      as const, label: "Pay",       badge: null },
+          { id: "ticket"   as const, label: boxWords ? "Bill" : "Ticket", badge: cartQty > 0 ? cartQty : null },
+          { id: "pay"      as const, label: "Pay", badge: null },
         ]).map((tab) => (
           <button
             key={tab.id}
@@ -782,7 +782,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             LEFT — Product catalog
         ════════════════════════════════════════════════════════════════ */}
         <section
-          className={`flex min-h-0 flex-col overflow-hidden ${
+          className={`flex min-h-0 flex-col overflow-hidden ${boxWords ? "elec-board" : ""} ${
             mobileTab !== "products" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -791,27 +791,27 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           {/* Stats row */}
           <div className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
             <StatPill
-              label="Today"
+              label={boxWords ? "Sales today" : "Today"}
               value={rs(todaySales)}
-              sub={`${todayOrders} orders`}
+              sub={boxWords ? `${todayOrders} bills` : `${todayOrders} orders`}
             />
             <StatPill
-              label="Cash shift"
-              value={shift ? `Open` : "Closed"}
-              sub={shift ? rs(shift.expected_cash) : "Open drawer first"}
+              label={boxWords ? "Cash drawer" : "Cash shift"}
+              value={shift ? "Open" : "Closed"}
+              sub={shift ? rs(shift.expected_cash) : boxWords ? "Open the drawer" : "Open drawer first"}
               warn={!shift}
             />
             <StatPill
-              label="Items"
+              label={boxWords ? "Products" : "Items"}
               value={`${productCount + serviceCount}`}
-              sub={`${lowStock + outStock > 0 ? `${lowStock + outStock} alerts` : "All good"}`}
+              sub={lowStock + outStock > 0 ? (boxWords ? `${lowStock + outStock} need a look` : `${lowStock + outStock} alerts`) : boxWords ? "Ready" : "All good"}
               warn={lowStock + outStock > 0}
             />
             <div className="hidden sm:block lg:hidden xl:block">
               <StatPill
-                label="Online"
-                value={online ? "Live" : "Offline"}
-                sub={queued > 0 ? `${queued} pending sync` : "All synced"}
+                label={boxWords ? "Internet" : "Online"}
+                value={online ? (boxWords ? "On" : "Live") : "Off"}
+                sub={queued > 0 ? (boxWords ? `${queued} not saved yet` : `${queued} pending sync`) : boxWords ? "Saved" : "All synced"}
                 warn={!online}
               />
             </div>
@@ -842,7 +842,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               onClick={() => setCameraOpen(true)}
             >
               <QrCode size={15} />
-              <span className="hidden sm:inline">Camera</span>
+              <span className="hidden sm:inline">{boxWords ? "Scan" : "Camera"}</span>
             </button>
             <button
               type="button"
@@ -850,7 +850,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               onClick={() => openConnect().catch(() => setError("Could not start scanner link."))}
             >
               <Smartphone size={15} />
-              <span className="hidden sm:inline">Phone</span>
+              <span className="hidden sm:inline">{boxWords ? "Use phone" : "Phone"}</span>
             </button>
           </div>
 
@@ -882,7 +882,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 category === "" ? "bg-surface-900 text-white" : "bg-surface-100 text-surface-500 hover:bg-surface-200"
               }`}
             >
-              All categories
+              {boxWords ? "All" : "All categories"}
             </button>
             {categories.map((name) => (
               <button
@@ -917,7 +917,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 const modes = saleModes(item, boxWords);
                 const max    = maxSellable(item);
                 const out    = max === 0;
-                const stock  = stockTone(item);
+                const stock  = stockTone(item, boxWords);
                 const retailMeta = [item.size, garmentLabel(item.garment_type)].filter(Boolean).join(" · ");
                 return (
                   <article
@@ -955,6 +955,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         </p>
                         <div className="mt-1.5 flex items-center justify-between gap-1">
                           <span className="font-display text-base text-surface-900">
+                            {boxWords ? <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-surface-400">1 piece </span> : null}
                             {rs(item.selling_price)}
                           </span>
                           <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${stock.className}`}>
@@ -962,8 +963,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           </span>
                         </div>
                         {Number(item.pack_quantity) > 0 && Number(item.pack_price) > 0 ? (
-                          <p className="mt-1 text-[10px] text-brand-600">
-                            {boxWords ? "Box" : "Pack"} of {fmtQty(item.pack_quantity)}: {rs(item.pack_price)}
+                          <p className={`mt-1 ${boxWords ? "text-xs font-medium text-surface-700" : "text-[10px] text-brand-600"}`}>
+                            {boxWords ? "1 box" : "Pack"} of {fmtQty(item.pack_quantity)} · {rs(item.pack_price)}
                           </p>
                         ) : null}
                         {Number(item.carton_quantity) > 0 && Number(item.carton_price) > 0 ? (
@@ -977,7 +978,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     {/* Card footer action */}
                     <div className={`border-t px-2.5 py-2 ${inCart ? "border-brand-200 bg-brand-50/80" : "border-surface-100 bg-surface-50"}`}>
                       {out ? (
-                        <p className="text-center text-xs font-medium text-red-600">Out of stock</p>
+                        <p className="text-center text-xs font-medium text-red-600">{boxWords ? "Finished" : "Out of stock"}</p>
                       ) : modes.length > 1 ? (
                         <div className="flex gap-1.5">
                           {modes.map((mode) => (
@@ -1016,7 +1017,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           onClick={() => addItem(item)}
                         >
                           <Plus size={13} />
-                          Add to ticket
+                          Add to {boxWords ? "bill" : "ticket"}
                         </button>
                       )}
                     </div>
@@ -1044,9 +1045,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           <div className="shrink-0 border-b border-surface-200 bg-surface-900 px-4 py-3 text-white">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-400">Current ticket</p>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-400">{boxWords ? "This bill" : "Current ticket"}</p>
                 <p className="font-display text-lg leading-tight">
-                  {cartQty > 0 ? `${cartQty} item${cartQty !== 1 ? "s" : ""} · ${quote ? rs(quote.total) : rs(0)}` : "Empty ticket"}
+                  {cartQty > 0 ? `${cartQty} item${cartQty !== 1 ? "s" : ""} · ${quote ? rs(quote.total) : rs(0)}` : boxWords ? "Nothing added yet" : "Empty ticket"}
                 </p>
               </div>
               {cart.length > 0 ? (
@@ -1055,7 +1056,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   className="rounded-lg px-2.5 py-1.5 text-xs text-white/50 hover:bg-white/10 hover:text-white"
                   onClick={() => setCart([])}
                 >
-                  Clear
+                  Clear all
                 </button>
               ) : null}
             </div>
@@ -1072,7 +1073,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     Customer
                   </span>
                   <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                    <option value="">Walk-in</option>
+                    <option value="">{boxWords ? "No name" : "Walk-in"}</option>
                     {(snapshot?.customers || []).map((c: PosCustomer) => (
                       <option key={c.id} value={c.id}>
                         {c.name}{c.phone ? ` · ${c.phone}` : ""}
@@ -1102,13 +1103,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               <div className="px-4 py-3">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-surface-400">
-                    Items ({cart.length})
+                    {boxWords ? "On this bill" : "Items"} ({cart.length})
                   </p>
                 </div>
                 {cart.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-surface-200 py-10 text-center">
                     <ShoppingCart size={24} className="mx-auto mb-2 text-surface-300" />
-                    <p className="text-sm text-surface-400">Add products from the catalog</p>
+                    <p className="text-sm text-surface-400">{boxWords ? "Tap a product to add it here." : "Add products from the catalog"}</p>
                   </div>
                 ) : (
                   <ul className="space-y-2">
@@ -1162,7 +1163,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               {/* Discount */}
               {can("sale.discount") ? (
                 <div className="border-t border-surface-100 px-4 py-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">Discount</p>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">{boxWords ? "Less" : "Discount"}</p>
                   <div className="flex gap-2">
                     <Select
                       value={manualKind}
@@ -1188,17 +1189,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 <div className="border-t border-surface-200 bg-surface-50/60 px-4 py-3">
                   <div className="space-y-1.5 text-sm">
                     <div className="flex justify-between text-surface-500">
-                      <span>Subtotal</span>
+                      <span>{boxWords ? "Before discount" : "Subtotal"}</span>
                       <span>{rs(quote.subtotal)}</span>
                     </div>
                     {quote.manualDisc > 0 ? (
                       <div className="flex justify-between text-brand-600">
-                        <span>Discount</span>
+                        <span>{boxWords ? "Less" : "Discount"}</span>
                         <span>− {rs(quote.manualDisc)}</span>
                       </div>
                     ) : null}
                     <div className="flex justify-between border-t border-surface-200 pt-2 font-semibold text-surface-900">
-                      <span>Total</span>
+                      <span>{boxWords ? "To pay" : "Total"}</span>
                       <span className="font-display text-xl">{rs(quote.total)}</span>
                     </div>
                   </div>
@@ -1209,7 +1210,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     onClick={() => setMobileTab("pay")}
                     disabled={cart.length === 0}
                   >
-                    Proceed to payment · {rs(quote.total)}
+                    {boxWords ? "Take payment" : "Proceed to payment"} · {rs(quote.total)}
                   </button>
                 </div>
               ) : null}
@@ -1217,19 +1218,19 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               {/* Recent sales */}
               {recentSales.length > 0 ? (
                 <div className="border-t border-surface-100 px-4 py-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">Recent sales</p>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">{boxWords ? "Last bills" : "Recent sales"}</p>
                   <ul className="space-y-2">
                     {recentSales.slice(0, 3).map((row) => (
                       <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-surface-900">{row.number}</span>
-                          <span className="block truncate text-xs text-surface-400">{row.customer_name || "Walk-in"}</span>
+                          <span className="block truncate text-xs text-surface-400">{row.customer_name || (boxWords ? "No name" : "Walk-in")}</span>
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="block font-medium">{rs(row.total)}</span>
                           <span className="flex gap-2 text-xs">
-                            <button type="button" className="text-brand-600 hover:underline" onClick={() => reviewSlip(row.id, row.number)}>Slip</button>
-                            <button type="button" className="text-surface-400 hover:underline" onClick={() => openReturn(row.number)}>Return</button>
+                            <button type="button" className="text-brand-600 hover:underline" onClick={() => reviewSlip(row.id, row.number)}>{boxWords ? "Bill" : "Slip"}</button>
+                            <button type="button" className="text-surface-400 hover:underline" onClick={() => openReturn(row.number)}>{boxWords ? "Take back" : "Return"}</button>
                           </span>
                         </span>
                       </li>
@@ -1246,7 +1247,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
               {/* Amount due strip */}
               <div className="flex items-center justify-between gap-3 border-b border-surface-100 px-5 py-4">
-                <p className="text-sm font-medium text-surface-500">Amount due</p>
+                <p className="text-sm font-medium text-surface-500">{boxWords ? "To pay" : "Amount due"}</p>
                 <p className="font-display text-3xl font-semibold tabular-nums text-surface-900">
                   {quote ? rs(quote.total) : rs(0)}
                 </p>
@@ -1275,7 +1276,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-surface-400">
-                      Tendered
+                      {boxWords ? "Customer gave" : "Tendered"}
                     </p>
                     <input
                       type="number"
@@ -1286,7 +1287,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   </div>
                   <div>
                     <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-surface-400">
-                      {change >= 0 ? "Change" : "Balance due"}
+                      {change >= 0 ? (boxWords ? "Give back" : "Change") : boxWords ? "Still to pay" : "Balance due"}
                     </p>
                     <div
                       className={`flex h-[2.875rem] items-center justify-center rounded-xl border font-display text-xl font-semibold tabular-nums ${
@@ -1309,7 +1310,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600 transition-colors"
                     onClick={() => quote && setPayAmount(money(quote.total).toFixed(2))}
                   >
-                    Exact
+                    {boxWords ? "Same amount" : "Exact"}
                   </button>
                   {TENDER.map((amount) => (
                     <button
@@ -1326,7 +1327,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 {/* Warnings / feedback */}
                 {payMethod === "cash" && !shift ? (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                    No open cash shift. Open one first, or pay by card/bank.
+                    {boxWords ? "Cash drawer is closed. Open it, or use card or bank." : "No open cash shift. Open one first, or pay by card/bank."}
                   </div>
                 ) : null}
                 {error ? (
@@ -1355,10 +1356,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   style={{ height: "3.25rem" }}
                 >
                   {pending
-                    ? "Processing…"
+                    ? boxWords ? "Saving…" : "Processing…"
                     : cart.length === 0
-                    ? "Add items to sell"
-                    : `Charge · ${quote ? rs(quote.total) : rs(0)}`}
+                    ? boxWords ? "Add a product first" : "Add items to sell"
+                    : boxWords ? `Save sale · ${quote ? rs(quote.total) : rs(0)}` : `Charge · ${quote ? rs(quote.total) : rs(0)}`}
                 </button>
 
                 {/* Return link */}
@@ -1368,7 +1369,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   onClick={() => openReturn()}
                 >
                   <RotateCcw size={14} />
-                  Process a return
+                  {boxWords ? "Customer brought something back" : "Process a return"}
                 </button>
               </div>
             </div>
@@ -1415,7 +1416,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
               {boxWords ? <span className="elec-live" aria-hidden /> : null}
-              {boxWords ? "Electronics counter" : "Register"}
+              {boxWords ? "Counter" : "Register"}
             </p>
             <p className="truncate font-display text-xl leading-tight sm:text-2xl">{user?.business_name || "POS"}</p>
             <p className="mt-0.5 hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-paper-50/65 sm:flex">
@@ -1437,7 +1438,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 shift ? "bg-emerald-500/20 text-emerald-200" : "bg-amber-500/20 text-amber-100"
               }`}
             >
-              {shift ? `Shift ${shift.number}` : "No shift"}
+              {shift ? (boxWords ? "Drawer open" : `Shift ${shift.number}`) : boxWords ? "Drawer closed" : "No shift"}
             </span>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${
@@ -1445,8 +1446,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               }`}
             >
               {online ? <Wifi size={12} /> : <WifiOff size={12} />}
-              <span className="hidden sm:inline">{online ? "Live" : "Offline · saved locally"}</span>
-              <span className="sm:hidden">{online ? "Live" : "Off"}</span>
+              <span className="hidden sm:inline">{online ? (boxWords ? "Online" : "Live") : boxWords ? "No internet" : "Offline · saved locally"}</span>
+              <span className="sm:hidden">{online ? (boxWords ? "On" : "Live") : "Off"}</span>
             </span>
             <div className="hidden md:block">
               <HardwareStatus hardware={hardware} />
@@ -1458,11 +1459,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               className="btn btn-ghost min-h-11 border-white/15 bg-transparent px-3 text-white"
             >
               <RotateCcw size={16} />
-              <span className="hidden sm:inline">Return</span>
+              <span className="hidden sm:inline">{boxWords ? "Take back" : "Return"}</span>
             </button>
             <Link href={officeHref} className="btn btn-ghost min-h-11 border-white/15 bg-transparent px-3 text-white">
               <LayoutDashboard size={16} />
-              <span className="hidden sm:inline">Back office</span>
+              <span className="hidden sm:inline">{boxWords ? "Shop" : "Back office"}</span>
             </Link>
             <button type="button" onClick={logout} className="min-h-11 px-1 text-sm text-white/60 hover:text-white">
               Sign out
@@ -1521,9 +1522,9 @@ function bundleSize(item: PosCatalogItem, unit: SaleUnit) {
 }
 
 function saleModes(item: PosCatalogItem, boxWords = false): { id: SaleUnit; label: string }[] {
-  const modes: { id: SaleUnit; label: string }[] = [{ id: "piece", label: "Piece" }];
+  const modes: { id: SaleUnit; label: string }[] = [{ id: "piece", label: boxWords ? "1 piece" : "Piece" }];
   if (Number(item.pack_quantity) > 0 && Number(item.pack_price) > 0) {
-    modes.push({ id: "pack", label: boxWords ? `Box ×${fmtQty(item.pack_quantity)}` : `Pack ×${fmtQty(item.pack_quantity)}` });
+    modes.push({ id: "pack", label: boxWords ? "1 box" : `Pack ×${fmtQty(item.pack_quantity)}` });
   }
   if (Number(item.carton_quantity) > 0 && Number(item.carton_price) > 0) {
     modes.push({ id: "carton", label: `Ctn ×${fmtQty(item.carton_quantity)}` });
@@ -1541,9 +1542,9 @@ function ticketCaption(row: CartLine & { unit: number }, boxWords = false) {
   const unit = row.saleUnit || "piece";
   const meta = [row.item.size, garmentLabel(row.item.garment_type)].filter(Boolean);
   if (!meta.length && row.item.variant && row.item.variant !== row.item.product) meta.push(row.item.variant);
-  if (unit === "pack") meta.push(`${boxWords ? "Box" : "Pack"} of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
+  if (unit === "pack") meta.push(boxWords ? `1 box · ${fmtQty(row.item.pack_quantity)} pieces · ${rs(row.item.pack_price)}` : `Pack of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
   else if (unit === "carton") meta.push(`Carton of ${fmtQty(row.item.carton_quantity)} · ${rs(row.item.carton_price)}`);
-  else if (boxWords && Number(row.item.pack_quantity) > 0) meta.push(`Piece from the box · ${rs(row.unit)} each`);
+  else if (boxWords && Number(row.item.pack_quantity) > 0) meta.push(`1 piece · ${rs(row.unit)}`);
   else meta.push(`${rs(row.unit)} each`);
   return meta.join(" · ");
 }
@@ -1644,13 +1645,13 @@ function fmtQty(value: string | number | null | undefined) {
   return n.toLocaleString("en-PK", { maximumFractionDigits: n % 1 === 0 ? 0 : 3 });
 }
 
-function stockTone(item: PosCatalogItem) {
+function stockTone(item: PosCatalogItem, plain = false) {
   if (isService(item)) return { kind: "ok" as const, label: "Service", className: "bg-sky-50 text-sky-800" };
-  if (!item.track_stock) return { kind: "ok" as const, label: "No track", className: "bg-surface-100 text-surface-500" };
+  if (!item.track_stock) return { kind: "ok" as const, label: plain ? "Not counted" : "No track", className: "bg-surface-100 text-surface-500" };
   const qty = num(item.qty);
-  if (qty <= 0) return { kind: "out" as const, label: "Out of stock", className: "bg-red-50 text-red-800" };
-  if (qty <= 5) return { kind: "low" as const, label: "Low stock", className: "bg-amber-50 text-amber-800" };
-  return { kind: "ok" as const, label: "In stock", className: "bg-emerald-50 text-emerald-800" };
+  if (qty <= 0) return { kind: "out" as const, label: plain ? "Finished" : "Out of stock", className: "bg-red-50 text-red-800" };
+  if (qty <= 5) return { kind: "low" as const, label: plain ? "Few left" : "Low stock", className: "bg-amber-50 text-amber-800" };
+  return { kind: "ok" as const, label: plain ? "In shop" : "In stock", className: "bg-emerald-50 text-emerald-800" };
 }
 
 function Kpi({
