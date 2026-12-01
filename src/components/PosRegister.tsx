@@ -786,7 +786,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       </div>
 
       {/* ── Desktop 2-column / mobile single-tab ─────────────────────────── */}
-      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
+      <div className={`flex min-h-0 flex-1 gap-3 overflow-hidden lg:grid ${boxWords ? "lg:grid-cols-[minmax(0,1fr)_minmax(24rem,30rem)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]"}`}>
 
         {/* ════════════════════════════════════════════════════════════════
             LEFT — Product catalog
@@ -1077,8 +1077,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             </div>
           </div>
 
-          {/* Scrollable ticket body */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          {/* Scrollable ticket body — stays above the payment boxes */}
+          <div className={`min-h-0 flex-1 overflow-y-auto ${boxWords ? "min-h-[42%]" : ""}`}>
             {/* Tab: TICKET */}
             <div className={mobileTab === "pay" ? "hidden lg:block" : "block"}>
               {/* Customer */}
@@ -1134,19 +1134,22 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       return (
                       <li
                         key={lineKey(row.item.id, unit)}
-                        className={`flex items-start gap-2.5 rounded-xl border border-surface-100 bg-surface-50/60 p-3 ${boxWords ? "elec-line" : ""}`}
+                        className={`rounded-xl border border-surface-100 bg-surface-50/60 p-3 ${boxWords ? "elec-line" : "flex items-start gap-2.5"}`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-surface-900">{row.item.product}</p>
-                          <p className="text-xs text-surface-400">
+                        <div className={boxWords ? "min-w-0" : "min-w-0 flex-1"}>
+                          <div className={boxWords ? "flex items-start justify-between gap-3" : ""}>
+                            <p className="min-w-0 text-sm font-medium leading-snug text-surface-900">{row.item.product}</p>
+                            {boxWords ? <p className="shrink-0 font-medium text-surface-900">{rs(row.lineTotal)}</p> : null}
+                          </div>
+                          <p className={`text-xs leading-snug text-surface-500 ${boxWords ? "mt-1" : ""}`}>
                             {ticketCaption(row, boxWords)}
                             {row.unit < row.list ? <span className="ml-1 line-through text-surface-300">{rs(row.list)}</span> : null}
                             {row.promoName ? <span className="ml-1 text-brand-600">{row.promoName}</span> : null}
                             {row.free ? <span className="ml-1 text-emerald-600">+{row.free} free</span> : null}
                           </p>
                         </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <p className="font-medium text-surface-900">{rs(row.lineTotal)}</p>
+                        <div className={boxWords ? "mt-2 flex items-center justify-between gap-2" : "flex shrink-0 flex-col items-end gap-1.5"}>
+                          {boxWords ? null : <p className="font-medium text-surface-900">{rs(row.lineTotal)}</p>}
                           <div className="flex items-center gap-1">
                             <QtyControl
                               size="sm"
@@ -1274,18 +1277,18 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
 
           {/* ── Payment panel ── */}
-          <div className="safe-bottom shrink-0 border-t border-surface-200 bg-white">
+          <div className={`safe-bottom shrink-0 border-t border-surface-200 bg-white ${boxWords ? "max-h-[48%] overflow-y-auto" : ""}`}>
             <div className={mobileTab !== "pay" ? "hidden lg:block" : "block"}>
 
               {/* Amount due strip */}
-              <div className="flex items-center justify-between gap-3 border-b border-surface-100 px-5 py-4">
+              <div className={`flex items-center justify-between gap-3 border-b border-surface-100 ${boxWords ? "px-4 py-2.5" : "px-5 py-4"}`}>
                 <p className="text-sm font-medium text-surface-500">{boxWords ? "To pay" : "Amount due"}</p>
-                <p className="font-display text-3xl font-semibold tabular-nums text-surface-900">
+                <p className={`font-display font-semibold tabular-nums text-surface-900 ${boxWords ? "text-2xl" : "text-3xl"}`}>
                   {quote ? rs(quote.total) : rs(0)}
                 </p>
               </div>
 
-              <div className="px-5 py-4 space-y-4">
+              <div className={boxWords ? "space-y-2.5 px-4 py-3" : "space-y-4 px-5 py-4"}>
                 {/* Payment method — equal width, clean */}
                 <div className="grid grid-cols-3 gap-2">
                   {(["cash", "card", "bank"] as const).map((method) => (
@@ -1305,7 +1308,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </div>
 
                 {/* Tendered + Change row */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className={boxWords ? "grid grid-cols-2 gap-2" : "grid grid-cols-2 gap-3"}>
                   <div>
                     <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-surface-400">
                       {boxWords ? "Customer gave" : "Tendered"}
@@ -1336,7 +1339,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </div>
 
                 {/* Quick tender chips */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className={`flex gap-1.5 ${boxWords ? "flex-nowrap overflow-x-auto pb-0.5" : "flex-wrap"}`}>
                   <button
                     type="button"
                     className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600 transition-colors"
@@ -1378,14 +1381,14 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   type="button"
                   disabled={pending || cart.length === 0}
                   onClick={checkout}
-                  className={`flex h-13 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold transition-all ${
+                  className={`flex w-full items-center justify-center gap-2 rounded-xl font-semibold transition-all ${boxWords ? "h-11 text-sm" : "h-13 text-base"} ${
                     cart.length === 0
                       ? "cursor-not-allowed border border-surface-200 bg-surface-100 text-surface-400"
                       : boxWords
                         ? "elec-pay text-white shadow-md shadow-brand-600/30 hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
                         : "bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:bg-brand-700 active:scale-[0.99] disabled:opacity-60"
                   }`}
-                  style={{ height: "3.25rem" }}
+                  style={boxWords ? undefined : { height: "3.25rem" }}
                 >
                   {pending
                     ? boxWords ? "Saving…" : "Processing…"
@@ -1397,7 +1400,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 {/* Return link */}
                 <button
                   type="button"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-surface-200 py-2.5 text-sm font-medium text-surface-500 hover:border-surface-300 hover:text-surface-700 transition-colors"
+                  className={`flex w-full items-center justify-center gap-1.5 text-sm font-medium text-surface-500 transition-colors hover:text-surface-700 ${boxWords ? "py-1" : "rounded-xl border border-surface-200 py-2.5 hover:border-surface-300"}`}
                   onClick={() => openReturn()}
                 >
                   <RotateCcw size={14} />
