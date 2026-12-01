@@ -107,3 +107,16 @@ export function quoteCart(
     total,
   };
 }
+
+export function maxDiscountLines(
+  lines: { item: PosCatalogItem; qty: number; saleUnit?: SaleUnit; lineTotal: number }[],
+) {
+  return lines.map((row) => {
+    const sell = num(row.lineTotal);
+    const cost = num(row.item.cost_price) * num(row.qty);
+    const room = Math.max(0, money(sell - cost));
+    const unit = row.saleUnit || "piece";
+    const how = unit === "pack" ? "1 box" : unit === "carton" ? "1 carton" : "1 piece";
+    return { name: row.item.product, room, how };
+  });
+}

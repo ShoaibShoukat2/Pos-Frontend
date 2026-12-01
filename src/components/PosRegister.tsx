@@ -38,7 +38,7 @@ import { useHardware } from "@/lib/hardware";
 import { money, num, rs } from "@/lib/money";
 import { loadSnapshot, markSynced, pendingCount, queueSale, removePending, saveSnapshot, syncPending } from "@/lib/offline";
 import { useDebounced } from "@/lib/query";
-import { quoteCart, type CartLine, type SaleUnit } from "@/lib/quote";
+import { maxDiscountLines, quoteCart, type CartLine, type SaleUnit } from "@/lib/quote";
 import type {
   CashierOverview,
   OwnerOverview,
@@ -226,6 +226,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         manualValue: Number(manualValue || 0),
       })
     : null;
+  const discountCaps = maxDiscountLines(quote?.priced || []);
+  const maxOff = money(discountCaps.reduce((sum, row) => sum + row.room, 0));
 
   useEffect(() => {
     if (quote) setPayAmount(money(quote.total).toFixed(2));
@@ -325,8 +327,14 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (found) return prev.map((row) => (lineKey(row.item.id, row.saleUnit || "piece") === key ? { ...row, qty, saleUnit: unit } : row));
       return [...prev, { item, qty, saleUnit: unit }];
     });
-    setMessage("");
     setError("");
+    if (item.track_stock && !isService(item)) {
+      const left = Math.max(0, (room ?? num(item.qty)) - qty);
+      const taken = unit === "pack" ? `1 box (${fmtQty(step)} pieces)` : unit === "carton" ? `1 carton (${fmtQty(step)} pieces)` : "1 piece";
+      setMessage(`${item.product}: ${taken} added. ${fmtQty(left)} left in stock.`);
+    } else {
+      setMessage(`${item.product} added.`);
+    }
   }
 
   function addItem(item: PosCatalogItem) {
@@ -340,7 +348,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     if (local) {
       addBundle(local.item, local.unit);
       setQuery("");
-      setMessage(`${local.item.product} added`);
       searchRef.current?.focus();
       return;
     }
@@ -354,7 +361,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (item) {
         addBundle(item.item, item.unit);
         setQuery("");
-        setMessage(`${item.item.product} added`);
         searchRef.current?.focus();
         return;
       }
@@ -375,7 +381,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               : "piece";
         addBundle(fromLookup, unit);
         setQuery("");
-        setMessage(`${fromLookup.product} added`);
         searchRef.current?.focus();
         return;
       }
@@ -488,6 +493,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   async function checkout() {
     if (!snapshot || !quote || cart.length === 0) {
       setError(snapshot ? "Add an item before completing the sale." : "The catalog is still loading.");
+      return;
+    }
+    if (quote.manualDisc > maxOff + 0.009) {
+      setError(`You can take off up to ${rs(maxOff)} on this bill.`);
+      setPending(false);
       return;
     }
     const onAccount = payMethod === "credit";
@@ -916,8 +926,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 const pieceLine = lines.find((row) => (row.saleUnit || "piece") === "piece");
                 const modes = saleModes(item, boxWords);
                 const max    = maxSellable(item);
-                const out    = max === 0;
-                const stock  = stockTone(item, boxWords);
+                const onHand  = num(item.qty);
+                const left    = item.track_stock && !isService(item) ? Math.max(0, onHand - inQty) : null;
+                const out     = left === 0 && !inCart;
+                const stock   = stockTone(item, boxWords);
                 const retailMeta = [item.size, garmentLabel(item.garment_type)].filter(Boolean).join(" · ");
                 return (
                   <article
@@ -958,8 +970,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                             {boxWords ? <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-surface-400">1 piece </span> : null}
                             {rs(item.selling_price)}
                           </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${stock.className}`}>
-                            {stock.label}
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${left === 0 ? "bg-red-50 text-red-800" : stock.className}`}>
+                            {left !== null ? `${fmtQty(left)} left` : stock.label}
                           </span>
                         </div>
                         {Number(item.pack_quantity) > 0 && Number(item.pack_price) > 0 ? (
@@ -979,13 +991,16 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     <div className={`border-t px-2.5 py-2 ${inCart ? "border-brand-200 bg-brand-50/80" : "border-surface-100 bg-surface-50"}`}>
                       {out ? (
                         <p className="text-center text-xs font-medium text-red-600">{boxWords ? "Finished" : "Out of stock"}</p>
+                      ) : left === 0 ? (
+                        <p className="text-center text-xs font-medium text-surface-500">All of these are on this bill</p>
                       ) : modes.length > 1 ? (
                         <div className="flex gap-1.5">
                           {modes.map((mode) => (
                             <button
                               key={mode.id}
                               type="button"
-                              className={`flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-medium text-white transition active:scale-[0.97] ${
+                              disabled={left !== null && left + 0.0001 < bundleSize(item, mode.id)}
+                              className={`flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-medium text-white transition active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-surface-200 disabled:text-surface-400 ${
                                 mode.id === "piece" ? "bg-surface-900 hover:bg-surface-700" : "bg-brand-600 hover:bg-brand-700"
                               }`}
                               onClick={() => addBundle(item, mode.id)}
@@ -1170,7 +1185,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       onChange={(e) => setManualKind(e.target.value)}
                       className="w-24 shrink-0"
                     >
-                      <option value="">None</option>
+                      <option value="">{boxWords ? "No less" : "None"}</option>
                       <option value="percent">%</option>
                       <option value="fixed">Rs</option>
                     </Select>
@@ -1181,6 +1196,23 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       placeholder="0"
                     />
                   </div>
+                  {discountCaps.length > 0 ? (
+                    <div className={`mt-2 rounded-xl px-3 py-2 text-xs ${quote && quote.manualDisc > maxOff + 0.009 ? "bg-red-50 text-red-700" : "bg-surface-50 text-surface-600"}`}>
+                      <p className="font-medium text-surface-900">Most you can take off: {rs(maxOff)}</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {discountCaps.map((row, index) => (
+                          <li key={`${row.name}-${index}`}>
+                            {row.name} ({row.how}) — up to {rs(row.room)}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1 text-surface-400">
+                        {(quote?.priced || []).every((row) => num(row.item.cost_price) <= 0)
+                          ? "No cost is saved, so you can take off the full price."
+                          : "You cannot go below your cost."}
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1542,9 +1574,9 @@ function ticketCaption(row: CartLine & { unit: number }, boxWords = false) {
   const unit = row.saleUnit || "piece";
   const meta = [row.item.size, garmentLabel(row.item.garment_type)].filter(Boolean);
   if (!meta.length && row.item.variant && row.item.variant !== row.item.product) meta.push(row.item.variant);
-  if (unit === "pack") meta.push(boxWords ? `1 box · ${fmtQty(row.item.pack_quantity)} pieces · ${rs(row.item.pack_price)}` : `Pack of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
+  if (unit === "pack") meta.push(boxWords ? `1 box takes ${fmtQty(row.item.pack_quantity)} pieces from stock · ${rs(row.item.pack_price)}` : `Pack of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
   else if (unit === "carton") meta.push(`Carton of ${fmtQty(row.item.carton_quantity)} · ${rs(row.item.carton_price)}`);
-  else if (boxWords && Number(row.item.pack_quantity) > 0) meta.push(`1 piece · ${rs(row.unit)}`);
+  else if (boxWords) meta.push(`1 piece taken from stock · ${rs(row.unit)}`);
   else meta.push(`${rs(row.unit)} each`);
   return meta.join(" · ");
 }
