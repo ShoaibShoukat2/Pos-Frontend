@@ -45,6 +45,8 @@ export default function ProductsPage() {
 
 function CatalogProducts() {
   const { user, can } = useAuth();
+  const electronics = isElectronics(user);
+  const showVariants = !electronics && (user?.business_type === "clothing" || user?.business_type === "pizza");
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("products");
   const products = usePagedList<Product>("/api/products/", {
@@ -257,7 +259,9 @@ function CatalogProducts() {
             emptyHint={
               user?.business_type === "pizza"
                 ? "Add a pizza with small, medium and large, or a side, drink or deal."
-                : "Add a grocery item or a clothing product with size/color variants."
+                : electronics
+                  ? "Add a product with its box price and the price of one piece."
+                  : "Add a product with its price."
             }
             cols={8}
           >
@@ -385,60 +389,49 @@ function CatalogProducts() {
             </Field>
           </div>
 
-          {/* ── Box / Pack pricing ─────────────────────────────────────────── */}
-          <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
-            <p className="mb-1 text-sm font-medium text-surface-900">Box / Pack pricing</p>
-            <p className="mb-3 text-xs text-surface-400">
-              For medical strips, electronics boxes etc. — set how many units are in a pack and the pack price.
-              Leave blank if not applicable.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Units per pack">
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="e.g. 10 strips"
-                  value={form.pack_quantity || ""}
-                  onChange={(e) => setForm({ ...form, pack_quantity: e.target.value })}
-                />
-              </Field>
-              <Field label="Pack selling price">
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="e.g. 450"
-                  value={form.pack_price || ""}
-                  onChange={(e) => setForm({ ...form, pack_price: e.target.value })}
-                />
-              </Field>
-              <Field label="Pack barcode (optional)">
-                <Input
-                  placeholder="Box barcode"
-                  value={form.pack_barcode || ""}
-                  onChange={(e) => setForm({ ...form, pack_barcode: e.target.value })}
-                />
-              </Field>
-            </div>
-            {form.pack_quantity && form.pack_price ? (
-              <p className="mt-2 text-xs text-brand-600">
-                Unit price: Rs {form.selling_price} &nbsp;·&nbsp; Pack of {form.pack_quantity}: Rs {form.pack_price}
-                &nbsp;(Rs {(Number(form.pack_price) / Number(form.pack_quantity)).toFixed(2)} per unit in pack)
+          {electronics ? null : (
+            <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
+              <p className="mb-1 text-sm font-medium text-surface-900">Box price</p>
+              <p className="mb-3 text-xs text-surface-400">
+                Fill this in only if you sell the full box and also one piece from that box.
               </p>
-            ) : null}
-          </div>
-          {!editing ? (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Pieces in 1 box">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="10"
+                    value={form.pack_quantity || ""}
+                    onChange={(e) => setForm({ ...form, pack_quantity: e.target.value })}
+                  />
+                </Field>
+                <Field label="Price of 1 box">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="900"
+                    value={form.pack_price || ""}
+                    onChange={(e) => setForm({ ...form, pack_price: e.target.value })}
+                  />
+                </Field>
+                <Field label="Box barcode">
+                  <Input
+                    placeholder="Optional"
+                    value={form.pack_barcode || ""}
+                    onChange={(e) => setForm({ ...form, pack_barcode: e.target.value })}
+                  />
+                </Field>
+              </div>
+            </div>
+          )}
+          {showVariants && !editing ? (
             <Toggle
               label="This product has variants (size / color)"
               checked={form.has_variants}
               onChange={(has_variants) => setForm({ ...form, has_variants })}
             />
           ) : null}
-          {!editing ? (
-            !form.has_variants ? (
-              <Field label="Opening qty">
-                <Input value={form.opening} onChange={(e) => setForm({ ...form, opening: e.target.value })} />
-              </Field>
-            ) : (
+          {showVariants && !editing && form.has_variants ? (
             <div className="space-y-3">
               {variantRows.map((row, index) => (
                 <div key={index} className="grid gap-2 rounded-xl border border-surface-200 p-3 sm:grid-cols-3">
@@ -447,14 +440,13 @@ function CatalogProducts() {
                   <Input placeholder="Item code" value={row.sku} onChange={(e) => updateVariant(index, { sku: e.target.value })} />
                   <Input placeholder="Cost" value={row.cost_price} onChange={(e) => updateVariant(index, { cost_price: e.target.value })} />
                   <Input placeholder="Sell" value={row.selling_price} onChange={(e) => updateVariant(index, { selling_price: e.target.value })} />
-                  <Input placeholder="Opening qty" value={row.opening} onChange={(e) => updateVariant(index, { opening: e.target.value })} />
+                  <Input placeholder="How many" value={row.opening} onChange={(e) => updateVariant(index, { opening: e.target.value })} />
                 </div>
               ))}
               <Button type="button" variant="ghost" onClick={() => setVariantRows((rows) => [...rows, emptyVariant()])}>
                 Add variant row
               </Button>
             </div>
-            )
           ) : null}
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : editing ? "Save changes" : "Save product"}
