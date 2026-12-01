@@ -601,7 +601,7 @@ function PizzaBoard({ data, period }: { data: OwnerOverview | null; period: stri
   );
 }
 
-function fmtQty(value: string | number) {
+function fmtQty(value: string | number | null | undefined) {
   const n = num(value);
   return n.toLocaleString("en-PK", { maximumFractionDigits: n % 1 === 0 ? 0 : 2 });
 }
