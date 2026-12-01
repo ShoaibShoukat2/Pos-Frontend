@@ -621,6 +621,8 @@ export type LiveProduct = {
   category: string;
   selling_price: string;
   cost_price: string;
+  pack_quantity?: string;
+  pack_price?: string;
   qty: string;
   action: "sold" | "purchased" | "added" | "updated" | "catalog";
   detail: string;

@@ -7,8 +7,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { ListState, Pager, SearchField } from "@/components/DataTable";
 import { Button, Field, Input, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
+import { ElectronicsInventory } from "@/components/electronics/ElectronicsInventory";
 import { RetailInventory } from "@/components/retail/RetailInventory";
-import { isCashier, isGeneralRetail, useAuth } from "@/lib/auth";
+import { isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
 import { usePagedList } from "@/lib/query";
 import type { Brand, Category, Product, Unit } from "@/lib/types";
 
@@ -38,6 +39,7 @@ export default function ProductsPage() {
   const { user, loading } = useAuth();
   if (loading && !user) return <p className="text-sm text-surface-400">Loading inventory…</p>;
   if (isGeneralRetail(user)) return <RetailInventory />;
+  if (isElectronics(user)) return <ElectronicsInventory />;
   return <CatalogProducts />;
 }
 

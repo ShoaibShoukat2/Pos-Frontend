@@ -6,13 +6,14 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isElectronics, useAuth } from "@/lib/auth";
 import type { Brand, Category, Product } from "@/lib/types";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const electronics = isElectronics(user);
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -137,16 +138,26 @@ export default function ProductDetailPage() {
           </>
         ) : (
           <>
-            <Stat label="Selling" value={`Rs ${product.selling_price}`} />
+            <Stat label={electronics ? "Piece price" : "Selling"} value={`Rs ${product.selling_price}`} />
             <Stat label="Cost" value={`Rs ${product.cost_price}`} />
-            <Stat label="On hand" value={String(product.total_stock ?? 0)} />
+            <Stat
+              label="On hand"
+              value={
+                electronics && Number(product.pack_quantity) > 0
+                  ? `${boxStock(product.total_stock, product.pack_quantity)} (${product.total_stock ?? 0} pcs)`
+                  : String(product.total_stock ?? 0)
+              }
+            />
             <Stat label="Min stock" value={String(product.min_stock)} />
             {product.size ? <Stat label="Size" value={product.size} /> : null}
             {product.garment_type ? (
               <Stat label="Type" value={product.garment_type === "jumbo" ? "Jumbo" : "Economy"} />
             ) : null}
             {Number(product.pack_quantity) > 0 ? (
-              <Stat label="Per pack" value={`${Number(product.pack_quantity)} pcs · Rs ${product.pack_price}`} />
+              <Stat
+                label={electronics ? "Full box" : "Per pack"}
+                value={`${Number(product.pack_quantity)} pcs · Rs ${product.pack_price}`}
+              />
             ) : null}
             {Number(product.carton_quantity) > 0 ? (
               <Stat label="Per carton" value={`${Number(product.carton_quantity)} pcs · Rs ${product.carton_price}`} />
@@ -248,6 +259,18 @@ export default function ProductDetailPage() {
       </Modal>
     </div>
   );
+}
+
+function boxStock(total?: string | number | null, perBox?: string | number | null) {
+  const pieces = Number(total || 0);
+  const per = Number(perBox || 0);
+  if (!(per > 0) || !Number.isFinite(pieces)) return String(total ?? 0);
+  const boxes = Math.floor((pieces + 1e-9) / per);
+  const loose = Math.round((pieces - boxes * per) * 1000) / 1000;
+  const boxText = `${boxes} box${boxes === 1 ? "" : "es"}`;
+  if (loose === 0) return boxText;
+  if (boxes === 0) return `${loose} pcs`;
+  return `${boxText} + ${loose} pcs`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

@@ -33,7 +33,7 @@ import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { RetailCounter } from "@/components/retail/RetailCounter";
-import { homeFor, isCashier, isGeneralRetail, useAuth } from "@/lib/auth";
+import { homeFor, isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
 import { useHardware } from "@/lib/hardware";
 import { money, num, rs } from "@/lib/money";
 import { loadSnapshot, markSynced, pendingCount, queueSale, removePending, saveSnapshot, syncPending } from "@/lib/offline";
@@ -302,6 +302,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const paid = money(payAmount);
   const change = quote ? money(paid - quote.total) : 0;
   const officeHref = user ? homeFor(user) : "/dashboard";
+  const boxWords = isElectronics(user);
 
   function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece") {
     if (isGeneralRetail(user) && unit === "carton") {
@@ -629,7 +630,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         return {
           id: row.item.id,
           product_name: row.item.product,
-          variant_name: saleCaptionName(row),
+          variant_name: saleCaptionName(row, boxWords),
           sku: row.item.sku,
           quantity: String(row.qty),
           unit_price: String(priced?.list ?? row.item.selling_price),
@@ -913,7 +914,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 const inCart = lines.length > 0;
                 const inQty = lines.reduce((sum, row) => sum + row.qty, 0);
                 const pieceLine = lines.find((row) => (row.saleUnit || "piece") === "piece");
-                const modes = saleModes(item);
+                const modes = saleModes(item, boxWords);
                 const max    = maxSellable(item);
                 const out    = max === 0;
                 const stock  = stockTone(item);
@@ -961,7 +962,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         </div>
                         {Number(item.pack_quantity) > 0 && Number(item.pack_price) > 0 ? (
                           <p className="mt-1 text-[10px] text-brand-600">
-                            Pack of {fmtQty(item.pack_quantity)}: {rs(item.pack_price)}
+                            {boxWords ? "Box" : "Pack"} of {fmtQty(item.pack_quantity)}: {rs(item.pack_price)}
                           </p>
                         ) : null}
                         {Number(item.carton_quantity) > 0 && Number(item.carton_price) > 0 ? (
@@ -1121,7 +1122,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-surface-900">{row.item.product}</p>
                           <p className="text-xs text-surface-400">
-                            {ticketCaption(row)}
+                            {ticketCaption(row, boxWords)}
                             {row.unit < row.list ? <span className="ml-1 line-through text-surface-300">{rs(row.list)}</span> : null}
                             {row.promoName ? <span className="ml-1 text-brand-600">{row.promoName}</span> : null}
                             {row.free ? <span className="ml-1 text-emerald-600">+{row.free} free</span> : null}
@@ -1513,10 +1514,10 @@ function bundleSize(item: PosCatalogItem, unit: SaleUnit) {
   return 1;
 }
 
-function saleModes(item: PosCatalogItem): { id: SaleUnit; label: string }[] {
+function saleModes(item: PosCatalogItem, boxWords = false): { id: SaleUnit; label: string }[] {
   const modes: { id: SaleUnit; label: string }[] = [{ id: "piece", label: "Piece" }];
   if (Number(item.pack_quantity) > 0 && Number(item.pack_price) > 0) {
-    modes.push({ id: "pack", label: `Pack ×${fmtQty(item.pack_quantity)}` });
+    modes.push({ id: "pack", label: boxWords ? `Box ×${fmtQty(item.pack_quantity)}` : `Pack ×${fmtQty(item.pack_quantity)}` });
   }
   if (Number(item.carton_quantity) > 0 && Number(item.carton_price) > 0) {
     modes.push({ id: "carton", label: `Ctn ×${fmtQty(item.carton_quantity)}` });
@@ -1530,19 +1531,30 @@ function garmentLabel(value?: string) {
   return "";
 }
 
-function ticketCaption(row: CartLine & { unit: number }) {
+function ticketCaption(row: CartLine & { unit: number }, boxWords = false) {
   const unit = row.saleUnit || "piece";
   const meta = [row.item.size, garmentLabel(row.item.garment_type)].filter(Boolean);
   if (!meta.length && row.item.variant && row.item.variant !== row.item.product) meta.push(row.item.variant);
-  if (unit === "pack") meta.push(`Pack of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
+  if (unit === "pack") meta.push(`${boxWords ? "Box" : "Pack"} of ${fmtQty(row.item.pack_quantity)} · ${rs(row.item.pack_price)}`);
   else if (unit === "carton") meta.push(`Carton of ${fmtQty(row.item.carton_quantity)} · ${rs(row.item.carton_price)}`);
+  else if (boxWords && Number(row.item.pack_quantity) > 0) meta.push(`Piece from the box · ${rs(row.unit)} each`);
   else meta.push(`${rs(row.unit)} each`);
   return meta.join(" · ");
 }
 
-function saleCaptionName(row: CartLine) {
+function saleCaptionName(row: CartLine, boxWords = false) {
   const base = row.item.variant && row.item.variant !== row.item.product ? row.item.variant : "";
-  const tag = row.saleUnit === "pack" ? "Pack" : row.saleUnit === "carton" ? "Carton" : "";
+  const tag = boxWords
+    ? row.saleUnit === "pack"
+      ? "Box"
+      : Number(row.item.pack_quantity) > 0
+        ? "Piece"
+        : ""
+    : row.saleUnit === "pack"
+      ? "Pack"
+      : row.saleUnit === "carton"
+        ? "Carton"
+        : "";
   return [base, tag].filter(Boolean).join(" · ");
 }
 

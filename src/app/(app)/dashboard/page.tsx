@@ -9,7 +9,7 @@ import { PharmacyDesk } from "@/components/pharmacy/PharmacyDesk";
 import { Badge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
-import { isCarShowroom, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
+import { isCarShowroom, isElectronics, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
 import { num, rs } from "@/lib/money";
 import type { LiveProduct, OwnerOverview } from "@/lib/types";
 
@@ -107,6 +107,7 @@ export default function DashboardPage() {
 
   const retail = isGeneralRetail(user);
   const pharmacy = isPharmacy(user);
+  const electronics = isElectronics(user);
   const firstName = user?.first_name || user?.full_name?.split(" ")[0] || "";
   const trend = (data?.daily || []).slice(-8).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
 
@@ -117,6 +118,8 @@ export default function DashboardPage() {
         subtitle={
           user?.business_type === "pizza"
             ? "Menu, counter, today’s pizzas, cash and staff."
+            : electronics
+              ? "Inventory for a full box, or the pieces inside that box."
             : retail
               ? "Inventory, piece and packet prices, and today’s counter."
             : data
@@ -143,6 +146,7 @@ export default function DashboardPage() {
       {user?.business_type === "pizza" ? <PizzaBoard data={data} period={period} /> : null}
       {user?.business_type === "pharmacy" ? <PharmacyDesk /> : null}
       {retail ? <RetailShortcuts /> : null}
+      {electronics ? <ElectronicsShortcuts /> : null}
 
       <Link
         href="/settings/cashiers"
@@ -182,7 +186,7 @@ export default function DashboardPage() {
           <StatCard icon={Wallet} tone="hero" label={period === "today" ? "Sales today" : "Sales"} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Net profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={rs(data.outstanding)} href="/customers" />
-          <StatCard icon={Package} label={retail || pharmacy ? "Inventory" : "Products"} value={String(data.products)} hint={retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
+          <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
         </StatGrid>
       ) : !loading && !error ? (
         <p className="text-sm text-surface-400">Numbers appear once you have report access.</p>
@@ -193,7 +197,7 @@ export default function DashboardPage() {
           <Panel title={period === "today" ? "Today’s sales" : "Sales overview"} action={<span className="text-sm font-semibold text-royal-800">{rs(data.today_sales)}</span>}>
             <AreaChart points={trend} />
           </Panel>
-          <Panel title={retail ? "Inventory sold" : "Catalog sold"}>
+          <Panel title={retail || electronics ? "Inventory sold" : "Catalog sold"}>
             <Donut
               center={`${num(data.product_sale_percent).toFixed(0)}%`}
               caption="Sold"
@@ -249,9 +253,9 @@ export default function DashboardPage() {
           <div className="card p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-xl">{retail ? "Inventory sold" : "Products sold"}</h2>
+                <h2 className="font-display text-xl">{retail || electronics ? "Inventory sold" : "Products sold"}</h2>
                 <p className="mt-1 text-xs text-surface-400">
-                  {data.products_sold ?? 0} of {data.products} {retail ? "inventory items" : "catalog products"} sold
+                  {data.products_sold ?? 0} of {data.products} {retail || electronics ? "inventory items" : "catalog products"} sold
                   {period === "today" ? " today" : " in this period"}
                 </p>
               </div>
@@ -298,9 +302,9 @@ export default function DashboardPage() {
       <section className="mt-8">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-display text-xl">{retail || pharmacy ? "Live inventory" : "Live catalog"}</h2>
+            <h2 className="font-display text-xl">{retail || pharmacy || electronics ? "Live inventory" : "Live catalog"}</h2>
             <p className="mt-1 text-sm text-surface-400">
-              {retail ? "Items moving right now." : pharmacy ? "Medicines moving right now." : "Products moving right now."} {counts?.total || 0} with a recent change.
+              {electronics ? "Box sales and piece sales, as they happen." : retail ? "Items moving right now." : pharmacy ? "Medicines moving right now." : "Products moving right now."} {counts?.total || 0} with a recent change.
               {retail || pharmacy ? "" : " Services stay on the Services page."}
             </p>
           </div>
@@ -352,7 +356,7 @@ export default function DashboardPage() {
                     </span>
                     <span className="truncate text-xs text-surface-400">{item.detail}</span>
                     <span className="text-sm font-medium tabular-nums text-surface-900 md:text-right">{rs(item.selling_price)}</span>
-                    <span className="text-xs tabular-nums text-surface-400 md:text-right">{fmtQty(item.qty)} in stock</span>
+                    <span className="text-xs tabular-nums text-surface-400 md:text-right">{electronics ? stockLabel(item.qty, item.pack_quantity) : `${fmtQty(item.qty)} in stock`}</span>
                   </button>
                 );
               })}
@@ -376,12 +380,19 @@ export default function DashboardPage() {
                   <Row label="Item code" value={selected.sku || "—"} />
                   <Row label="Barcode" value={selected.barcode || "—"} />
                   <Row label="Category" value={selected.category || "—"} />
-                  <Row label="Sell" value={rs(selected.selling_price)} />
+                  {electronics && Number(selected.pack_quantity) > 0 ? (
+                    <>
+                      <Row label="Piece" value={rs(selected.selling_price)} />
+                      <Row label="Full box" value={`${rs(selected.pack_price)} · ${fmtQty(selected.pack_quantity)} pcs`} />
+                    </>
+                  ) : (
+                    <Row label="Sell" value={rs(selected.selling_price)} />
+                  )}
                   <Row label="Cost" value={rs(selected.cost_price)} />
-                  <Row label="Stock" value={`${fmtQty(selected.qty)} in stock`} />
+                  <Row label="Stock" value={electronics ? stockLabel(selected.qty, selected.pack_quantity) : `${fmtQty(selected.qty)} in stock`} />
                 </dl>
-                <Link href={retail ? "/products" : `/products/${selected.id}`} className="mt-4 inline-block text-sm font-medium text-brand-600 underline">
-                  {retail ? "Open inventory" : "Open product"}
+                <Link href={retail || electronics ? "/products" : `/products/${selected.id}`} className="mt-4 inline-block text-sm font-medium text-brand-600 underline">
+                  {retail || electronics ? "Open inventory" : "Open product"}
                 </Link>
               </div>
             ) : (
@@ -494,6 +505,36 @@ const PIZZA_LINKS = [
   { href: "/settings/invoice", label: "Invoice slip" },
   { href: "/settings/cashiers", label: "Cashiers" },
 ];
+
+function ElectronicsShortcuts() {
+  const links = [
+    { href: "/products", title: "Product inventory", detail: "Add a box, the pieces inside it, and both prices." },
+    { href: "/pos", title: "POS", detail: "Sell the full box, or sell a piece from that box." },
+    { href: "/stock", title: "Stock", detail: "Boxes and loose pieces still on the shelf." },
+  ];
+  return (
+    <div className="grid gap-3 md:grid-cols-3">
+      {links.map((item) => (
+        <Link key={item.href} href={item.href} className="card p-4 hover:border-brand-400">
+          <p className="font-display text-lg text-surface-900">{item.title}</p>
+          <p className="mt-1 text-sm text-surface-400">{item.detail}</p>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function stockLabel(total?: string | number | null, perBox?: string | number | null) {
+  const pieces = num(total || 0);
+  const per = num(perBox || 0);
+  if (!(per > 0)) return `${fmtQty(pieces)} pcs`;
+  const boxes = Math.floor((pieces + 1e-9) / per);
+  const loose = Math.round((pieces - boxes * per) * 1000) / 1000;
+  const boxText = `${boxes} box${boxes === 1 ? "" : "es"}`;
+  if (loose === 0) return boxText;
+  if (boxes === 0) return `${fmtQty(loose)} pcs`;
+  return `${boxText} + ${fmtQty(loose)} pcs`;
+}
 
 function RetailShortcuts() {
   const links = [
