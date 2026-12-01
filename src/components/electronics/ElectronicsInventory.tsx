@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { Package, Plus } from "lucide-react";
 
 import { ListState, Pager, SearchField } from "@/components/DataTable";
-import { Alert, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
+import { Alert, Button, Field, Input, Modal, PageHeader } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { rs } from "@/lib/money";
@@ -310,14 +310,12 @@ export function ElectronicsInventory() {
     refresh();
   }
 
-  const previewPieces = totalPieces(form);
-
   return (
     <div>
       <PageHeader
         eyebrow="Electronics"
         title="Product inventory"
-        description="A product can be a full box, and the pieces inside that box can be sold on their own. Stock is kept in boxes plus any loose pieces."
+        description="Add a product, its box price, and the price of one piece inside the box."
         action={manage ? <Button onClick={openCreate}><Plus size={16} /> Add product</Button> : undefined}
       />
 
@@ -374,7 +372,7 @@ export function ElectronicsInventory() {
         loading={list.loading}
         count={list.count}
         emptyTitle="No products yet"
-        emptyHint="Add a product, set how many pieces are in the box, and set the box price and the piece price."
+        emptyHint="Add a product with the box price and the price of one piece."
         cols={6}
       >
         <div className="card overflow-x-auto">
@@ -440,87 +438,72 @@ export function ElectronicsInventory() {
         <Pager page={list.page} pages={list.pages} count={list.count} onPage={list.setPage} />
       </ListState>
 
-      <Modal open={open} title={editing ? "Edit product" : "New product"} onClose={() => setOpen(false)}>
+      <Modal open={open} title={editing ? "Edit product" : "Add product"} onClose={() => setOpen(false)}>
         <form onSubmit={onSubmit} className="grid max-h-[74vh] gap-3 overflow-y-auto pr-1">
           {error ? <Alert>{error}</Alert> : null}
           <Field label="Product name">
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required placeholder="USB cable, earphone, adapter" />
+            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required placeholder="Charger, cable, earphone" />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Item code">
-              <Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="Optional" />
-            </Field>
-            <Field label="Category">
-              <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                <option value="">None</option>
-                {categories.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-              </Select>
-            </Field>
-          </div>
-
-          <label className="flex items-start gap-3 rounded-xl border border-surface-200 bg-surface-50 p-4">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={form.sell_box}
-              onChange={(e) => setForm({ ...form, sell_box: e.target.checked })}
-            />
-            <span>
-              <span className="block text-sm font-medium text-surface-900">Sell the full box and the pieces inside</span>
-              <span className="mt-1 block text-xs text-surface-400">
-                POS can sell one closed box, or open the box and sell pieces from it. Stock drops by the whole box or by one piece.
-              </span>
-            </span>
-          </label>
 
           {form.sell_box ? (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Pieces inside one box">
-                <Input inputMode="decimal" value={form.pieces_in_box} onChange={(e) => setForm({ ...form, pieces_in_box: e.target.value })} placeholder="10" />
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Pieces in 1 box">
+                  <Input inputMode="decimal" value={form.pieces_in_box} onChange={(e) => setForm({ ...form, pieces_in_box: e.target.value })} placeholder="10" />
+                </Field>
+                <Field label="How many boxes do you have?">
+                  <Input inputMode="decimal" value={form.boxes} onChange={(e) => setForm({ ...form, boxes: e.target.value })} placeholder="5" />
+                </Field>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Price of 1 box">
+                  <Input inputMode="decimal" value={form.box_price} onChange={(e) => setForm({ ...form, box_price: e.target.value })} placeholder="900" />
+                </Field>
+                <Field label="Price of 1 piece">
+                  <Input inputMode="decimal" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} placeholder="120" />
+                </Field>
+              </div>
+              <Field label="Your cost for 1 piece">
+                <Input inputMode="decimal" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} placeholder="80" />
               </Field>
-              <Field label="Full box price">
-                <Input inputMode="decimal" value={form.box_price} onChange={(e) => setForm({ ...form, box_price: e.target.value })} placeholder="900" />
+              {editing ? (
+                <Field label="Pieces left in an open box">
+                  <Input inputMode="decimal" value={form.loose} onChange={(e) => setForm({ ...form, loose: e.target.value })} placeholder="0" />
+                </Field>
+              ) : null}
+              {Number(form.pieces_in_box) > 0 ? (
+                <p className="text-xs text-surface-400">
+                  1 box = {pcs(form.pieces_in_box)} pieces. Box {rs(form.box_price || 0)}, one piece {rs(form.selling_price || 0)}.
+                  {Number(form.boxes) > 0 ? ` You have ${pcs(form.boxes)} boxes.` : ""}
+                </p>
+              ) : (
+                <p className="text-xs text-surface-400">Example: 1 box has 10 chargers. You have 5 boxes in the shop.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Selling price">
+                  <Input inputMode="decimal" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} placeholder="120" />
+                </Field>
+                <Field label="How many do you have?">
+                  <Input inputMode="decimal" value={form.loose} onChange={(e) => setForm({ ...form, loose: e.target.value })} placeholder="5" />
+                </Field>
+              </div>
+              <Field label="Your cost for 1 piece">
+                <Input inputMode="decimal" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} placeholder="80" />
               </Field>
-              <Field label="Box barcode">
-                <Input value={form.box_barcode} onChange={(e) => setForm({ ...form, box_barcode: e.target.value })} placeholder="Optional" />
-              </Field>
-            </div>
-          ) : null}
+            </>
+          )}
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Cost per piece">
-              <Input inputMode="decimal" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} placeholder="0" />
-            </Field>
-            <Field label={form.sell_box ? "Price of one piece" : "Selling price"}>
-              <Input inputMode="decimal" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} placeholder="120" />
-            </Field>
-            <Field label="Piece barcode">
-              <Input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} placeholder="Optional" />
-            </Field>
-          </div>
-
-          <div className={`grid gap-3 ${form.sell_box ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-            {form.sell_box ? (
-              <Field label={editing ? "Full boxes on hand" : "Opening boxes"}>
-                <Input inputMode="decimal" value={form.boxes} onChange={(e) => setForm({ ...form, boxes: e.target.value })} placeholder="0" />
-              </Field>
-            ) : null}
-            <Field label={form.sell_box ? (editing ? "Loose pieces" : "Opening loose pieces") : (editing ? "Quantity on hand" : "Opening quantity")}>
-              <Input inputMode="decimal" value={form.loose} onChange={(e) => setForm({ ...form, loose: e.target.value })} placeholder="0" />
-            </Field>
-            <Field label="Min stock (pieces)">
-              <Input inputMode="decimal" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} />
-            </Field>
-          </div>
-
-          {form.sell_box && Number(form.pieces_in_box) > 0 ? (
-            <p className="text-xs text-brand-700">
-              Piece {rs(form.selling_price || 0)} · Box of {pcs(form.pieces_in_box)} {rs(form.box_price || 0)}
-              {" · "}
-              {stockLabel(previewPieces, form.pieces_in_box)} ({pcs(previewPieces)} pcs)
-            </p>
-          ) : null}
-          <Button type="submit" disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : "Save product"}</Button>
+          <button
+            type="button"
+            className="text-left text-xs font-medium text-brand-700"
+            onClick={() => setForm({ ...form, sell_box: !form.sell_box })}
+          >
+            {form.sell_box ? "This item is not sold as a box" : "This item comes in a box"}
+          </button>
+          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
         </form>
       </Modal>
     </div>
