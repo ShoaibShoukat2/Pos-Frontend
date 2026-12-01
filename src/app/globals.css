@@ -425,6 +425,103 @@ th, td { overflow-wrap: break-word; }
   }
 }
 
+.elec-pos {
+  background:
+    radial-gradient(880px 420px at -8% -12%, rgba(91, 53, 168, 0.18), transparent 58%),
+    radial-gradient(640px 360px at 108% -8%, rgba(240, 193, 75, 0.16), transparent 52%),
+    #f5f3fa;
+}
+
+.elec-header {
+  position: relative;
+  background: linear-gradient(110deg, #140a28 0%, #2a1458 48%, #1b0d3d 100%);
+  background-size: 180% 100%;
+  animation: elec-sheen 12s ease-in-out infinite;
+}
+
+.elec-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #f0c14b, #d9ceee, transparent);
+  background-size: 200% 100%;
+  animation: elec-bar 3.2s linear infinite;
+}
+
+.elec-live {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+  animation: elec-pulse 1.8s ease-out infinite;
+}
+
+.elec-card {
+  animation: elec-rise 0.48s ease backwards;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.elec-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px -16px rgba(42, 20, 88, 0.4);
+}
+
+.elec-line {
+  animation: elec-rise 0.28s ease backwards;
+}
+
+.elec-ticket {
+  box-shadow: 0 22px 50px -28px rgba(27, 13, 61, 0.5);
+}
+
+.elec-search:focus {
+  border-color: #5b35a8;
+  box-shadow: 0 0 0 4px rgba(91, 53, 168, 0.16);
+}
+
+.elec-pay:not(:disabled) {
+  background: linear-gradient(100deg, #2a1458, #5b35a8 45%, #2a1458);
+  background-size: 180% 100%;
+  animation: elec-sheen 4.5s ease-in-out infinite;
+}
+
+@keyframes elec-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes elec-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+@keyframes elec-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes elec-bar {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elec-card,
+  .elec-line,
+  .elec-header,
+  .elec-live,
+  .elec-pay,
+  .elec-header::after {
+    animation: none;
+  }
+  .elec-card:hover { transform: none; }
+}
+
 @keyframes admin-rise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }

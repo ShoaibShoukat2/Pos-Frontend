@@ -831,8 +831,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   e.preventDefault();
                   applyCode(query);
                 }}
-                placeholder="Scan barcode, or type item code or name…"
-                className="field h-11 !pl-10 text-sm"
+                placeholder={boxWords ? "Scan a box, a piece, or type the name…" : "Scan barcode, or type item code or name…"}
+                className={`field h-11 !pl-10 text-sm ${boxWords ? "elec-search" : ""}`}
                 autoFocus
               />
             </div>
@@ -909,7 +909,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           {/* Product grid */}
           <div className="min-h-0 flex-1 overflow-y-auto pb-2 pr-1">
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {items.slice(0, 80).map((item) => {
+              {items.slice(0, 80).map((item, index) => {
                 const lines = cart.filter((row) => row.item.id === item.id);
                 const inCart = lines.length > 0;
                 const inQty = lines.reduce((sum, row) => sum + row.qty, 0);
@@ -922,7 +922,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 return (
                   <article
                     key={item.id}
-                    className={`flex flex-col overflow-hidden rounded-xl border transition ${
+                    style={boxWords ? { animationDelay: `${Math.min(index, 14) * 35}ms` } : undefined}
+                    className={`flex flex-col overflow-hidden rounded-xl border ${boxWords ? "elec-card" : "transition"} ${
                       inCart
                         ? "border-brand-500 bg-brand-50/60 shadow-sm"
                         : "border-surface-200 bg-white hover:border-brand-300 hover:shadow-sm"
@@ -983,7 +984,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                             <button
                               key={mode.id}
                               type="button"
-                              className={`flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-medium text-white transition-colors ${
+                              className={`flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-medium text-white transition active:scale-[0.97] ${
                                 mode.id === "piece" ? "bg-surface-900 hover:bg-surface-700" : "bg-brand-600 hover:bg-brand-700"
                               }`}
                               onClick={() => addBundle(item, mode.id)}
@@ -1035,7 +1036,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             RIGHT — Ticket + Payment
         ════════════════════════════════════════════════════════════════ */}
         <aside
-          className={`flex min-h-0 flex-col overflow-hidden rounded-xl border border-surface-200 bg-white shadow-card ${
+          className={`flex min-h-0 flex-col overflow-hidden rounded-xl border border-surface-200 bg-white shadow-card ${boxWords ? "elec-ticket" : ""} ${
             mobileTab === "products" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -1117,7 +1118,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       return (
                       <li
                         key={lineKey(row.item.id, unit)}
-                        className="flex items-start gap-2.5 rounded-xl border border-surface-100 bg-surface-50/60 p-3"
+                        className={`flex items-start gap-2.5 rounded-xl border border-surface-100 bg-surface-50/60 p-3 ${boxWords ? "elec-line" : ""}`}
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-surface-900">{row.item.product}</p>
@@ -1347,7 +1348,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   className={`flex h-13 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold transition-all ${
                     cart.length === 0
                       ? "cursor-not-allowed border border-surface-200 bg-surface-100 text-surface-400"
-                      : "bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:bg-brand-700 active:scale-[0.99] disabled:opacity-60"
+                      : boxWords
+                        ? "elec-pay text-white shadow-md shadow-brand-600/30 hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
+                        : "bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:bg-brand-700 active:scale-[0.99] disabled:opacity-60"
                   }`}
                   style={{ height: "3.25rem" }}
                 >
@@ -1405,12 +1408,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-50">
+    <div className={`flex h-dvh min-h-0 flex-col overflow-hidden ${boxWords ? "elec-pos" : "bg-surface-50"}`}>
       <HardwareToasts hardware={hardware} />
-      <header className="safe-top shrink-0 border-b border-surface-200 bg-surface-900 px-3 py-2.5 text-white sm:px-4 sm:py-3">
+      <header className={`safe-top shrink-0 border-b border-surface-200 px-3 py-2.5 text-white sm:px-4 sm:py-3 ${boxWords ? "elec-header" : "bg-surface-900"}`}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">Register</p>
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
+              {boxWords ? <span className="elec-live" aria-hidden /> : null}
+              {boxWords ? "Electronics counter" : "Register"}
+            </p>
             <p className="truncate font-display text-xl leading-tight sm:text-2xl">{user?.business_name || "POS"}</p>
             <p className="mt-0.5 hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-paper-50/65 sm:flex">
               <span className="inline-flex items-center gap-1">
