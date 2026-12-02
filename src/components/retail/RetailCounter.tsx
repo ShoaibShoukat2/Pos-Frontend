@@ -414,7 +414,7 @@ export function RetailCounter({
           </table>
         </div>
 
-        <div className="space-y-3 border-t border-slate-100 px-4 py-3">
+        <div className="max-h-[52%] space-y-3 overflow-y-auto border-t border-slate-100 px-4 py-3">
           <Row label="Subtotal" value={rs(subtotal)} />
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="text-slate-500">Discount</span>
