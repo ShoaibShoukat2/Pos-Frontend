@@ -88,6 +88,7 @@ const MANUAL = [
 
 export default function CashierDashboardPage() {
   const { user } = useAuth();
+  const [onDate, setOnDate] = useState("");
   const [data, setData] = useState<CashierOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [queued, setQueued] = useState(0);
@@ -98,7 +99,9 @@ export default function CashierDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    api<CashierOverview>("/api/auth/cashier/overview/")
+    setLoading(true);
+    const query = onDate ? `?date=${encodeURIComponent(onDate)}` : "";
+    api<CashierOverview>(`/api/auth/cashier/overview/${query}`)
       .then((row) => {
         if (!active) return;
         setData(row);
@@ -132,7 +135,7 @@ export default function CashierDashboardPage() {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, []);
+  }, [onDate]);
 
   async function retrySync() {
     setSyncing(true);
@@ -193,6 +196,32 @@ export default function CashierDashboardPage() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 rounded-xl border border-paper-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700">
+          <span>Date</span>
+          <input
+            type="date"
+            max={todayIso()}
+            value={onDate}
+            onChange={(event) => setOnDate(event.target.value)}
+            className="bg-transparent font-semibold text-ink-950 outline-none"
+            aria-label="View sales for a date"
+          />
+        </label>
+        {onDate ? (
+          <button type="button" onClick={() => setOnDate("")} className="rounded-xl border border-paper-200 bg-white px-3 py-2 text-xs font-semibold text-ink-950">
+            Back to today
+          </button>
+        ) : null}
+        <span className="text-sm text-ink-700/60">
+          {loading && onDate && onDate !== data?.on_date
+            ? `Loading ${longDate(onDate)}…`
+            : data?.on_date && data.on_date !== todayIso()
+              ? `Showing ${longDate(data.on_date)}`
+              : "Showing today"}
+        </span>
+      </div>
+
       {error ? <div className="mb-4"><Alert>{error}</Alert></div> : null}
 
       {loading && !data ? <TableSkeleton rows={2} cols={3} /> : null}
@@ -200,7 +229,7 @@ export default function CashierDashboardPage() {
       {data ? (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <div className="card p-4">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-ink-700/55">My sales today</p>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-ink-700/55">{pastDay(data.on_date) ? `My sales on ${longDate(data.on_date || "")}` : "My sales today"}</p>
             <p className="stat-value mt-1.5">{rs(data.today_sales)}</p>
           </div>
           <div className="card p-4">
@@ -270,7 +299,7 @@ export default function CashierDashboardPage() {
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between px-5 pt-5">
             <div>
-              <h2 className="font-display text-xl">Products you sold today</h2>
+              <h2 className="font-display text-xl">{pastDay(data?.on_date) ? `Products you sold on ${longDate(data?.on_date || "")}` : "Products you sold today"}</h2>
               <p className="mt-1 text-xs text-ink-700/55">From your tickets only — not the owner catalog.</p>
             </div>
             <Link href="/cashier/lookup" className="text-xs text-copper-700 underline">
@@ -292,7 +321,7 @@ export default function CashierDashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="px-5 py-8 text-sm text-ink-700/70">No products on your tickets yet. Open POS to sell.</p>
+            <p className="px-5 py-8 text-sm text-ink-700/70">{pastDay(data?.on_date) ? `No products sold on ${longDate(data?.on_date || "")}.` : "No products on your tickets yet. Open POS to sell."}</p>
           )}
         </div>
         <div className="card p-5">
@@ -343,7 +372,7 @@ export default function CashierDashboardPage() {
       <div className="card mt-6 overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-5">
           <div>
-            <h2 className="font-display text-xl">My tickets today</h2>
+            <h2 className="font-display text-xl">{pastDay(data?.on_date) ? `My tickets on ${longDate(data?.on_date || "")}` : "My tickets today"}</h2>
             <p className="mt-1 text-xs text-ink-700/55">Each sale with the products on it.</p>
           </div>
           <Link href="/cashier/sales" className="text-xs text-copper-700 underline">
@@ -360,7 +389,7 @@ export default function CashierDashboardPage() {
                   <span>
                     <span className="block font-medium">{row.number}</span>
                     <span className="block text-xs text-ink-700/55">
-                      {row.customer_name} · {row.payment_method || "sale"}
+                      {saleWhen(row.created_at)} · {row.customer_name} · {row.payment_method || "sale"}
                     </span>
                   </span>
                   <span className="shrink-0 font-medium">{rs(row.total)}</span>
@@ -382,11 +411,34 @@ export default function CashierDashboardPage() {
             ))}
           </ul>
         ) : (
-          <p className="px-5 py-8 text-sm text-ink-700/70">No sales yet today. Open POS to start — or type the item code if the scanner is down.</p>
+          <p className="px-5 py-8 text-sm text-ink-700/70">{pastDay(data?.on_date) ? `No sales on ${longDate(data?.on_date || "")}.` : "No sales yet today. Open POS to start — or type the item code if the scanner is down."}</p>
         )}
       </div>
     </div>
   );
+}
+
+function pastDay(iso?: string) {
+  return Boolean(iso && iso !== todayIso());
+}
+
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function longDate(iso: string) {
+  const at = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(at.getTime())) return iso;
+  return at.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function saleWhen(iso: string) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  return at.toLocaleString("en-PK", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtQty(value: string) {

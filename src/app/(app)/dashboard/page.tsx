@@ -19,6 +19,8 @@ const PERIODS = [
   { id: "month", label: "This month" },
 ] as const;
 
+type PeriodId = (typeof PERIODS)[number]["id"] | "custom";
+
 const FILTERS = [
   { id: "all", label: "All products" },
   { id: "sold", label: "Sold" },
@@ -63,7 +65,8 @@ export default function DashboardPage() {
       </div>
     );
   }
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]["id"]>("today");
+  const [period, setPeriod] = useState<PeriodId>("today");
+  const [onDate, setOnDate] = useState("");
   const [data, setData] = useState<OwnerOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,7 +77,11 @@ export default function DashboardPage() {
     let active = true;
     function load(silent = false) {
       if (!silent) setLoading(true);
-      api<OwnerOverview>(`/api/reports/owner/?period=${period}`)
+      const query =
+        period === "custom" && onDate
+          ? `period=custom&from=${encodeURIComponent(onDate)}&to=${encodeURIComponent(onDate)}`
+          : `period=${period === "custom" ? "today" : period}`;
+      api<OwnerOverview>(`/api/reports/owner/?${query}`)
         .then((row) => {
           if (!active) return;
           setData(row);
@@ -95,7 +102,7 @@ export default function DashboardPage() {
       active = false;
       window.clearInterval(tick);
     };
-  }, [period]);
+  }, [period, onDate]);
 
   const products = data?.live_products || [];
   const visible = useMemo(
@@ -127,23 +134,43 @@ export default function DashboardPage() {
               : "Live sales, cash, people and catalog activity."
         }
       >
-        <div className="flex rounded-xl bg-white p-1 shadow-card">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPeriod(p.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${period === p.id ? "bg-royal-900 text-white" : "text-slate-500"}`}
-            >
-              {p.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl bg-white p-1 shadow-card">
+            {PERIODS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setOnDate("");
+                  setPeriod(p.id);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${period === p.id ? "bg-royal-900 text-white" : "text-slate-500"}`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <label className={`flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold shadow-card ${period === "custom" ? "text-royal-900 ring-2 ring-royal-900" : "text-slate-500"}`}>
+            <span>Date</span>
+            <input
+              type="date"
+              max={todayIso()}
+              value={onDate}
+              onChange={(event) => {
+                const value = event.target.value;
+                setOnDate(value);
+                setPeriod(value ? "custom" : "today");
+              }}
+              className="bg-transparent font-semibold text-slate-800 outline-none"
+              aria-label="View sales for a date"
+            />
+          </label>
         </div>
         <Link href="/pos" className="rounded-xl bg-royal-900 px-4 py-2.5 text-sm font-semibold text-white">Open POS</Link>
         <Link href="/settings/cashiers" className="rounded-xl border border-royal-200 bg-white px-4 py-2.5 text-sm font-semibold text-royal-900">Add cashier</Link>
       </DashHeader>
 
-      {user?.business_type === "pizza" ? <PizzaBoard data={data} period={period} /> : null}
+      {user?.business_type === "pizza" ? <PizzaBoard data={data} period={data?.period || period} /> : null}
       {user?.business_type === "pharmacy" ? <PharmacyDesk /> : null}
       {retail ? <RetailShortcuts /> : null}
       {electronics ? <ElectronicsShortcuts /> : null}
@@ -183,7 +210,7 @@ export default function DashboardPage() {
 
       {data ? (
         <StatGrid>
-          <StatCard icon={Wallet} tone="hero" label={period === "today" ? "Sales today" : "Sales"} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
+          <StatCard icon={Wallet} tone="hero" label={salesLabel(data.period, data.from)} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Net profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={rs(data.outstanding)} href="/customers" />
           <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
@@ -194,7 +221,7 @@ export default function DashboardPage() {
 
       {data ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.75fr)]">
-          <Panel title={period === "today" ? "Today’s sales" : "Sales overview"} action={<span className="text-sm font-semibold text-royal-800">{rs(data.today_sales)}</span>}>
+          <Panel title={data.period === "today" ? "Today’s sales" : data.period === "custom" ? `Sales on ${longDate(data.from)}` : "Sales overview"} action={<span className="text-sm font-semibold text-royal-800">{rs(data.today_sales)}</span>}>
             <AreaChart points={trend} />
           </Panel>
           <Panel title={retail || electronics ? "Inventory sold" : "Catalog sold"}>
@@ -219,13 +246,13 @@ export default function DashboardPage() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between px-5 pt-5">
-              <h2 className="font-display text-xl">Latest sales</h2>
+              <h2 className="font-display text-xl">{salesListTitle(data.period, data.from)}</h2>
               <Link href="/reports" className="text-xs text-brand-700 hover:underline">
                 Full reports
               </Link>
             </div>
             {data.recent_sales.length === 0 ? (
-              <p className="px-5 py-8 text-sm text-surface-400">No sales yet. Open POS to start.</p>
+              <p className="px-5 py-8 text-sm text-surface-400">{emptySales(data.period, data.from)}</p>
             ) : (
               <table className="mt-3 w-full text-left text-sm">
                 <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
@@ -240,7 +267,11 @@ export default function DashboardPage() {
                     <tr key={row.id} className="border-t border-surface-100">
                       <td className="px-4 py-3">
                         <p className="font-medium">{row.number}</p>
-                        <p className="text-xs text-surface-400">{row.cashier_name}</p>
+                        <p className="text-xs text-surface-400">
+                          {saleWhen(row.created_at)}
+                          {row.cashier_name ? ` · ${row.cashier_name}` : ""}
+                          {row.payment_method ? ` · ${row.payment_method}` : ""}
+                        </p>
                       </td>
                       <td className="px-4 py-3">{row.customer_name}</td>
                       <td className="px-4 py-3 font-medium">{rs(row.total)}</td>
@@ -249,6 +280,11 @@ export default function DashboardPage() {
                 </tbody>
               </table>
             )}
+            {data.orders > data.recent_sales.length ? (
+              <p className="px-5 pb-4 text-xs text-surface-400">
+                Showing the latest {data.recent_sales.length} of {data.orders} sales.
+              </p>
+            ) : null}
           </div>
           <div className="card p-6">
             <div className="flex items-start justify-between gap-3">
@@ -256,7 +292,7 @@ export default function DashboardPage() {
                 <h2 className="font-display text-xl">{retail || electronics ? "Inventory sold" : "Products sold"}</h2>
                 <p className="mt-1 text-xs text-surface-400">
                   {data.products_sold ?? 0} of {data.products} {retail || electronics ? "inventory items" : "catalog products"} sold
-                  {period === "today" ? " today" : " in this period"}
+                  {data.period === "today" ? " today" : data.period === "custom" ? ` on ${longDate(data.from)}` : " in this period"}
                 </p>
               </div>
               <SoldRing percent={num(data.product_sale_percent)} />
@@ -568,7 +604,7 @@ function PizzaBoard({ data, period }: { data: OwnerOverview | null; period: stri
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] uppercase tracking-wide text-surface-400">{period === "today" ? "Today’s sale" : "Sales"}</p>
+          <p className="text-[11px] uppercase tracking-wide text-surface-400">{salesLabel(period, data?.from)}</p>
           <p className="font-display text-3xl text-surface-900">{data ? rs(data.today_sales) : "—"}</p>
         </div>
       </div>
@@ -589,9 +625,7 @@ function PizzaBoard({ data, period }: { data: OwnerOverview | null; period: stri
               <p className="text-xs text-surface-400">
                 {row
                   ? `${fmtQty(row.qty)} sold · ${num(row.share).toFixed(0)}% of sales`
-                  : period === "today"
-                    ? "No sales today"
-                    : "No sales in this period"}
+                  : emptySales(period, data?.from)}
               </p>
             </div>
           );
@@ -604,6 +638,44 @@ function PizzaBoard({ data, period }: { data: OwnerOverview | null; period: stri
 function fmtQty(value: string | number | null | undefined) {
   const n = num(value);
   return n.toLocaleString("en-PK", { maximumFractionDigits: n % 1 === 0 ? 0 : 2 });
+}
+
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function longDate(iso?: string) {
+  if (!iso) return "this date";
+  const at = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(at.getTime())) return iso;
+  return at.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function salesLabel(period: string, from?: string) {
+  if (period === "today") return "Sales today";
+  if (period === "custom") return `Sales on ${longDate(from)}`;
+  return "Sales";
+}
+
+function salesListTitle(period: string, from?: string) {
+  if (period === "today") return "Latest sales";
+  if (period === "custom") return `Sales on ${longDate(from)}`;
+  return "Sales in this period";
+}
+
+function emptySales(period: string, from?: string) {
+  if (period === "today") return "No sales yet. Open POS to start.";
+  if (period === "custom") return `No sales on ${longDate(from)}.`;
+  return "No sales in this period.";
+}
+
+function saleWhen(iso: string) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  return at.toLocaleString("en-PK", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function shortDate(iso: string) {

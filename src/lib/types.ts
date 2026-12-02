@@ -111,6 +111,7 @@ export type CashierOverview = {
   cashier_name: string;
   business_name: string;
   branch_name: string;
+  on_date?: string;
   today_sales: string;
   orders: number;
   open_shift: {
@@ -589,6 +590,7 @@ export type OwnerOverview = DashboardReport & {
     customer_name: string;
     branch_name: string;
     cashier_name: string;
+    payment_method?: string;
     created_at: string;
   }[];
   team: {
