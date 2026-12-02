@@ -454,6 +454,98 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
+export function SlipChoice({
+  printOn,
+  previewOn,
+  onPrint,
+  onPreview,
+}: {
+  printOn: boolean;
+  previewOn: boolean;
+  onPrint: (on: boolean) => void;
+  onPreview: (on: boolean) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      <Choice
+        label="Slip"
+        on={printOn}
+        onText="Print"
+        offText="No print"
+        onClick={() => onPrint(!printOn)}
+      />
+      <Choice
+        label="Preview"
+        on={previewOn}
+        onText="Show"
+        offText="Skip"
+        onClick={() => onPreview(!previewOn)}
+      />
+    </div>
+  );
+}
+
+function Choice({
+  label,
+  on,
+  onText,
+  offText,
+  onClick,
+}: {
+  label: string;
+  on: boolean;
+  onText: string;
+  offText: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-9 items-center justify-between gap-2 rounded-xl border px-2.5 text-left text-xs font-semibold ${
+        on ? "border-brand-600 bg-brand-50 text-brand-800" : "border-surface-200 bg-white text-surface-500"
+      }`}
+      aria-pressed={on}
+    >
+      <span className="uppercase tracking-wide">{label}</span>
+      <span>{on ? onText : offText}</span>
+    </button>
+  );
+}
+
+export function SlipPreview({
+  sale,
+  shop,
+  invoice,
+  tendered,
+  onClose,
+}: {
+  sale: PosSale;
+  shop?: ReceiptShop | null;
+  invoice?: InvoiceSettings | null;
+  tendered?: number | null;
+  onClose: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-surface-200 bg-surface-50">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+        <p className="truncate text-xs font-semibold text-surface-800">Slip {sale.number}</p>
+        <div className="flex shrink-0 gap-1">
+          <button type="button" onClick={() => window.print()} className="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+            Print
+          </button>
+          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-[11px] font-semibold text-surface-500">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="receipt-print-root" className="max-h-52 overflow-y-auto px-2 pb-2">
+        <ReceiptSlip sale={sale} shop={shop} invoice={invoice} tendered={tendered} />
+      </div>
+    </div>
+  );
+}
+
 export function ReceiptReview({
   open,
   sale,

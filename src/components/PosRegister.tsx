@@ -28,7 +28,7 @@ import {
 import { CameraScan } from "@/components/CameraScan";
 import { HardwareSetup, HardwareStatus, HardwareToasts } from "@/components/HardwareBar";
 import { QrImage } from "@/components/QrImage";
-import { INVOICE_DESIGNS, ReceiptSlip, type InvoiceDesign } from "@/components/ReceiptSlip";
+import { ReceiptSlip, SlipChoice, SlipPreview, type InvoiceDesign } from "@/components/ReceiptSlip";
 import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
@@ -102,6 +102,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slip, setSlip] = useState<PosSale | null>(null);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
+  const [previewSlip, setPreviewSlip] = useState(true);
+  const [slipFromCheckout, setSlipFromCheckout] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
   const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
   const helpOnce = useRef(false);
@@ -117,6 +120,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   useEffect(() => {
     setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") === "1");
+    const savedPreview = window.localStorage.getItem("upos_preview_slip");
+    setPreviewSlip(savedPreview !== "0");
   }, []);
 
   useEffect(() => {
@@ -560,8 +565,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered, true);
         setOnline(false);
         setMessage(
-          printEverySale && hardware.printer.connected
-            ? "Sale saved on this counter and the slip was sent to the printer. It will sync when the line is back."
+          printEverySale
+            ? "Sale saved on this counter and the slip was sent to print. It will sync when the line is back."
             : "Sale saved on this counter. It will sync when the line is back.",
         );
         setCart([]);
@@ -583,16 +588,25 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     window.localStorage.setItem("upos_print_every_sale", on ? "1" : "0");
   }
 
+  function allowPreview(on: boolean) {
+    setPreviewSlip(on);
+    window.localStorage.setItem("upos_preview_slip", on ? "1" : "0");
+    if (!on) setSlip(null);
+  }
+
   function saleSavedNote(number: string) {
-    if (!printEverySale) return `Sale ${number} saved.`;
-    if (!hardware.printer.connected) return `Sale ${number} saved. Printer is off, so no slip was printed.`;
-    return `Sale ${number} saved. Slip sent to the printer.`;
+    if (!printEverySale && !previewSlip) return `Sale ${number} saved.`;
+    if (printEverySale && previewSlip) return `Sale ${number} saved. Slip is on the counter and sent to print.`;
+    if (printEverySale) return `Sale ${number} saved. Slip sent to print.`;
+    return `Sale ${number} saved. Slip is on the counter.`;
   }
 
   function parkSlip(sale: PosSale, tendered: number | null, fromCheckout: boolean) {
     setSlip(sale);
     setSlipTendered(tendered);
-    if (fromCheckout && printEverySale && hardware.printer.connected) {
+    setSlipFromCheckout(fromCheckout);
+    if (previewSlip || !fromCheckout) setMobileTab("pay");
+    if (fromCheckout && printEverySale) {
       setPendingPrintId(sale.id || sale.number);
     }
   }
@@ -694,14 +708,19 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const recentSales = overview?.recent_sales || cashierStats?.recent_sales || [];
   const priced = quote?.priced || [];
-
-  // ── Mobile tab state ───────────────────────────────────────────────────────
-  // "products" | "ticket" | "pay"  — only used on mobile
-  const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
+  const showSlip = Boolean(slip && (previewSlip || !slipFromCheckout));
+  const quietSlip = slip && !showSlip ? (
+    <div className="pointer-events-none fixed -left-[120vw] top-0" aria-hidden>
+      <div id="receipt-print-root">
+        <ReceiptSlip sale={slip} shop={snapshot?.shop} invoice={snapshot?.invoice} tendered={slipTendered} />
+      </div>
+    </div>
+  ) : null;
 
   if (isGeneralRetail(user)) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
+        {quietSlip}
         <RetailCounter
           items={items.filter((row) => (row.item_kind || "product") !== "service")}
           query={query}
@@ -742,6 +761,19 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           shiftOpen={Boolean(shift)}
           onCamera={() => setCameraOpen(true)}
           onOpenShift={openDrawer}
+          printOn={printEverySale}
+          previewOn={previewSlip}
+          onPrint={allowPrintEverySale}
+          onPreview={allowPreview}
+          slipPreview={slip && (previewSlip || !slipFromCheckout) ? (
+            <SlipPreview
+              sale={slip}
+              shop={snapshot?.shop}
+              invoice={snapshot?.invoice}
+              tendered={slipTendered}
+              onClose={() => setSlip(null)}
+            />
+          ) : null}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan
@@ -1376,6 +1408,22 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   </div>
                 ) : null}
 
+                {showSlip && slip ? (
+                  <SlipPreview
+                    sale={slip}
+                    shop={snapshot?.shop}
+                    invoice={snapshot?.invoice}
+                    tendered={slipTendered}
+                    onClose={() => setSlip(null)}
+                  />
+                ) : null}
+                <SlipChoice
+                  printOn={printEverySale}
+                  previewOn={previewSlip}
+                  onPrint={allowPrintEverySale}
+                  onPreview={allowPreview}
+                />
+
                 {/* Complete sale CTA */}
                 <button
                   type="button"
@@ -1506,7 +1554,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{register}</div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}{register}</div>
     </div>
   );
 }
