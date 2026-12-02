@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ListState, Pager, SearchField } from "@/components/DataTable";
 import { Badge, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -59,7 +61,11 @@ export default function PlatformUsersPage() {
                     <p className="font-medium text-surface-900">{row.full_name}</p>
                     <p className="text-xs text-surface-400">{row.email}</p>
                   </td>
-                  <td className="px-4 py-3">{row.business_name || "—"}</td>
+                  <td className="px-4 py-3">
+                    {row.business && row.business_name ? (
+                      <Link href={`/platform/businesses/${row.business}`} className="hover:underline">{row.business_name}</Link>
+                    ) : "—"}
+                  </td>
                   <td className="px-4 py-3">{row.is_owner ? "Business owner" : row.role_name || "Staff"}</td>
                   <td className="px-4 py-3 text-surface-500">{fmtDate(row.date_joined)}</td>
                   <td className="px-4 py-3 text-surface-500">{fmtDate(row.last_login)}</td>

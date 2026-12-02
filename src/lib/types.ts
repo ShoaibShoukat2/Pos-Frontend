@@ -32,8 +32,46 @@ export type User = {
   date_joined?: string;
 };
 
+export type PlatformBusinessAnalytics = {
+  id: string;
+  name: string;
+  business_type: string;
+  city: string;
+  phone: string;
+  email: string;
+  owner_email: string | null;
+  is_active: boolean;
+  subscription_ends_on: string | null;
+  days_left: number | null;
+  users: number;
+  owners: number;
+  active_users: number;
+  branches: number;
+  products: number;
+  customers: number;
+  orders: number;
+  revenue: string;
+  expenses: string;
+  last_activity: string | null;
+};
+
+export type PlatformActivity = {
+  id: string;
+  number: string;
+  kind: string;
+  business_id: string;
+  business_name: string;
+  total: string;
+  customer_name: string;
+  cashier_name: string;
+  payment_method: string;
+  created_at: string;
+};
+
 export type PlatformOverview = {
-  period: "today" | "week" | "month";
+  period: "today" | "week" | "month" | "custom";
+  from?: string;
+  to?: string;
   businesses: { total: number; active: number; inactive: number; new: number };
   users: { total: number; owners: number; staff: number; active: number; new: number };
   branches: { total: number };
@@ -51,6 +89,21 @@ export type PlatformOverview = {
     subscription_ends_on: string;
     days_left: number;
   }[];
+  businesses_analytics?: PlatformBusinessAnalytics[];
+  payments?: { method: string; orders: number; revenue: string }[];
+  recent_sales?: PlatformActivity[];
+  recent_users?: {
+    id: string;
+    name: string;
+    email: string;
+    is_owner: boolean;
+    is_active: boolean;
+    role_name: string | null;
+    business_id: string | null;
+    business_name: string | null;
+    last_login: string | null;
+    date_joined: string;
+  }[];
   recent_businesses: {
     id: string;
     name: string;
@@ -59,6 +112,44 @@ export type PlatformOverview = {
     is_active: boolean;
     subscription_ends_on?: string | null;
     created_at: string;
+  }[];
+};
+
+export type PlatformBusinessReport = {
+  period: string;
+  from: string;
+  to: string;
+  business: {
+    id: string;
+    name: string;
+    legal_name: string;
+    business_type: string;
+    city: string;
+    phone: string;
+    email: string;
+    address: string;
+    owner_email: string | null;
+    is_active: boolean;
+    subscription_ends_on: string | null;
+    days_left: number | null;
+    created_at: string;
+  };
+  totals: { revenue: string; orders: number; average: string; expenses: string };
+  counts: { users: number; owners: number; active_users: number; branches: number; products: number; customers: number };
+  trend: { date: string; orders: number; revenue: string }[];
+  payments: { method: string; orders: number; revenue: string }[];
+  top_products: { product: string; qty: string; revenue: string }[];
+  recent_sales: PlatformActivity[];
+  users: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    is_owner: boolean;
+    is_active: boolean;
+    role_name: string | null;
+    last_login: string | null;
+    date_joined: string;
   }[];
 };
 

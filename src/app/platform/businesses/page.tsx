@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import { ListState, Pager, SearchField } from "@/components/DataTable";
@@ -117,7 +118,7 @@ export default function PlatformBusinessesPage() {
               {list.rows.map((row) => (
                 <tr key={row.id} className="border-t border-paper-100">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-ink-950">{row.name}</p>
+                    <Link href={`/platform/businesses/${row.id}`} className="font-medium text-ink-950 hover:underline">{row.name}</Link>
                     <p className="text-xs text-ink-700/60">
                       {[row.city, row.phone || row.email].filter(Boolean).join(" · ")}
                     </p>
@@ -142,6 +143,7 @@ export default function PlatformBusinessesPage() {
                         ) : (
                           <button type="button" className="btn btn-primary" disabled={busy === row.id} onClick={() => run(row.id, { action: "activate" })}>Activate 1 month</button>
                         )}
+                        <Link href={`/platform/businesses/${row.id}`} className="btn btn-ghost">Analytics</Link>
                         <button type="button" className="btn btn-ghost text-red-700" disabled={busy === row.id} onClick={() => remove(row)}>Delete</button>
                       </div>
                       <form className="flex gap-2" onSubmit={(event) => shift(event, row)}>
