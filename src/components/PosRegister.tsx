@@ -34,6 +34,7 @@ import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
+import { listOsPrinters, printToConnectedPrinter, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { useHardware } from "@/lib/hardware";
 import { money, num, rs } from "@/lib/money";
 import { loadSnapshot, markSynced, pendingCount, queueSale, removePending, saveSnapshot, syncPending } from "@/lib/offline";
@@ -127,11 +128,16 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   useEffect(() => {
     if (!pendingPrintId || !slip) return;
     if ((slip.id || slip.number) !== pendingPrintId) return;
+    let cancel = false;
     const tick = window.setTimeout(() => {
-      window.print();
-      setPendingPrintId(null);
+      void sendSlipToPrinter().finally(() => {
+        if (!cancel) setPendingPrintId(null);
+      });
     }, 300);
-    return () => window.clearTimeout(tick);
+    return () => {
+      cancel = true;
+      window.clearTimeout(tick);
+    };
   }, [pendingPrintId, slip]);
 
   function matchSale(code: string, rows: PosCatalogItem[] | null | undefined) {
@@ -594,11 +600,32 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     if (!on) setSlip(null);
   }
 
+  async function sendSlipToPrinter() {
+    const paper = snapshot?.invoice?.paper_size === "A4" ? "a4" : "80mm";
+    const printers = await listOsPrinters();
+    if (printers) {
+      const saved = savedPrinterName() || hardware.printer.name;
+      const chosen = printers.find((row) => row.name === saved) || printers.find((row) => row.isDefault) || printers[0];
+      if (!chosen) {
+        setMessage("Sale saved. No printer is connected, so the invoice did not print.");
+        return;
+      }
+      const result = await printToConnectedPrinter(paper, chosen.name);
+      if (result?.success) {
+        rememberPrinter(result.printer || chosen.name);
+        setMessage(`Invoice printed on ${result.printer || chosen.name}.`);
+      } else {
+        setMessage(result?.reason || "The printer did not accept the invoice.");
+      }
+      return;
+    }
+    window.print();
+    setMessage("Invoice sent to the printer.");
+  }
+
   function saleSavedNote(number: string) {
-    if (!printEverySale && !previewSlip) return `Sale ${number} saved.`;
-    if (printEverySale && previewSlip) return `Sale ${number} saved. Slip is on the counter and sent to print.`;
-    if (printEverySale) return `Sale ${number} saved. Slip sent to print.`;
-    return `Sale ${number} saved. Slip is on the counter.`;
+    if (previewSlip && !printEverySale) return `Sale ${number} saved. Slip is on the counter.`;
+    return `Sale ${number} saved.`;
   }
 
   function parkSlip(sale: PosSale, tendered: number | null, fromCheckout: boolean) {
@@ -772,6 +799,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               invoice={snapshot?.invoice}
               tendered={slipTendered}
               onClose={() => setSlip(null)}
+              onPrint={() => { void sendSlipToPrinter(); }}
             />
           ) : null}
         />
@@ -1415,6 +1443,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     invoice={snapshot?.invoice}
                     tendered={slipTendered}
                     onClose={() => setSlip(null)}
+                    onPrint={() => { void sendSlipToPrinter(); }}
                   />
                 ) : null}
                 <SlipChoice

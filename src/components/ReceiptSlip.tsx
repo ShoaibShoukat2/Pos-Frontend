@@ -519,19 +519,21 @@ export function SlipPreview({
   invoice,
   tendered,
   onClose,
+  onPrint,
 }: {
   sale: PosSale;
   shop?: ReceiptShop | null;
   invoice?: InvoiceSettings | null;
   tendered?: number | null;
   onClose: () => void;
+  onPrint: () => void;
 }) {
   return (
     <div className="rounded-xl border border-surface-200 bg-surface-50">
       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
         <p className="truncate text-xs font-semibold text-surface-800">Slip {sale.number}</p>
         <div className="flex shrink-0 gap-1">
-          <button type="button" onClick={() => window.print()} className="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+          <button type="button" onClick={onPrint} className="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white">
             Print
           </button>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-[11px] font-semibold text-surface-500">
