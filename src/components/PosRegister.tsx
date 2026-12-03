@@ -103,7 +103,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slip, setSlip] = useState<PosSale | null>(null);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
-  const [previewSlip, setPreviewSlip] = useState(true);
+  const [previewSlip, setPreviewSlip] = useState(false);
   const [slipFromCheckout, setSlipFromCheckout] = useState(false);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
@@ -121,8 +121,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   useEffect(() => {
     setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") === "1");
-    const savedPreview = window.localStorage.getItem("upos_preview_slip");
-    setPreviewSlip(savedPreview !== "0");
+    setPreviewSlip(window.localStorage.getItem("upos_preview_slip") === "1");
   }, []);
 
   useEffect(() => {
@@ -552,14 +551,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         sale.lines && sale.lines.length
           ? sale
           : slipFromCart(sale.number, applied, money(dueTotal - applied));
-      parkSlip(preview, tendered, true);
+      if (printEverySale || previewSlip) parkSlip(preview, tendered, true);
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
       setCart([]);
+      setPayAmount("");
       setTicketOpen(false);
+      setMobileTab("products");
       setManualKind("");
       setManualValue("");
       setPayMethod("cash");
+      searchRef.current?.focus();
       refreshDash();
       load();
     } catch (err) {
@@ -568,15 +570,20 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         const nextSnap = { ...snapshot, catalog: nextCatalog };
         setSnapshot(nextSnap);
         await saveSnapshot(shopKey, nextSnap);
-        parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered, true);
+        if (printEverySale || previewSlip) {
+          parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered, true);
+        }
         setOnline(false);
         setMessage(
           printEverySale
-            ? "Sale saved on this counter and the slip was sent to print. It will sync when the line is back."
+            ? "Sale saved on this counter and the invoice was sent to the printer. It will sync when the line is back."
             : "Sale saved on this counter. It will sync when the line is back.",
         );
         setCart([]);
+        setPayAmount("");
         setTicketOpen(false);
+        setMobileTab("products");
+        searchRef.current?.focus();
         setManualKind("");
         setManualValue("");
       } else {
@@ -608,6 +615,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       const chosen = printers.find((row) => row.name === saved) || printers.find((row) => row.isDefault) || printers[0];
       if (!chosen) {
         setMessage("Sale saved. No printer is connected, so the invoice did not print.");
+        if (!previewSlip) setSlip(null);
         return;
       }
       const result = await printToConnectedPrinter(paper, chosen.name);
@@ -617,14 +625,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       } else {
         setMessage(result?.reason || "The printer did not accept the invoice.");
       }
+      if (!previewSlip) setSlip(null);
       return;
     }
-    window.print();
-    setMessage("Invoice sent to the printer.");
+    setMessage("Sale saved. Connect the receipt printer to print the invoice.");
+    if (!previewSlip) setSlip(null);
   }
 
   function saleSavedNote(number: string) {
-    if (previewSlip && !printEverySale) return `Sale ${number} saved. Slip is on the counter.`;
+    if (printEverySale) return `Sale ${number} saved. Invoice sent to the printer.`;
     return `Sale ${number} saved.`;
   }
 
@@ -632,7 +641,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     setSlip(sale);
     setSlipTendered(tendered);
     setSlipFromCheckout(fromCheckout);
-    if (previewSlip || !fromCheckout) setMobileTab("pay");
+    if (!fromCheckout) setMobileTab("pay");
     if (fromCheckout && printEverySale) {
       setPendingPrintId(sale.id || sale.number);
     }
