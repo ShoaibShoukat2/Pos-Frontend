@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { ASIDE, MAIN, NAV_ACTIVE, NAV_IDLE } from "@/components/dashboard/kit";
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { useHostel } from "@/components/hostel/session";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -59,7 +60,7 @@ export function HostelShell({ children }: { children: React.ReactNode }) {
   const [hits, setHits] = useState<{ label: string; hint: string; href: string }[]>([]);
 
   if (loading && !session) {
-    return <div className="grid min-h-dvh place-items-center bg-royal-50 text-sm text-slate-400">Opening hostel…</div>;
+    return <ScreenLoader label="Opening hostel" />;
   }
   if (!user || !session) return null;
 

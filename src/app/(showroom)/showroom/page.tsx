@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Car, CheckCircle, Clock, Plus, TrendingUp, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, Pill, StatCard, StatGrid, ViewAll } from "@/components/dashboard/kit";
+import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
 import { useAuth } from "@/lib/auth";
@@ -69,10 +70,11 @@ export default function ShowroomDashboard() {
   const firstName = user?.full_name?.split(" ")[0] || user?.business_name || "";
 
   return (
-    <div className="space-y-5">
+    <div className="dash-stage space-y-5">
+      <DashRefresh active={loading && !!data} />
       <DashHeader
         name={firstName}
-        subtitle={loading ? "Loading showroom numbers…" : "Cars, sales, and money still open today."}
+        subtitle="Cars, sales, and money still open today."
       >
         <Link href="/showroom/pos" className="rounded-xl bg-royal-900 px-4 py-2.5 text-sm font-semibold text-white">Sale counter</Link>
         <Link href="/showroom/inventory/new" className="inline-flex items-center gap-2 rounded-xl border border-royal-200 bg-white px-4 py-2.5 text-sm font-semibold text-royal-900">
@@ -81,7 +83,8 @@ export default function ShowroomDashboard() {
       </DashHeader>
 
       {error ? <DashNotice>{error}</DashNotice> : null}
-      {!data && !error ? <p className="text-sm text-slate-500">{loading ? "Loading showroom numbers…" : "Showroom numbers are not available yet."}</p> : null}
+      {loading && !data ? <DashSkeleton /> : null}
+      {!data && !loading && !error ? <p className="text-sm text-slate-500">Showroom numbers are not available yet.</p> : null}
 
       {data ? <>
       {(data.unsigned_invoices || data.dues_count) ? (

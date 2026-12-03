@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
+import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
 import { PharmacyDesk } from "@/components/pharmacy/PharmacyDesk";
 import { Badge } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -59,11 +60,7 @@ function timeAgo(value: string) {
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   if (authLoading || isCarShowroom(user)) {
-    return (
-      <div className="grid min-h-[50vh] place-items-center text-sm text-surface-400">
-        {isCarShowroom(user) ? "Opening car showroom…" : "Loading workspace…"}
-      </div>
-    );
+    return <ScreenLoader fill={false} label={isCarShowroom(user) ? "Opening car showroom" : "Loading workspace"} />;
   }
   const [period, setPeriod] = useState<PeriodId>("today");
   const [onDate, setOnDate] = useState("");
@@ -119,7 +116,8 @@ export default function DashboardPage() {
   const trend = (data?.daily || []).slice(-8).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
 
   return (
-    <div className="space-y-5">
+    <div className="dash-stage space-y-5">
+      <DashRefresh active={loading && !!data} />
       <DashHeader
         name={firstName}
         subtitle={
@@ -192,7 +190,7 @@ export default function DashboardPage() {
 
       {error ? <DashNotice>{error}</DashNotice> : null}
 
-      {loading && !data ? <p className="text-sm text-slate-400">Loading workspace numbers…</p> : null}
+      {loading && !data ? <DashSkeleton /> : null}
 
       {data?.alerts.length ? (
         <div className="mb-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">

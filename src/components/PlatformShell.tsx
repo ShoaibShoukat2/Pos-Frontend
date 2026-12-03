@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Building2, LayoutDashboard, LogOut, Users } from "lucide-react";
 
 import { ASIDE, MAIN, NAV_ACTIVE, NAV_IDLE } from "@/components/dashboard/kit";
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
 import { BottomNav, MenuButton, NavDrawer } from "@/components/MobileChrome";
 import { useAuth } from "@/lib/auth";
@@ -25,11 +26,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   if (pathname === "/platform/login") return <>{children}</>;
 
   if (loading && !user) {
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-ink-700/70">
-        Loading platform…
-      </div>
-    );
+    return <ScreenLoader label="Loading platform" />;
   }
 
   if (!user) return null;

@@ -7,6 +7,7 @@ import { BedDouble, Building2, CircleDollarSign, ScanLine, Users, Wallet } from 
 
 import { CameraScan } from "@/components/CameraScan";
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
+import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { Modal } from "@/components/hostel/bits";
 import { useHostel } from "@/components/hostel/session";
 import { api } from "@/lib/api";
@@ -60,6 +61,7 @@ export default function HostelDashboardPage() {
   const { session } = useHostel();
   const router = useRouter();
   const [data, setData] = useState<Dash | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
   const [scanError, setScanError] = useState("");
@@ -82,6 +84,8 @@ export default function HostelDashboardPage() {
   }, [query]);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
     const params = new URLSearchParams();
     if (filters.branch) params.set("branch", filters.branch);
     if (filters.employee) params.set("employee", filters.employee);
@@ -93,8 +97,20 @@ export default function HostelDashboardPage() {
     }
     if (submittedQuery.length >= 2 && session?.role !== "employee") params.set("q", submittedQuery);
     api<Dash>(`/api/hostel/dashboard/?${params.toString()}`)
-      .then(setData)
-      .catch((err) => setError(errText(err)));
+      .then((row) => {
+        if (!active) return;
+        setData(row);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) setError(errText(err));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [filters, submittedQuery, session?.role]);
 
   const onScan = useCallback((value: string) => {
@@ -109,7 +125,8 @@ export default function HostelDashboardPage() {
 
   const stats = data?.stats;
   return (
-    <div className="space-y-5">
+    <div className="dash-stage space-y-5">
+      <DashRefresh active={loading && !!data} />
       {session?.role === "manager" ? (
         <button type="button" onClick={() => { setScanError(""); setScanOpen(true); }} className="flex w-full items-center justify-between gap-4 rounded-2xl bg-royal-950 px-5 py-4 text-left text-white shadow-card">
           <span>
@@ -147,6 +164,7 @@ export default function HostelDashboardPage() {
         </select>
       </DashHeader>
       {error ? <DashNotice>{error}</DashNotice> : null}
+      {loading && !data ? <DashSkeleton cards={5} /> : <>
       {data && !data.cycle.is_current ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-royal-100 bg-white px-4 py-3 shadow-card">
           <p className="text-sm text-slate-600">
@@ -281,6 +299,7 @@ export default function HostelDashboardPage() {
         </Panel>
       </aside>
       </div>
+      </>}
     </div>
   );
 }

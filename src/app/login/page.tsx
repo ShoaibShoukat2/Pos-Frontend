@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useMemo, useState } from "react";
 import { BedDouble, Building2, Monitor, Shield } from "lucide-react";
 
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ApiError, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -171,7 +172,7 @@ function Mark() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="grid min-h-screen place-items-center text-sm text-surface-400">Loading…</div>}>
+    <Suspense fallback={<ScreenLoader label="Opening sign in" />}>
       <LoginForm />
     </Suspense>
   );

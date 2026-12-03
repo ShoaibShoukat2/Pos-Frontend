@@ -531,7 +531,7 @@ th, td { overflow-wrap: break-word; }
 }
 
 @keyframes admin-rise {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -544,31 +544,172 @@ th, td { overflow-wrap: break-word; }
   to { stroke-dashoffset: 0; }
 }
 
-.admin-dash > * {
-  animation: admin-rise 0.5s ease both;
+@keyframes dash-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
-.admin-dash > *:nth-child(2) { animation-delay: 0.06s; }
-.admin-dash > *:nth-child(3) { animation-delay: 0.12s; }
-.admin-dash > *:nth-child(4) { animation-delay: 0.18s; }
-.admin-dash > *:nth-child(5) { animation-delay: 0.24s; }
-.admin-dash > *:nth-child(6) { animation-delay: 0.3s; }
+@keyframes dash-slide {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes loader-pop {
+  0%, 100% { transform: scale(0.86); opacity: 0.45; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+.dash-stage > *,
+.admin-dash > * {
+  animation: admin-rise 0.28s ease both;
+}
+
+.dash-stage > *:nth-child(2),
+.admin-dash > *:nth-child(2) { animation-delay: 0.03s; }
+.dash-stage > *:nth-child(3),
+.admin-dash > *:nth-child(3) { animation-delay: 0.06s; }
+.dash-stage > *:nth-child(4),
+.admin-dash > *:nth-child(4) { animation-delay: 0.09s; }
+.dash-stage > *:nth-child(5),
+.admin-dash > *:nth-child(5) { animation-delay: 0.12s; }
+.dash-stage > *:nth-child(6),
+.admin-dash > *:nth-child(6) { animation-delay: 0.15s; }
+
+.dash-stage .grid > .dash-stat,
+.dash-stage .grid > a,
+.admin-dash .grid > .dash-stat,
+.admin-dash .grid > a {
+  animation: admin-rise 0.28s ease both;
+}
+
+.dash-stat {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+a:hover > .dash-stat {
+  box-shadow: 0 12px 28px -18px rgba(42, 20, 88, 0.55);
+}
 
 .admin-bar {
   transform-origin: left center;
-  animation: admin-bar 0.7s ease both;
+  animation: admin-bar 0.45s ease both;
 }
 
 .admin-chart polyline {
   stroke-dasharray: 1200;
   stroke-dashoffset: 1200;
-  animation: admin-draw 1.1s ease forwards;
+  animation: admin-draw 0.65s ease forwards;
+}
+
+.screen-loader {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  align-content: center;
+  gap: 0.9rem;
+  background:
+    radial-gradient(480px 220px at 50% 42%, rgba(91, 53, 168, 0.14), transparent 70%),
+    #f6f3fb;
+}
+
+.screen-loader.is-embed {
+  min-height: 50vh;
+  background: transparent;
+}
+
+.screen-loader-mark {
+  display: grid;
+  width: 44px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.screen-loader-mark i {
+  display: block;
+  height: 16px;
+  border-radius: 4px;
+  background: #2a1458;
+  animation: loader-pop 0.8s ease-in-out infinite;
+}
+
+.screen-loader-mark i:nth-child(2) { animation-delay: 0.1s; background: #5b35a8; }
+.screen-loader-mark i:nth-child(3) { animation-delay: 0.2s; background: #e2ae22; }
+.screen-loader-mark i:nth-child(4) { animation-delay: 0.3s; background: #c4b5e0; }
+
+.screen-loader p {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b6280;
+}
+
+.dash-skeleton {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.dash-skel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ece6f7;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.dash-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(91, 53, 168, 0.08), rgba(226, 174, 34, 0.22), transparent);
+  transform: translateX(-100%);
+  animation: dash-shimmer 0.9s ease-in-out infinite;
+}
+
+.dash-skel-hero { height: 7.25rem; }
+.dash-skel-card { height: 6.75rem; }
+.dash-skel-panel,
+.dash-skel-side { height: 15rem; }
+
+.dash-skel-grid,
+.dash-skel-split {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dash-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (min-width: 1280px) {
+  .dash-skel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dash-skel-split { grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.75fr); }
+}
+
+.dash-refresh {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 70;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #e2ae22, #5b35a8, transparent);
+  background-size: 40% 100%;
+  animation: dash-slide 0.7s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .admin-dash > *,
+  .dash-stage > *,
+  .dash-stage .grid > .dash-stat,
+  .dash-stage .grid > a,
+  .admin-dash .grid > .dash-stat,
+  .admin-dash .grid > a,
   .admin-bar,
-  .admin-chart polyline {
+  .admin-chart polyline,
+  .dash-skel::after,
+  .dash-refresh,
+  .screen-loader-mark i {
     animation: none;
   }
 }

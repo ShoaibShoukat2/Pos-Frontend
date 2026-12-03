@@ -68,8 +68,8 @@ export function StatCard({
   const hero = tone === "hero";
   const card = (
     <div className={hero
-      ? "relative h-full overflow-hidden rounded-2xl bg-gradient-to-br from-royal-700 via-royal-900 to-royal-950 p-4 text-white shadow-card"
-      : "h-full rounded-2xl border border-royal-100 bg-white p-4 shadow-card"}>
+      ? "dash-stat relative h-full overflow-hidden rounded-2xl bg-gradient-to-br from-royal-700 via-royal-900 to-royal-950 p-4 text-white shadow-card"
+      : "dash-stat h-full rounded-2xl border border-royal-100 bg-white p-4 shadow-card"}>
       {hero ? <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-gold-400/20 blur-2xl" /> : null}
       <div className="relative flex items-start justify-between gap-2">
         <span className={hero
@@ -105,7 +105,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-royal-100 bg-white p-4 shadow-card sm:p-5 ${className}`}>
+    <section className={`dash-panel rounded-2xl border border-royal-100 bg-white p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lg sm:p-5 ${className}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-semibold text-slate-900">{title}</h2>
         {action}
@@ -137,7 +137,7 @@ export function AreaChart({ points }: { points: { label: string; value: number }
   const area = `${coords[0].x},${base} ${line} ${coords[coords.length - 1].x},${base}`;
   const last = coords[coords.length - 1];
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-52 w-full sm:h-56" role="img" aria-label="Trend">
+    <svg viewBox={`0 0 ${width} ${height}`} className="admin-chart h-52 w-full sm:h-56" role="img" aria-label="Trend">
       <defs>
         <linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#5b35a8" stopOpacity="0.38" />

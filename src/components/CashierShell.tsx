@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Banknote, LayoutDashboard, LogOut, Monitor, Receipt, RotateCcw, Search, UserCircle } from "lucide-react";
 
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
 import { BottomNav, MenuButton, NavDrawer } from "@/components/MobileChrome";
 import { useAuth } from "@/lib/auth";
@@ -30,9 +31,7 @@ export function CashierShell({ children }: { children: React.ReactNode }) {
   if (pathname === "/cashier/login") return <>{children}</>;
 
   if (loading && !user) {
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-surface-400">Loading cashier desk…</div>
-    );
+    return <ScreenLoader label="Loading cashier desk" />;
   }
 
   if (!user) return null;

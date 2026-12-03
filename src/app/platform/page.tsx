@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Building2, CalendarClock, ShoppingBag, Store, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, Pill, StatCard, StatGrid, ViewAll } from "@/components/dashboard/kit";
+import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
 import { rs } from "@/lib/money";
@@ -126,7 +127,8 @@ export default function PlatformOverviewPage() {
   }
 
   return (
-    <div className="admin-dash space-y-5">
+    <div className="admin-dash dash-stage space-y-5">
+      <DashRefresh active={loading && !!data} />
       <DashHeader name="Platform" subtitle="Shops, plans, and sales across every business.">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-card">
@@ -163,7 +165,7 @@ export default function PlatformOverviewPage() {
       </DashHeader>
 
       {error ? <DashNotice>{error}</DashNotice> : null}
-      {loading && !data ? <DashboardSkeleton /> : null}
+      {loading && !data ? <DashSkeleton /> : null}
 
       {data ? (
         <>
@@ -441,15 +443,3 @@ function Mini({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-4">
-      <div className="h-36 animate-pulse rounded-2xl bg-white" />
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-28 animate-pulse rounded-2xl bg-white" />
-        ))}
-      </div>
-    </div>
-  );
-}

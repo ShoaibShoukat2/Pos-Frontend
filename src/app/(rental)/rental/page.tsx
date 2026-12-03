@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Car, KeyRound, Pencil, Printer, ScrollText, Share2, Trash2, Wallet, X } from "lucide-react";
 
 import { DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
+import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { CarEditDialog, CarStatusDialog, RentalEditDialog, RentalUpdateDialog } from "@/components/rental/DeskDialogs";
 import { RentalInvoice } from "@/components/rental/RentalInvoice";
 import { TermsDocument, TermsEditor } from "@/components/rental/TermsDocument";
@@ -85,6 +86,7 @@ function label(status: string) {
 export default function RentalDashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [invoice, setInvoice] = useState<RentalInvoiceData | null>(null);
   const [autoPrint, setAutoPrint] = useState(false);
@@ -107,12 +109,14 @@ export default function RentalDashboardPage() {
   >(null);
 
   const load = useCallback(() => {
+    setLoading(true);
     api<Dashboard>("/api/rental/dashboard/")
       .then((row) => {
         setData(row);
         setError("");
       })
-      .catch((err) => setError(explainError(err, "Rental details could not be loaded.")));
+      .catch((err) => setError(explainError(err, "Rental details could not be loaded.")))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -233,7 +237,8 @@ export default function RentalDashboardPage() {
   }, [data, filter]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div className="dash-stage mx-auto w-full max-w-6xl space-y-4">
+      <DashRefresh active={loading && !!data} />
       {invoice ? <RentalInvoice data={invoice} autoPrint={autoPrint} onClose={() => { setInvoice(null); setAutoPrint(false); }} /> : null}
       {termsOpen ? <TermsSheet data={sheet} onClose={() => setTermsOpen(false)} /> : null}
       {desk?.kind === "rental-edit" ? <RentalEditDialog id={desk.id} onClose={() => setDesk(null)} onSaved={savedDesk} /> : null}
@@ -256,6 +261,7 @@ export default function RentalDashboardPage() {
       </DashHeader>
 
       {error ? <DashNotice>{error}</DashNotice> : null}
+      {loading && !data ? <DashSkeleton /> : null}
 
       {data && (data.due_today > 0 || data.overdue > 0) ? (
         <div className="flex flex-wrap gap-2">
@@ -272,6 +278,7 @@ export default function RentalDashboardPage() {
         </div>
       ) : null}
 
+      {data ? <>
       <StatGrid>
         <StatCard icon={Wallet} tone="hero" label="This month" value={data ? money(data.month_revenue) : "—"} hint={`${data?.active_count ?? 0} on the road`} />
         <StatCard icon={Car} label="Available" value={data ? String(data.available) : "—"} hint={`${data?.cars_total ?? 0} in fleet`} href="/rental/fleet" />
@@ -325,7 +332,7 @@ export default function RentalDashboardPage() {
           </div>
         </div>
         {!data ? (
-          <p className="p-6 text-sm text-slate-400">{error ? "Rental list is waiting on the server." : "Loading rental details…"}</p>
+          <p className="p-6 text-sm text-slate-400">{error ? "Rental list is waiting on the server." : "Numbers are on the way."}</p>
         ) : rentals.length === 0 ? (
           <p className="p-6 text-sm text-slate-400">
             {filter === "open" ? "No open rentals. Start one from the rent counter." : "Nothing in this view."}
@@ -500,6 +507,7 @@ export default function RentalDashboardPage() {
           </div>
         )}
       </section>
+      </> : null}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { TableSkeleton } from "@/components/DataTable";
+import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { Alert, Badge, Button, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
@@ -184,7 +184,8 @@ export default function CashierDashboardPage() {
   ].filter(Boolean) as { title: string; detail: string; href: string; action: string }[];
 
   return (
-    <div>
+    <div className="dash-stage">
+      <DashRefresh active={loading && !!data} />
       <PageHeader
         eyebrow="Cashier desk"
         title={`Hello, ${data?.cashier_name || user?.first_name || "cashier"}`}
@@ -224,8 +225,7 @@ export default function CashierDashboardPage() {
 
       {error ? <div className="mb-4"><Alert>{error}</Alert></div> : null}
 
-      {loading && !data ? <TableSkeleton rows={2} cols={3} /> : null}
-
+      {loading && !data ? <DashSkeleton /> : <>
       {data ? (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <div className="card p-4">
@@ -379,9 +379,7 @@ export default function CashierDashboardPage() {
             All my sales
           </Link>
         </div>
-        {loading && !data ? (
-          <TableSkeleton rows={3} cols={3} />
-        ) : data?.recent_sales.length ? (
+        {loading && !data ? null : data?.recent_sales.length ? (
           <ul className="mt-3 divide-y divide-paper-100">
             {data.recent_sales.map((row) => (
               <li key={row.id} className="px-5 py-4">
@@ -414,6 +412,7 @@ export default function CashierDashboardPage() {
           <p className="px-5 py-8 text-sm text-ink-700/70">{pastDay(data?.on_date) ? `No sales on ${longDate(data?.on_date || "")}.` : "No sales yet today. Open POS to start — or type the item code if the scanner is down."}</p>
         )}
       </div>
+      </>}
     </div>
   );
 }

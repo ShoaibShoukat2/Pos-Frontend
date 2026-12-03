@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { ASIDE, MAIN, NAV_ACTIVE, NAV_IDLE } from "@/components/dashboard/kit";
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
 import { BottomNav, MenuButton, NavDrawer } from "@/components/MobileChrome";
 import { isCarShowroom, isCashier, isElectronics, isGeneralRetail, isHostel, isPharmacy, isRentACar, useAuth } from "@/lib/auth";
@@ -94,11 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ].filter(Boolean) as typeof links;
 
   if (loading && !user) {
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-surface-400">
-        Loading workspace…
-      </div>
-    );
+    return <ScreenLoader label="Loading workspace" />;
   }
 
   if (!user || user.is_platform_admin) return null;
@@ -106,31 +103,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/showroom")) {
       window.location.replace("/showroom");
     }
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-surface-400">
-        Opening car showroom…
-      </div>
-    );
+    return <ScreenLoader label="Opening car showroom" />;
   }
   if (isRentACar(user)) {
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/rental")) {
       window.location.replace("/rental");
     }
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-surface-400">
-        Opening rent a car…
-      </div>
-    );
+    return <ScreenLoader label="Opening rent a car" />;
   }
   if (isHostel(user)) {
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/hostel")) {
       window.location.replace("/hostel");
     }
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-surface-400">
-        Opening hostel…
-      </div>
-    );
+    return <ScreenLoader label="Opening hostel" />;
   }
 
   const counter = pathname === "/pos";

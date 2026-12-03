@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Car, KeyRound, LayoutDashboard, LogOut, Menu, ScrollText, Users, X } from "lucide-react";
 
 import { ASIDE, MAIN, NAV_ACTIVE, NAV_IDLE } from "@/components/dashboard/kit";
+import { ScreenLoader } from "@/components/dashboard/motion";
 import { useAuth } from "@/lib/auth";
 
 const NAV = [
@@ -31,11 +32,7 @@ export function RentalShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   if (loading && !user) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading…</p>
-      </div>
-    );
+    return <ScreenLoader label="Opening rent a car" />;
   }
 
   if (!user) return null;
