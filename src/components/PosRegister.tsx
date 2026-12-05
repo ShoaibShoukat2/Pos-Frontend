@@ -932,7 +932,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             LEFT — Product catalog
         ════════════════════════════════════════════════════════════════ */}
         <section
-          className={`flex h-full min-h-0 flex-col overflow-hidden ${boxWords ? "elec-board" : ""} ${
+          className={`flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${boxWords ? "elec-board" : ""} ${
             mobileTab !== "products" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -1188,42 +1188,41 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             RIGHT — Ticket + Payment
         ════════════════════════════════════════════════════════════════ */}
         <aside
-          className={`flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-surface-200 bg-white shadow-card ${boxWords ? "elec-ticket" : ""} ${
+          className={`flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-card ${boxWords ? "elec-ticket" : ""} ${
             mobileTab === "products" ? "hidden lg:flex" : "flex"
           }`}
         >
-          {/* Ticket header */}
-          <div className="shrink-0 border-b border-surface-200 bg-surface-900 px-4 py-3 text-white">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-400">{boxWords ? "This bill" : "Current ticket"}</p>
-                <p className="font-display text-lg leading-tight">
-                  {cartQty > 0 ? `${cartQty} item${cartQty !== 1 ? "s" : ""} · ${quote ? rs(quote.total) : rs(0)}` : boxWords ? "Nothing added yet" : "Empty ticket"}
+          <div className="shrink-0 bg-[#1b0d3d] px-4 py-3 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f0c14b]">{boxWords ? "This bill" : "Current ticket"}</p>
+                <p className="truncate text-sm text-white/70">
+                  {cart.length === 0
+                    ? boxWords ? "Scan or tap a product" : "Nothing on this ticket"
+                    : `${cart.length} line${cart.length === 1 ? "" : "s"} · ${cartQty} qty`}
                 </p>
               </div>
-              {cart.length > 0 ? (
-                <button
-                  type="button"
-                  className="rounded-lg px-2.5 py-1.5 text-xs text-white/50 hover:bg-white/10 hover:text-white"
-                  onClick={() => commitCart([])}
-                >
-                  Clear all
-                </button>
-              ) : null}
+              <div className="shrink-0 text-right">
+                <p className="font-display text-2xl leading-none">{quote ? rs(quote.total) : rs(0)}</p>
+                {cart.length > 0 ? (
+                  <button type="button" className="mt-1 text-[11px] text-white/55 hover:text-white" onClick={() => commitCart([])}>
+                    Clear
+                  </button>
+                ) : null}
+              </div>
             </div>
           </div>
 
-          {/* Scrollable ticket body — stays above the payment boxes */}
-          <div className={`min-h-0 flex-1 overflow-y-auto ${boxWords ? "min-h-[42%]" : ""}`}>
+          <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
             {/* Tab: TICKET */}
             <div className={mobileTab === "pay" ? "hidden lg:block" : "block"}>
               {/* Customer */}
-              <div className="border-b border-surface-100 px-4 py-3">
-                <label className="block">
-                  <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-surface-400">
+              <div className="border-b border-surface-100 px-3 py-2">
+                <label className="block min-w-0">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-surface-400">
                     Customer
                   </span>
-                  <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                  <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="!h-9 !py-1.5 text-sm">
                     <option value="">{boxWords ? "No name" : "Walk-in"}</option>
                     {(snapshot?.customers || []).map((c: PosCustomer) => (
                       <option key={c.id} value={c.id}>
@@ -1251,17 +1250,14 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               </div>
 
               {/* Cart lines */}
-              <div className="px-4 py-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-surface-400">
-                    {boxWords ? "On this bill" : "Items"} ({cart.length})
-                  </p>
-                </div>
+              <div className="min-w-0 px-3 py-2">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-surface-400">
+                  {boxWords ? "On this bill" : "Items"} ({cart.length})
+                </p>
                 {cart.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-surface-200 py-10 text-center">
-                    <ShoppingCart size={24} className="mx-auto mb-2 text-surface-300" />
-                    <p className="text-sm text-surface-400">{boxWords ? "Tap a product to add it here." : "Add products from the catalog"}</p>
-                  </div>
+                  <p className="rounded-lg bg-surface-50 px-3 py-2 text-sm text-surface-400">
+                    {boxWords ? "Each scan adds a line here." : "Add a product to start the sale."}
+                  </p>
                 ) : (
                   <ul className="space-y-2">
                     {priced.map((row) => {
@@ -1314,47 +1310,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 )}
               </div>
 
-              {/* Discount */}
-              {can("sale.discount") ? (
-                <div className="border-t border-surface-100 px-4 py-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">{boxWords ? "Less" : "Discount"}</p>
-                  <div className="flex gap-2">
-                    <Select
-                      value={manualKind}
-                      onChange={(e) => setManualKind(e.target.value)}
-                      className="w-24 shrink-0"
-                    >
-                      <option value="">{boxWords ? "No less" : "None"}</option>
-                      <option value="percent">%</option>
-                      <option value="fixed">Rs</option>
-                    </Select>
-                    <Input
-                      value={manualValue}
-                      onChange={(e) => setManualValue(e.target.value)}
-                      disabled={!manualKind}
-                      placeholder="0"
-                    />
-                  </div>
-                  {discountCaps.length > 0 ? (
-                    <div className={`mt-2 rounded-xl px-3 py-2 text-xs ${quote && quote.manualDisc > maxOff + 0.009 ? "bg-red-50 text-red-700" : "bg-surface-50 text-surface-600"}`}>
-                      <p className="font-medium text-surface-900">Most you can take off: {rs(maxOff)}</p>
-                      <ul className="mt-1 space-y-0.5">
-                        {discountCaps.map((row, index) => (
-                          <li key={`${row.name}-${index}`}>
-                            {row.name} ({row.how}) — up to {rs(row.room)}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-1 text-surface-400">
-                        {(quote?.priced || []).every((row) => num(row.item.cost_price) <= 0)
-                          ? "No cost is saved, so you can take off the full price."
-                          : "You cannot go below your cost."}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
               {/* Summary */}
               {quote && cart.length > 0 ? (
                 <div className="border-t border-surface-200 bg-surface-50/60 px-4 py-3">
@@ -1387,11 +1342,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               ) : null}
 
               {/* Recent sales */}
-              {recentSales.length > 0 ? (
+              {cart.length === 0 && recentSales.length > 0 ? (
                 <div className="border-t border-surface-100 px-4 py-3">
                   <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-400">{boxWords ? "Last bills" : "Recent sales"}</p>
-                  <ul className="space-y-2">
-                    {recentSales.slice(0, 3).map((row) => (
+                  <ul className="space-y-1">
+                    {recentSales.slice(0, 2).map((row) => (
                       <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-surface-900">{row.number}</span>
@@ -1413,18 +1368,33 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
 
           {/* ── Payment panel ── */}
-          <div className="safe-bottom shrink-0 border-t border-surface-200 bg-white">
+          <div className="safe-bottom shrink-0 overflow-x-hidden border-t border-surface-200 bg-white">
             <div className={mobileTab !== "pay" ? "hidden lg:block" : "block"}>
-
-              {/* Amount due strip */}
-              <div className="flex items-center justify-between gap-3 border-b border-surface-100 px-3 py-2">
-                <p className="text-xs font-medium text-surface-500 sm:text-sm">{boxWords ? "To pay" : "Amount due"}</p>
-                <p className="font-display text-xl font-semibold tabular-nums text-surface-900 sm:text-2xl">
-                  {quote ? rs(quote.total) : rs(0)}
-                </p>
-              </div>
-
-              <div className="space-y-2 px-3 py-2">
+              <div className="space-y-2 px-3 py-2.5">
+                {can("sale.discount") ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="w-10 shrink-0 text-[10px] font-semibold uppercase tracking-widest text-surface-400">{boxWords ? "Less" : "Off"}</span>
+                    <Select
+                      value={manualKind}
+                      onChange={(e) => setManualKind(e.target.value)}
+                      className="!h-9 !w-[5.5rem] shrink-0 !py-1 text-sm"
+                    >
+                      <option value="">{boxWords ? "None" : "None"}</option>
+                      <option value="percent">%</option>
+                      <option value="fixed">Rs</option>
+                    </Select>
+                    <Input
+                      value={manualValue}
+                      onChange={(e) => setManualValue(e.target.value)}
+                      disabled={!manualKind}
+                      placeholder="0"
+                      className="!h-9 min-w-0 !py-1 text-sm"
+                    />
+                  </div>
+                ) : null}
+                {manualKind && quote && quote.manualDisc > maxOff + 0.009 ? (
+                  <p className="text-xs text-red-600">Most you can take off is {rs(maxOff)}.</p>
+                ) : null}
                 {/* Payment method — equal width, clean */}
                 <div className="grid grid-cols-3 gap-2">
                   {(["cash", "card", "bank"] as const).map((method) => (
@@ -1478,19 +1448,19 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 <div className="grid grid-cols-4 gap-1.5">
                   <button
                     type="button"
-                    className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600 transition-colors"
+                    className="rounded-lg border border-surface-200 bg-white px-1 py-1.5 text-[11px] font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600"
                     onClick={() => quote && setPayAmount(money(quote.total).toFixed(2))}
                   >
-                    {boxWords ? "Same amount" : "Exact"}
+                    Exact
                   </button>
                   {TENDER.map((amount) => (
                     <button
                       key={amount}
                       type="button"
-                      className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600 transition-colors"
+                      className="rounded-lg border border-surface-200 bg-white px-1 py-1.5 text-[11px] font-medium text-surface-600 hover:border-brand-400 hover:text-brand-600"
                       onClick={() => setPayAmount(String(amount))}
                     >
-                      {rs(amount)}
+                      {amount.toLocaleString("en-PK")}
                     </button>
                   ))}
                 </div>
@@ -1552,14 +1522,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </button>
 
                 {/* Return link */}
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-medium text-surface-500 transition-colors hover:text-surface-700"
-                  onClick={() => openReturn()}
-                >
-                  <RotateCcw size={14} />
-                  {boxWords ? "Customer brought something back" : "Process a return"}
-                </button>
               </div>
             </div>
           </div>
