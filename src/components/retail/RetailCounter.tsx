@@ -183,7 +183,7 @@ export function RetailCounter({
   ];
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(15rem,46%)] gap-3 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-1">
+    <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_clamp(17rem,32vw,26rem)] lg:grid-rows-[minmax(0,1fr)]">
       <section className="flex min-h-0 flex-col overflow-hidden">
         <div className="mb-3 flex gap-2">
           <div className="relative min-w-0 flex-1">
@@ -287,7 +287,7 @@ export function RetailCounter({
         </div>
       </section>
 
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm">
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm lg:h-full">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <p className="text-base font-semibold text-slate-900">Current sale</p>
           <div className="flex items-center gap-2">
@@ -346,7 +346,7 @@ export function RetailCounter({
           </label>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="max-h-32 min-h-0 overflow-y-auto lg:max-h-none lg:flex-1">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-white text-[11px] uppercase tracking-wide text-slate-400">
               <tr>
@@ -409,8 +409,11 @@ export function RetailCounter({
           </table>
         </div>
 
-        <div className="max-h-[52%] space-y-3 overflow-y-auto border-t border-slate-100 px-4 py-3">
-          <Row label="Subtotal" value={rs(subtotal)} />
+        <div className="shrink-0 space-y-1.5 border-t border-slate-100 px-3 py-2">
+          <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
+            <span>Subtotal {rs(subtotal)}</span>
+            <span>Tax {rs(0)}</span>
+          </div>
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="text-slate-500">Discount</span>
             <div className="flex items-center gap-2">
@@ -436,13 +439,12 @@ export function RetailCounter({
             </div>
           </div>
           {discount > 0 ? <Row label="Discount applied" value={`− ${rs(discount)}`} /> : null}
-          <Row label="Tax (0%)" value={rs(0)} />
-          <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-1.5">
             <span className="text-sm font-semibold text-slate-700">Total</span>
             <span className="text-lg font-bold text-brand-700">{rs(total)}</span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5">
             {pays.map((row) => {
               const Icon = row.icon;
               const active = payMethod === row.id;
@@ -451,7 +453,7 @@ export function RetailCounter({
                   key={row.id}
                   type="button"
                   onClick={() => pickPay(row.id)}
-                  className={`flex flex-col items-center gap-1 rounded-2xl border px-1 py-2 text-[11px] font-semibold ${
+                  className={`flex flex-col items-center gap-0.5 rounded-xl border px-1 py-1.5 text-[10px] font-semibold sm:text-[11px] ${
                     active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-600"
                   }`}
                 >
@@ -489,14 +491,14 @@ export function RetailCounter({
           ) : null}
           {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
           {message ? <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{message}</p> : null}
-          {slipPreview}
+          {slipPreview ? <div className="max-h-24 overflow-y-auto">{slipPreview}</div> : null}
           <SlipChoice printOn={printOn} previewOn={previewOn} onPrint={onPrint} onPreview={onPreview} />
 
           <button
             type="button"
             disabled={pending || cart.length === 0}
             onClick={onCheckout}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             <Check size={16} />
             {pending ? "Saving sale…" : `Complete sale (${rs(total)})`}
