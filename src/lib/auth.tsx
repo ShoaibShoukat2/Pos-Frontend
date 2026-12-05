@@ -113,7 +113,7 @@ function cacheUser(user: User | null) {
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string, portal?: "tenant" | "platform" | "cashier" | "hostel") => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   register: (payload: Record<string, string>) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -189,11 +189,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const isCashierLogin = pathname === "/cashier/login";
     if (isHostelInvite) return;
     if (!user && !isPublic) {
-      if (isHostelRoute) {
-        router.replace(`/login?role=staff&next=${encodeURIComponent(pathname)}`);
-        return;
-      }
-      router.replace(isPlatformRoute ? "/platform/login" : pathname.startsWith("/cashier") ? "/cashier/login" : "/login");
+      const next = isHostelRoute ? `?next=${encodeURIComponent(pathname)}` : "";
+      router.replace(`/login${next}`);
       return;
     }
     if (!user) return;
@@ -249,16 +246,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       loading,
-      async login(email, password, portal = "tenant") {
-        const path =
-          portal === "platform"
-            ? "/api/auth/platform/login/"
-            : portal === "cashier"
-              ? "/api/auth/cashier/login/"
-              : portal === "hostel"
-                ? "/api/auth/hostel/login/"
-                : "/api/auth/owner/login/";
-        const data = await api<AuthPayload>(path, {
+      async login(email, password) {
+        const data = await api<AuthPayload>("/api/auth/login/", {
           method: "POST",
           body: JSON.stringify({ email, password }),
         });
@@ -290,18 +279,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         goHome(next);
       },
       logout() {
-        const dest = user?.is_platform_admin
-          ? "/platform/login"
-          : isCashier(user)
-            ? "/cashier/login"
-            : isHostel(user) && !user?.is_owner
-              ? "/login?role=staff"
-              : "/login";
         clearTokens();
         cacheUser(null);
         applyBusinessTheme(null);
         setUser(null);
-        router.push(dest);
+        router.push("/login");
       },
       refreshUser,
       can(code) {

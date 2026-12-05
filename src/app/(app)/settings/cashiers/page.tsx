@@ -69,7 +69,7 @@ export default function CashiersPage() {
       <PageHeader
         eyebrow="Staff"
         title="Cashiers"
-        description="Create a cashier login, then give them the email and password. They sign in from the cashier page."
+        description="Create a cashier login, then give them the email and password. They use the same sign-in page."
         action={<Button onClick={startCreate}>Add cashier</Button>}
       />
 
@@ -77,8 +77,7 @@ export default function CashiersPage() {
         <div className="card mb-6 border-brand-400 p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Give this to your cashier</p>
           <p className="mt-2 text-sm text-surface-500/75">
-            They open Sign in, choose <span className="font-medium">Cashier</span>, then use these details. Save the
-            password now — it will not be shown again.
+            They open Sign in and use these details. Save the password now — it will not be shown again.
           </p>
           <dl className="mt-3 space-y-1 text-sm">
             <div className="flex justify-between gap-3">
@@ -154,7 +153,7 @@ export default function CashiersPage() {
             />
           </Field>
           <p className="text-xs text-surface-400">
-            After you save, tell the cashier to open Sign in, choose Cashier, and use this email and password.
+            After you save, tell the cashier to open Sign in and use this email and password.
           </p>
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Create cashier login"}

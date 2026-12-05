@@ -170,7 +170,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
     if (text.toLowerCase().includes("subscription has expired")) {
       clearTokens();
       if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-        window.location.assign("/login?role=owner&expired=1");
+        window.location.assign("/login?expired=1");
       }
       throw new ApiError(res.status, peek);
     }

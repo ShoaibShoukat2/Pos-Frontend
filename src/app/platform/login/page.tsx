@@ -8,7 +8,7 @@ import { ScreenLoader } from "@/components/dashboard/motion";
 export default function PlatformLoginRedirect() {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/login?role=platform");
+    router.replace("/login");
   }, [router]);
   return <ScreenLoader label="Opening platform sign in" />;
 }

@@ -8,7 +8,7 @@ import { ScreenLoader } from "@/components/dashboard/motion";
 export default function CashierLoginRedirect() {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/login?role=cashier");
+    router.replace("/login");
   }, [router]);
   return <ScreenLoader label="Opening cashier sign in" />;
 }
