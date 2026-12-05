@@ -42,7 +42,6 @@ type Props = {
   items: PosCatalogItem[];
   query: string;
   setQuery: (value: string) => void;
-  onEnter: () => void;
   searchRef: React.RefObject<HTMLInputElement | null>;
   cart: CartLine[];
   priced: PricedLine[];
@@ -82,9 +81,7 @@ type Props = {
 
 export function RetailCounter({
   items,
-  query,
   setQuery,
-  onEnter,
   searchRef,
   cart,
   priced,
@@ -193,14 +190,12 @@ export function RetailCounter({
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchRef}
-              value={query}
+              data-pos-scan="1"
+              defaultValue=""
               onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                onEnter();
-              }}
-              placeholder="Search or scan a barcode"
+              placeholder="Scan barcode — each scan adds the item"
+              autoFocus
+              autoComplete="off"
               className="h-11 w-full rounded-2xl border border-white bg-white pl-10 pr-3 text-sm shadow-sm outline-none focus:border-brand-400"
             />
           </div>

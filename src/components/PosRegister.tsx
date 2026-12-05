@@ -34,7 +34,9 @@ import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
-import { listOsPrinters, printToConnectedPrinter, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
+import { useBarcodeWedge } from "@/lib/barcodeWedge";
+import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
+import { buildReceiptHtml } from "@/lib/receiptHtml";
 import { useHardware } from "@/lib/hardware";
 import { money, num, rs } from "@/lib/money";
 import { loadSnapshot, markSynced, pendingCount, queueSale, removePending, saveSnapshot, syncPending } from "@/lib/offline";
@@ -77,6 +79,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const remoteQuery = useDebounced(query, 250);
   const [remoteItems, setRemoteItems] = useState<PosCatalogItem[] | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+  const scanChain = useRef(Promise.resolve());
+  const acceptRef = useRef<(code: string) => void>(() => {});
+  const applyRef = useRef<(code: string) => Promise<void>>(async () => {});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftQty, setDraftQty] = useState(1);
   const [category, setCategory] = useState("");
@@ -112,6 +119,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const skuOnce = useRef(false);
   const hardware = useHardware();
   const searchRef = useRef<HTMLInputElement>(null);
+  useBarcodeWedge(
+    (code) => acceptRef.current(code),
+    () => hardware.noteScanKey(),
+  );
   const shopKey = "shop";
 
   useEffect(() => {
@@ -120,7 +131,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }, []);
 
   useEffect(() => {
-    setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") === "1");
+    setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") !== "0");
     setPreviewSlip(window.localStorage.getItem("upos_preview_slip") === "1");
   }, []);
 
@@ -155,7 +166,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
 
   function reservedQty(itemId: string, exceptKey?: string) {
-    return cart.reduce((sum, row) => {
+    return cartRef.current.reduce((sum, row) => {
       if (row.item.id !== itemId) return sum;
       if (exceptKey && lineKey(row.item.id, row.saleUnit || "piece") === exceptKey) return sum;
       return sum + row.qty;
@@ -316,6 +327,29 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const officeHref = user ? homeFor(user) : "/dashboard";
   const boxWords = isElectronics(user);
 
+  function commitCart(next: CartLine[]) {
+    cartRef.current = next;
+    setCart(next);
+  }
+
+  function dropSold(sold: CartLine[]) {
+    const taken = new Map<string, number>();
+    for (const row of sold) {
+      const key = lineKey(row.item.id, row.saleUnit || "piece");
+      taken.set(key, (taken.get(key) || 0) + row.qty);
+    }
+    commitCart(
+      cartRef.current.flatMap((row) => {
+        const key = lineKey(row.item.id, row.saleUnit || "piece");
+        const take = taken.get(key) || 0;
+        if (take <= 0) return [row];
+        const left = row.qty - take;
+        taken.set(key, 0);
+        return left > 0.0001 ? [{ ...row, qty: left }] : [];
+      }),
+    );
+  }
+
   function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece") {
     if (isGeneralRetail(user) && unit === "carton") {
       setError("Sell a packet, or sell pieces separately.");
@@ -324,20 +358,24 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     setSelectedId(item.id);
     const step = bundleSize(item, unit);
     const key = lineKey(item.id, unit);
-    const current = cart.find((row) => lineKey(row.item.id, row.saleUnit || "piece") === key)?.qty || 0;
+    const prev = cartRef.current;
+    const current = prev.find((row) => lineKey(row.item.id, row.saleUnit || "piece") === key)?.qty || 0;
     const room = roomFor(item, key);
     if (room !== null && current + step > room + 0.0001) {
       setError(room <= 0 && current <= 0 ? `${item.product} is out of stock` : `Only ${fmtQty(room)} in stock for ${item.product}`);
+      searchRef.current?.focus();
       return;
     }
     const qty = current + step;
     setDraftQty(qty);
-    setCart((prev) => {
-      const found = prev.find((row) => lineKey(row.item.id, row.saleUnit || "piece") === key);
-      if (found) return prev.map((row) => (lineKey(row.item.id, row.saleUnit || "piece") === key ? { ...row, qty, saleUnit: unit } : row));
-      return [...prev, { item, qty, saleUnit: unit }];
-    });
+    const found = prev.some((row) => lineKey(row.item.id, row.saleUnit || "piece") === key);
+    commitCart(
+      found
+        ? prev.map((row) => (lineKey(row.item.id, row.saleUnit || "piece") === key ? { ...row, qty, saleUnit: unit } : row))
+        : [...prev, { item, qty, saleUnit: unit }],
+    );
     setError("");
+    searchRef.current?.focus();
     if (item.track_stock && !isService(item)) {
       const left = Math.max(0, (room ?? num(item.qty)) - qty);
       const taken = unit === "pack" ? `1 box (${fmtQty(step)} pieces)` : unit === "carton" ? `1 carton (${fmtQty(step)} pieces)` : "1 piece";
@@ -401,9 +439,23 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     searchRef.current?.focus();
   }
 
+  function acceptScan(code: string) {
+    const raw = code.replace(/[\u0000-\u001f]/g, "").trim();
+    if (!raw) return;
+    if (searchRef.current) {
+      searchRef.current.value = "";
+      searchRef.current.focus();
+    }
+    setQuery("");
+    scanChain.current = scanChain.current.then(() => applyRef.current(raw)).catch(() => {});
+  }
+  acceptRef.current = acceptScan;
+  applyRef.current = applyCode;
+
   function setQty(id: string, qty: number, unit: SaleUnit = "piece") {
     const key = lineKey(id, unit);
-    const line = cart.find((row) => lineKey(row.item.id, row.saleUnit || "piece") === key);
+    const prev = cartRef.current;
+    const line = prev.find((row) => lineKey(row.item.id, row.saleUnit || "piece") === key);
     if (!line) return;
     const step = bundleSize(line.item, unit);
     let next = step > 1 ? Math.round(qty / step) * step : qty;
@@ -412,15 +464,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     next = Math.max(0, next);
     if (id === selectedId) setDraftQty(Math.max(step, next));
     if (next <= 0) {
-      setCart((prev) => prev.filter((row) => lineKey(row.item.id, row.saleUnit || "piece") !== key));
+      commitCart(prev.filter((row) => lineKey(row.item.id, row.saleUnit || "piece") !== key));
       return;
     }
-    setCart((prev) => prev.map((row) => (lineKey(row.item.id, row.saleUnit || "piece") === key ? { ...row, qty: next } : row)));
+    commitCart(prev.map((row) => (lineKey(row.item.id, row.saleUnit || "piece") === key ? { ...row, qty: next } : row)));
   }
 
   function removeLine(id: string, unit: SaleUnit = "piece") {
     const key = lineKey(id, unit);
-    setCart((prev) => prev.filter((row) => lineKey(row.item.id, row.saleUnit || "piece") !== key));
+    commitCart(cartRef.current.filter((row) => lineKey(row.item.id, row.saleUnit || "piece") !== key));
   }
 
   function catalogAfterSale(catalog: PosCatalogItem[]) {
@@ -459,7 +511,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     const sku = new URLSearchParams(window.location.search).get("sku");
     if (!sku?.trim()) return;
     skuOnce.current = true;
-    applyCode(sku.trim());
+    acceptRef.current(sku.trim());
   }, [snapshot]);
 
   useEffect(() => {
@@ -468,7 +520,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       try {
         const data = await api<{ connected: boolean; codes: string[] }>(`/api/scanner/sessions/${scanToken}/pull/`);
         if (data.connected) setPhoneLinked(true);
-        data.codes.forEach(applyCode);
+        data.codes.forEach((code) => acceptRef.current(code));
       } catch {
         /* keep polling */
       }
@@ -554,7 +606,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (printEverySale || previewSlip) parkSlip(preview, tendered, true);
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
-      setCart([]);
+      dropSold(cart);
       setPayAmount("");
       setTicketOpen(false);
       setMobileTab("products");
@@ -579,7 +631,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             ? "Sale saved on this counter and the invoice was sent to the printer. It will sync when the line is back."
             : "Sale saved on this counter. It will sync when the line is back.",
         );
-        setCart([]);
+        dropSold(cart);
         setPayAmount("");
         setTicketOpen(false);
         setMobileTab("products");
@@ -608,28 +660,48 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
 
   async function sendSlipToPrinter() {
-    const paper = snapshot?.invoice?.paper_size === "A4" ? "a4" : "80mm";
+    if (!slip) return;
+    const paper = snapshot?.invoice?.paper_size || "80mm";
+    const built = buildReceiptHtml({
+      sale: slip,
+      shop: snapshot?.shop,
+      invoice: snapshot?.invoice,
+      tendered: slipTendered,
+    });
     const printers = await listOsPrinters();
     if (printers) {
       const saved = savedPrinterName() || hardware.printer.name;
-      const chosen = printers.find((row) => row.name === saved) || printers.find((row) => row.isDefault) || printers[0];
+      const chosen = preferPrinter(printers, saved);
       if (!chosen) {
         setMessage("Sale saved. No printer is connected, so the invoice did not print.");
         if (!previewSlip) setSlip(null);
+        setPendingPrintId(null);
         return;
       }
-      const result = await printToConnectedPrinter(paper, chosen.name);
+      const result = await printReceiptHtml({
+        html: built.html,
+        deviceName: chosen.name,
+        paper,
+        heightMm: built.heightMm,
+      });
       if (result?.success) {
         rememberPrinter(result.printer || chosen.name);
         setMessage(`Invoice printed on ${result.printer || chosen.name}.`);
       } else {
-        setMessage(result?.reason || "The printer did not accept the invoice.");
+        setMessage(result?.reason || "The printer did not accept the invoice. Check that it is turned on and selected.");
       }
       if (!previewSlip) setSlip(null);
+      setPendingPrintId(null);
       return;
     }
-    setMessage("Sale saved. Connect the receipt printer to print the invoice.");
+    document.body.classList.add("printing-receipt");
+    document.body.dataset.receiptPaper = paper;
+    window.print();
+    document.body.classList.remove("printing-receipt");
+    delete document.body.dataset.receiptPaper;
+    setMessage("Sale saved. If the invoice did not print, turn the printer on and try again.");
     if (!previewSlip) setSlip(null);
+    setPendingPrintId(null);
   }
 
   function saleSavedNote(number: string) {
@@ -761,7 +833,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           items={items.filter((row) => (row.item_kind || "product") !== "service")}
           query={query}
           setQuery={setQuery}
-          onEnter={() => applyCode(query)}
           searchRef={searchRef}
           cart={cart}
           priced={priced}
@@ -771,9 +842,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           addBundle={addBundle}
           setQty={setQty}
           removeLine={removeLine}
-          clearCart={() => setCart([])}
+          clearCart={() => commitCart([])}
           restoreCart={(lines, nextCustomer, kind, value) => {
-            setCart(lines);
+            commitCart(lines);
             setCustomerId(nextCustomer);
             setManualKind(kind);
             setManualValue(value);
@@ -814,7 +885,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan
-            onCode={(code) => { applyCode(code); setCameraOpen(false); }}
+            onCode={(code) => { acceptScan(code); setCameraOpen(false); }}
             onClose={() => setCameraOpen(false)}
           />
         </Modal>
@@ -902,17 +973,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" />
               <input
                 ref={searchRef}
-                value={query}
+                data-pos-scan="1"
+                defaultValue=""
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  hardware.noteScanKey();
-                  if (e.key !== "Enter") return;
-                  e.preventDefault();
-                  applyCode(query);
-                }}
-                placeholder={boxWords ? "Scan a box, a piece, or type the name…" : "Scan barcode, or type item code or name…"}
+                placeholder={boxWords ? "Scan a box, then scan the next one…" : "Scan barcode — each scan adds the item"}
                 className={`field h-11 !pl-10 text-sm ${boxWords ? "elec-search" : ""}`}
                 autoFocus
+                autoComplete="off"
               />
             </div>
             <button
@@ -1138,7 +1205,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 <button
                   type="button"
                   className="rounded-lg px-2.5 py-1.5 text-xs text-white/50 hover:bg-white/10 hover:text-white"
-                  onClick={() => setCart([])}
+                  onClick={() => commitCart([])}
                 >
                   Clear all
                 </button>
@@ -1501,7 +1568,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       {/* Modals */}
       <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
         <CameraScan
-          onCode={(code) => { applyCode(code); setCameraOpen(false); }}
+          onCode={(code) => { acceptScan(code); setCameraOpen(false); }}
           onClose={() => setCameraOpen(false)}
         />
       </Modal>

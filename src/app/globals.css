@@ -181,8 +181,15 @@ th, td { overflow-wrap: break-word; }
   border-top: 1px dashed rgba(20,17,14,0.22);
 }
 
+@page receipt-80 { size: 80mm auto; margin: 2mm; }
+@page receipt-58 { size: 58mm auto; margin: 1.5mm; }
+@page receipt-a4 { size: A4 portrait; margin: 12mm; }
+
 @media print {
   @page { margin: 4mm; }
+  body.printing-receipt[data-receipt-paper="80mm"] #receipt-print-root { page: receipt-80; width: 80mm !important; }
+  body.printing-receipt[data-receipt-paper="58mm"] #receipt-print-root { page: receipt-58; width: 58mm !important; }
+  body.printing-receipt[data-receipt-paper="A4"] #receipt-print-root { page: receipt-a4; width: 100% !important; }
   html, body {
     height: auto !important;
     overflow: visible !important;

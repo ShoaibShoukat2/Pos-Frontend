@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 
 import { Button } from "@/components/ui";
 import { num, rs } from "@/lib/money";
+import { buildReceiptHtml } from "@/lib/receiptHtml";
 import type { InvoiceSettings, PosSale, ReceiptShop } from "@/lib/types";
 
 export type { ReceiptShop };
@@ -541,8 +542,16 @@ export function SlipPreview({
           </button>
         </div>
       </div>
-      <div id="receipt-print-root" className="max-h-52 overflow-y-auto px-2 pb-2">
-        <ReceiptSlip sale={sale} shop={shop} invoice={invoice} tendered={tendered} />
+      <div id="receipt-print-root" className="max-h-64 overflow-y-auto bg-white px-2 pb-2">
+        <iframe
+          title={`Invoice ${sale.number}`}
+          srcDoc={buildReceiptHtml({ sale, shop, invoice, tendered }).html}
+          className="mx-auto block border-0 bg-white"
+          style={{
+            width: invoice?.paper_size === "A4" ? "100%" : invoice?.paper_size === "58mm" ? "58mm" : "80mm",
+            height: `${buildReceiptHtml({ sale, shop, invoice, tendered }).heightMm}mm`,
+          }}
+        />
       </div>
     </div>
   );

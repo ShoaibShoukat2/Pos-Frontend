@@ -28,6 +28,12 @@ declare global {
       onUpdateError:      (cb: (data: { message: string }) => void) => void;
       listPrinters?: () => Promise<{ name: string; isDefault: boolean }[]>;
       printPage?: (options: { deviceName?: string; paper?: "a4" | "80mm" }) => Promise<{ success: boolean; printer: string; reason: string }>;
+      printHtml?: (options: {
+        html: string;
+        deviceName?: string;
+        paper?: "a4" | "80mm" | "58mm";
+        heightMm?: number;
+      }) => Promise<{ success: boolean; printer: string; reason: string }>;
     };
   }
 }

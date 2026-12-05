@@ -101,7 +101,7 @@ export function HardwareSetup({ hardware, compact = false }: { hardware: Hardwar
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-medium">1. Connect printer here</p>
-            <p className="mt-0.5 text-xs text-surface-400">Plug in the receipt printer, then press the button. A green alert will appear.</p>
+            <p className="mt-0.5 text-xs text-surface-400">Turn the receipt printer on. Pick it from the list so every sale prints on that machine.</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="button" disabled={hardware.busy === "printer"} onClick={() => hardware.setHelp("printer")}>
                 {hardware.busy === "printer" ? "Opening…" : hardware.printer.connected ? "Change printer" : "Connect printer"}
@@ -118,7 +118,7 @@ export function HardwareSetup({ hardware, compact = false }: { hardware: Hardwar
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-medium">2. Connect barcode reader here</p>
-            <p className="mt-0.5 text-xs text-surface-400">Plug in the scanner, press the button, or scan any barcode.</p>
+            <p className="mt-0.5 text-xs text-surface-400">Plug in the scanner. Each scan adds that product. The next scan adds the next one.</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="button" variant="copper" disabled={hardware.busy === "scanner"} onClick={() => hardware.setHelp("scanner")}>
                 {hardware.busy === "scanner" ? "Opening…" : hardware.scanner.connected ? "Change reader" : "Connect barcode"}
@@ -136,22 +136,42 @@ export function HardwareSetup({ hardware, compact = false }: { hardware: Hardwar
       {body}
       <Modal open={hardware.help === "printer"} title="Connect printer" onClose={() => hardware.setHelp(null)}>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-surface-700">
-          <li>Plug the printer USB into the computer and turn the printer on.</li>
-          <li>Press the button below.</li>
-          <li>Choose your printer from the list.</li>
+          <li>Plug in the receipt printer, turn it on, and install its Windows driver if this is the first time.</li>
+          <li>Choose that printer below. Sales will print on it.</li>
         </ol>
-        <p className="mt-3 text-xs text-surface-400">Use Chrome or Edge. When it connects, a green alert will say: Printer connected.</p>
+        {hardware.osPrinters.length ? (
+          <div className="mt-4 space-y-2">
+            {hardware.osPrinters.map((row) => {
+              const selected = hardware.printer.connected && hardware.printer.name === row.name;
+              return (
+                <button
+                  key={row.name}
+                  type="button"
+                  onClick={() => hardware.choosePrinter(row.name)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm ${
+                    selected ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-surface-200 bg-white hover:border-brand-400"
+                  }`}
+                >
+                  <span className="min-w-0 break-words font-medium">{row.name}</span>
+                  <span className="shrink-0 text-[11px] text-surface-400">{selected ? "Selected" : row.isDefault ? "Default" : "Use"}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-surface-400">No printer is installed yet. Turn it on, then press refresh.</p>
+        )}
         <Button className="mt-4 w-full" disabled={hardware.busy === "printer"} onClick={() => hardware.connectPrinter()}>
-          {hardware.busy === "printer" ? "Waiting…" : "Choose printer"}
+          {hardware.busy === "printer" ? "Looking…" : hardware.osPrinters.length ? "Refresh printers" : "Choose printer"}
         </Button>
       </Modal>
       <Modal open={hardware.help === "scanner"} title="Connect barcode reader" onClose={() => hardware.setHelp(null)}>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-surface-700">
-          <li>Plug the barcode reader USB into the computer.</li>
-          <li>Press the button below and choose the reader from the list.</li>
-          <li>Or scan any product barcode — status will turn Live.</li>
+          <li>Plug the barcode reader into the computer. It types like a keyboard, so no extra driver is needed.</li>
+          <li>Open the sale screen and scan a product. That item is added to the bill.</li>
+          <li>Scan the next product. It is added too. Scanning the same item again increases the quantity.</li>
         </ol>
-        <p className="mt-3 text-xs text-surface-400">When it connects, a green alert will say: Barcode reader connected.</p>
+        <p className="mt-3 text-xs text-surface-400">When a scan is seen, a green alert will say: Barcode reader connected.</p>
         <Button className="mt-4 w-full" variant="copper" disabled={hardware.busy === "scanner"} onClick={() => hardware.connectScanner()}>
           {hardware.busy === "scanner" ? "Waiting…" : "Choose barcode reader"}
         </Button>

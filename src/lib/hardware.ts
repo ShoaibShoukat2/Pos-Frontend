@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { listOsPrinters, preferPrinter, rememberPrinter, type OsPrinter } from "@/lib/desktopPrint";
+
 export type DeviceKind = "printer" | "scanner";
 
 export type HardwareDevice = {
@@ -64,6 +66,7 @@ export function useHardware() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState<DeviceKind | null>(null);
   const [help, setHelp] = useState<DeviceKind | null>(null);
+  const [osPrinters, setOsPrinters] = useState<OsPrinter[]>([]);
   const toastId = useRef(1);
   const lastScanKey = useRef(0);
   const burst = useRef(0);
@@ -77,7 +80,7 @@ export function useHardware() {
   const markPrinter = useCallback(
     (name: string, connected: boolean, announce = true) => {
       const label = deviceName(name);
-      setPrinter({ name: label, connected });
+      setPrinter((prev) => (prev.name === label && prev.connected === connected ? prev : { name: label, connected }));
       if (connected) localStorage.setItem(PRINTER_KEY, label);
       if (!announce) return;
       pushToast(
@@ -183,9 +186,57 @@ export function useHardware() {
     };
   }, [applyUsb, markPrinter, markScanner]);
 
+  const choosePrinter = useCallback(
+    (name: string) => {
+      rememberPrinter(name);
+      markPrinter(name, true);
+      setHelp(null);
+    },
+    [markPrinter],
+  );
+
+  const refreshPrinters = useCallback(async () => {
+    const rows = await listOsPrinters();
+    if (!rows) return [] as OsPrinter[];
+    setOsPrinters(rows);
+    const saved = readSaved(PRINTER_KEY);
+    if (!rows.length) {
+      if (saved) markPrinter(saved, false, false);
+      return rows;
+    }
+    const stillThere = Boolean(saved) && rows.some((row) => row.name === saved);
+    if (saved && !stillThere) {
+      markPrinter(saved, false, false);
+      return rows;
+    }
+    const chosen = stillThere ? rows.find((row) => row.name === saved) || null : preferPrinter(rows, "");
+    if (chosen) {
+      if (!saved) rememberPrinter(chosen.name);
+      markPrinter(chosen.name, true, false);
+    }
+    return rows;
+  }, [markPrinter]);
+
+  useEffect(() => {
+    refreshPrinters().catch(() => {});
+    const timer = window.setInterval(() => {
+      refreshPrinters().catch(() => {});
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [refreshPrinters]);
+
   const connectPrinter = useCallback(async () => {
     setBusy("printer");
     try {
+      const rows = await refreshPrinters();
+      if (rows.length === 1) {
+        choosePrinter(rows[0].name);
+        return;
+      }
+      if (rows.length > 1) {
+        setHelp("printer");
+        return;
+      }
       if (usb()) {
         const device = await usb()!.requestDevice({
           filters: [{ classCode: 7 }, { classCode: 255 }, { classCode: 0 }],
@@ -208,7 +259,7 @@ export function useHardware() {
     } finally {
       setBusy(null);
     }
-  }, [markPrinter, pushToast]);
+  }, [choosePrinter, markPrinter, pushToast, refreshPrinters]);
 
   const connectScanner = useCallback(async () => {
     setBusy("scanner");
@@ -262,7 +313,10 @@ export function useHardware() {
     busy,
     help,
     setHelp,
+    osPrinters,
     connectPrinter,
+    choosePrinter,
+    refreshPrinters,
     connectScanner,
     noteScanKey,
     dismissToast,
