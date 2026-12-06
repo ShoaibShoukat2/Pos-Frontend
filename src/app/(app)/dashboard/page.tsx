@@ -6,7 +6,7 @@ import { Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
-import { PharmacyDesk } from "@/components/pharmacy/PharmacyDesk";
+import { PharmacyBoard } from "@/components/pharmacy/PharmacyBoard";
 import { Badge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
@@ -115,6 +115,22 @@ export default function DashboardPage() {
   const firstName = user?.first_name || user?.full_name?.split(" ")[0] || "";
   const trend = (data?.daily || []).slice(-8).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
 
+  if (pharmacy) {
+    return (
+      <PharmacyBoard
+        name={firstName}
+        data={data}
+        loading={loading}
+        error={error}
+        period={period}
+        onPeriod={(id) => {
+          setOnDate("");
+          setPeriod(id);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="dash-stage space-y-5">
       <DashRefresh active={loading && !!data} />
@@ -169,7 +185,6 @@ export default function DashboardPage() {
       </DashHeader>
 
       {user?.business_type === "pizza" ? <PizzaBoard data={data} period={data?.period || period} /> : null}
-      {user?.business_type === "pharmacy" ? <PharmacyDesk /> : null}
       {retail ? <RetailShortcuts /> : null}
       {electronics ? <ElectronicsShortcuts /> : null}
 

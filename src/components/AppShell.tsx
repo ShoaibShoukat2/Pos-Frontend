@@ -85,6 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       isPharmacy(user) && item.href === "/products" ? { ...item, href: "/pharmacy" } : item
     ))
     .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user)))
+    .filter((item) => item.href !== "/promotions" || !isPharmacy(user))
     .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href));
 
   const bottomItems = [

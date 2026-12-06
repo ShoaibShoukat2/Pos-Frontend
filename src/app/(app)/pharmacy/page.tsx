@@ -79,7 +79,7 @@ const emptyForm = (): MedicineForm => ({
 export default function PharmacyPage() {
   const { user, can } = useAuth();
   const router = useRouter();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(initialShelf);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -566,6 +566,13 @@ function shelfTone(row: Product): { label: string; tone: "good" | "warn" | "copp
 
 function subtitle(row: Product) {
   return [row.generic_name, row.strength, row.dosage_form].filter(Boolean).join(" · ") || row.sku;
+}
+
+function initialShelf(): Filter {
+  if (typeof window === "undefined") return "all";
+  const view = new URLSearchParams(window.location.search).get("view");
+  if (view === "low" || view === "out" || view === "expiring") return view;
+  return "all";
 }
 
 function qty(value: string | number | null | undefined) {

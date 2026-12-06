@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 
 import { Badge, Button, Empty, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, asList, fieldErrors } from "@/lib/api";
+import { isPharmacy, useAuth } from "@/lib/auth";
 import type { Category, Promotion } from "@/lib/types";
 
 const blank = {
@@ -23,6 +25,8 @@ const KIND_LABEL: Record<Promotion["kind"], string> = {
 };
 
 export default function PromotionsPage() {
+  const { user } = useAuth();
+  const router = useRouter();
   const [rows, setRows] = useState<Promotion[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [open, setOpen] = useState(false);
@@ -30,6 +34,10 @@ export default function PromotionsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (isPharmacy(user)) router.replace("/dashboard");
+  }, [user, router]);
 
   async function load() {
     const [promos, cats] = await Promise.all([
@@ -41,10 +49,11 @@ export default function PromotionsPage() {
   }
 
   useEffect(() => {
+    if (isPharmacy(user)) return;
     load()
       .catch(() => setRows([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   function startCreate() {
     setForm(blank);
@@ -100,6 +109,8 @@ export default function PromotionsPage() {
     if (row.kind === "fixed") return `Rs ${row.value} off`;
     return `Rs ${row.value}`;
   }
+
+  if (isPharmacy(user)) return null;
 
   return (
     <div>
