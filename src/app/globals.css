@@ -566,6 +566,109 @@ th, td { overflow-wrap: break-word; }
   50% { transform: scale(1); opacity: 1; }
 }
 
+@keyframes pos-land {
+  0% { transform: translateX(12px) scale(0.98); background-color: #fff4c2; }
+  100% { transform: none; background-color: rgba(248, 250, 252, 0.6); }
+}
+
+.pos-land {
+  animation: pos-land 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  border-color: #f0c14b;
+}
+
+tr.pos-land {
+  animation: none;
+}
+
+tr.pos-land td {
+  animation: pos-row 0.42s ease;
+}
+
+@keyframes pos-row {
+  0% { background-color: #fff3c4; }
+  100% { background-color: transparent; }
+}
+
+@keyframes pos-sheen {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+.pos-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgba(240, 193, 75, 0.72) 48%, transparent 76%);
+  animation: pos-sheen 0.36s ease;
+}
+
+@keyframes pos-qty {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.pos-qty {
+  animation: pos-qty 0.26s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+}
+
+@keyframes pos-arrive {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.92); }
+  18% { opacity: 1; transform: translateY(0) scale(1); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+.pos-arrive {
+  animation: pos-arrive 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pos-plus {
+  0% { transform: scale(0.35); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.pos-plus {
+  animation: pos-plus 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.35);
+}
+
+@keyframes pos-total {
+  0% { transform: scale(0.82); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.pos-total {
+  display: inline-block;
+  color: #f0c14b;
+  animation: pos-total 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes pos-scan {
+  0% { box-shadow: 0 0 0 0 rgba(240, 193, 75, 0.7); }
+  100% { box-shadow: 0 0 0 8px rgba(240, 193, 75, 0); }
+}
+
+.pos-scan {
+  border-color: #f0c14b !important;
+  animation: pos-scan 0.45s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-land,
+  .pos-sheen,
+  .pos-qty,
+  .pos-arrive,
+  .pos-plus,
+  .pos-total,
+  .pos-scan,
+  tr.pos-land td {
+    animation: none;
+  }
+}
+
 .dash-stage > *,
 .admin-dash > * {
   animation: admin-rise 0.28s ease both;

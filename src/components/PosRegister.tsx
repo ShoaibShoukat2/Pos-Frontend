@@ -113,6 +113,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [previewSlip, setPreviewSlip] = useState(false);
   const [slipFromCheckout, setSlipFromCheckout] = useState(false);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
+  const [landed, setLanded] = useState<{ key: string; name: string; at: number } | null>(null);
+  const landTimer = useRef<number | null>(null);
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
   const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
   const helpOnce = useRef(false);
@@ -376,6 +378,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     );
     setError("");
     searchRef.current?.focus();
+    punchLine(key, item.product);
     if (item.track_stock && !isService(item)) {
       const left = Math.max(0, (room ?? num(item.qty)) - qty);
       const taken = unit === "pack" ? `1 box (${fmtQty(step)} pieces)` : unit === "carton" ? `1 carton (${fmtQty(step)} pieces)` : "1 piece";
@@ -451,6 +454,18 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
   acceptRef.current = acceptScan;
   applyRef.current = applyCode;
+
+  function punchLine(key: string, name: string) {
+    const at = Date.now();
+    setLanded({ key, name, at });
+    if (landTimer.current) window.clearTimeout(landTimer.current);
+    landTimer.current = window.setTimeout(() => {
+      setLanded((cur) => (cur && cur.at === at ? null : cur));
+    }, 640);
+    window.setTimeout(() => {
+      document.querySelector(`[data-pos-line="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
+    }, 20);
+  }
 
   function setQty(id: string, qty: number, unit: SaleUnit = "piece") {
     const key = lineKey(id, unit);
@@ -827,9 +842,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   if (isGeneralRetail(user)) {
     return (
-      <div className="flex h-full min-h-0 flex-1 flex-col">
+      <div className="relative flex h-full min-h-0 flex-1 flex-col">
         {quietSlip}
+        <ScanFlash land={landed} />
         <RetailCounter
+          landed={landed}
           items={items.filter((row) => (row.item_kind || "product") !== "service")}
           query={query}
           setQuery={setQuery}
@@ -898,6 +915,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const register = (
     <div className={`relative flex min-h-0 flex-1 flex-col ${mode === "owner" ? "h-full" : ""}`}>
+      <ScanFlash land={landed} />
       {/* ── Mobile tab bar ────────────────────────────────────────────────── */}
       <div className="flex shrink-0 gap-0 border-b border-surface-200 bg-white lg:hidden">
         {([
@@ -977,7 +995,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 defaultValue=""
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={boxWords ? "Scan a box, then scan the next one…" : "Scan barcode — each scan adds the item"}
-                className={`field h-11 !pl-10 text-sm ${boxWords ? "elec-search" : ""}`}
+                className={`field h-11 !pl-10 text-sm ${boxWords ? "elec-search" : ""} ${landed ? "pos-scan" : ""}`}
                 autoFocus
                 autoComplete="off"
               />
@@ -1203,7 +1221,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-display text-2xl leading-none">{quote ? rs(quote.total) : rs(0)}</p>
+                <p key={landed?.at || "total"} className={`font-display text-2xl leading-none ${landed ? "pos-total" : ""}`}>{quote ? rs(quote.total) : rs(0)}</p>
                 {cart.length > 0 ? (
                   <button type="button" className="mt-1 text-[11px] text-white/55 hover:text-white" onClick={() => commitCart([])}>
                     Clear
@@ -1263,11 +1281,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                     {priced.map((row) => {
                       const unit = row.saleUnit || "piece";
                       const step = bundleSize(row.item, unit);
+                      const rowKey = lineKey(row.item.id, unit);
+                      const hot = landed?.key === rowKey;
                       return (
                       <li
-                        key={lineKey(row.item.id, unit)}
-                        className={`rounded-xl border border-surface-100 bg-surface-50/60 p-3 ${boxWords ? "elec-line" : "flex items-start gap-2.5"}`}
+                        key={rowKey}
+                        data-pos-line={rowKey}
+                        className={`relative overflow-hidden rounded-xl border p-3 ${hot ? "border-[#f0c14b] bg-[#fff8df]" : "border-surface-100 bg-surface-50/60"} ${boxWords ? "elec-line" : "flex items-start gap-2.5"}`}
                       >
+                        {hot ? <span key={landed.at} className="pos-sheen" aria-hidden /> : null}
                         <div className={boxWords ? "min-w-0" : "min-w-0 flex-1"}>
                           <div className={boxWords ? "flex items-start justify-between gap-3" : ""}>
                             <p className="min-w-0 text-sm font-medium leading-snug text-surface-900">{row.item.product}</p>
@@ -1283,6 +1305,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         <div className={boxWords ? "mt-2 flex items-center justify-between gap-2" : "flex shrink-0 flex-col items-end gap-1.5"}>
                           {boxWords ? null : <p className="font-medium text-surface-900">{rs(row.lineTotal)}</p>}
                           <div className="flex items-center gap-1">
+                            <span key={hot ? landed.at : "qty"} className={hot ? "pos-qty inline-flex" : "inline-flex"}>
                             <QtyControl
                               size="sm"
                               value={step > 1 ? row.qty / step : row.qty}
@@ -1294,6 +1317,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                               })()}
                               onChange={(qty) => setQty(row.item.id, step > 1 ? qty * step : qty, unit)}
                             />
+                            </span>
                             <button
                               type="button"
                               className="flex h-8 w-8 items-center justify-center rounded-lg text-surface-300 hover:bg-red-50 hover:text-red-500"
@@ -1662,6 +1686,21 @@ function StatPill({
       <p className="text-[10px] font-semibold uppercase tracking-widest text-surface-400">{label}</p>
       <p className={`mt-0.5 font-display text-lg leading-tight ${warn ? "text-amber-700" : "text-surface-900"}`}>{value}</p>
       {sub ? <p className={`mt-0.5 text-[11px] ${warn ? "text-amber-600" : "text-surface-400"}`}>{sub}</p> : null}
+    </div>
+  );
+}
+
+function ScanFlash({ land }: { land: { key: string; name: string; at: number } | null }) {
+  if (!land) return null;
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-3 z-40 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2">
+      <div key={land.at} className="pos-arrive flex items-center gap-2.5 rounded-2xl bg-[#1b0d3d] px-2.5 py-2 text-white shadow-xl ring-2 ring-[#f0c14b]">
+        <span className="pos-plus grid h-9 min-w-9 place-items-center rounded-xl bg-[#f0c14b] text-sm font-bold text-[#1b0d3d]">+1</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{land.name}</span>
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f0c14b]">Added</span>
+        </span>
+      </div>
     </div>
   );
 }

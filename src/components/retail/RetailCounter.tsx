@@ -77,6 +77,7 @@ type Props = {
   onPrint: (on: boolean) => void;
   onPreview: (on: boolean) => void;
   slipPreview?: React.ReactNode;
+  landed?: { key: string; name: string; at: number } | null;
 };
 
 export function RetailCounter({
@@ -117,6 +118,7 @@ export function RetailCounter({
   onPrint,
   onPreview,
   slipPreview,
+  landed,
 }: Props) {
   const [chip, setChip] = useState("");
   const [held, setHeld] = useState<HeldSale[]>([]);
@@ -196,7 +198,7 @@ export function RetailCounter({
               placeholder="Scan barcode — each scan adds the item"
               autoFocus
               autoComplete="off"
-              className="h-11 w-full rounded-2xl border border-white bg-white pl-10 pr-3 text-sm shadow-sm outline-none focus:border-brand-400"
+              className={`h-11 w-full rounded-2xl border bg-white pl-10 pr-3 text-sm shadow-sm outline-none focus:border-brand-400 ${landed ? "pos-scan border-[#f0c14b]" : "border-white"}`}
             />
           </div>
           <button
@@ -373,8 +375,13 @@ export function RetailCounter({
                 const choices = Math.min(99, Math.max(shown, maxShown));
                 const title = [row.item.product, row.item.size, typeName(row.item.garment_type), unit === "piece" ? "Piece" : unit === "pack" ? "Packet" : "Carton"].filter(Boolean).join(" · ");
                 return (
-                  <tr key={`${row.item.id}:${unit}`} className="border-t border-slate-50 align-middle">
-                    <td className="px-4 py-2">
+                  <tr
+                    key={`${row.item.id}:${unit}`}
+                    data-pos-line={`${row.item.id}:${unit}`}
+                    className={`border-t border-slate-50 align-middle ${landed?.key === `${row.item.id}:${unit}` ? "pos-land" : ""}`}
+                  >
+                    <td className="relative px-4 py-2">
+                      {landed?.key === `${row.item.id}:${unit}` ? <span key={landed.at} className="pos-sheen" aria-hidden /> : null}
                       <div className="flex items-center gap-2">
                         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-semibold ${tileTone(row.item.product)}`}>
                           {(row.item.product || "?").slice(0, 1).toUpperCase()}
@@ -441,7 +448,7 @@ export function RetailCounter({
           {discount > 0 ? <Row label="Discount applied" value={`− ${rs(discount)}`} /> : null}
           <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-1.5">
             <span className="text-sm font-semibold text-slate-700">Total</span>
-            <span className="text-lg font-bold text-brand-700">{rs(total)}</span>
+            <span key={landed?.at || "total"} className={`text-lg font-bold text-brand-700 ${landed ? "pos-total" : ""}`}>{rs(total)}</span>
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
