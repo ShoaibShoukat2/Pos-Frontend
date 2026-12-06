@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
@@ -293,11 +294,18 @@ export default function PharmacyPage() {
         eyebrow="Pharmacy"
         title="Inventory"
         description="Add a medicine, change its price, and move stock in or out. Expiry within 90 days is marked here."
-        action={manage ? (
-          <Button onClick={openCreate} className="w-full sm:w-auto">
-            <Plus size={16} /> Add medicine
-          </Button>
-        ) : null}
+        action={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Link href="/pharmacy/shelves" className="inline-flex h-11 items-center justify-center rounded-xl border border-royal-200 bg-white px-4 text-sm font-semibold text-royal-900">
+              Shelves
+            </Link>
+            {manage ? (
+              <Button onClick={openCreate} className="w-full sm:w-auto">
+                <Plus size={16} /> Add medicine
+              </Button>
+            ) : null}
+          </div>
+        }
       />
 
       {error && !formOpen && !stockFor ? <div className="mb-4"><Alert>{error}</Alert></div> : null}

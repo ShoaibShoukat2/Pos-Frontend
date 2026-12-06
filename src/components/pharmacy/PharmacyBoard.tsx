@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Banknote, Package, Pill, ShoppingBag, Users, Wallet } from "lucide-react";
+import { Banknote, Package, Pill, Rows3, ShoppingBag, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
@@ -191,7 +191,8 @@ export function PharmacyBoard({
 
       <section>
         <h2 className="font-display text-xl text-slate-900">Everyday work</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <WorkLink href="/pharmacy/shelves" icon={Rows3} title="Shelves" detail="Add a shelf and drag each medicine onto it." />
           <WorkLink href="/pharmacy" icon={Pill} title="Medicines" detail="Add a medicine, price, batch, and expiry." />
           <WorkLink href="/purchases" icon={Package} title="Purchases" detail="Receive stock from a supplier." />
           <WorkLink href="/customers" icon={Users} title="Customers" detail="Names, credit, and what they still owe." />

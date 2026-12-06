@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Monitor,
+  Rows3,
   Package,
   Receipt,
   RotateCcw,
@@ -39,6 +40,7 @@ const NAV = [
   { href: "/returns",           label: "Returns",       icon: RotateCcw,       perm: "pos.access" },
   { href: "/reports",           label: "Reports",       icon: BarChart3,       perm: "report.sales" },
   { href: "/products",          label: "Products",      icon: Package,         perm: "product.view" },
+  { href: "/pharmacy/shelves",  label: "Shelves",       icon: Rows3,           perm: "product.view" },
   { href: "/price-check",       label: "Price check",   icon: ScanLine,        perm: "product.view" },
   { href: "/promotions",        label: "Promotions",    icon: BadgePercent,    perm: "discount.manage" },
   { href: "/services",          label: "Services",      icon: Wrench,          perm: "product.view" },
@@ -86,6 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ))
     .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user)))
     .filter((item) => item.href !== "/promotions" || !isPharmacy(user))
+    .filter((item) => item.href !== "/pharmacy/shelves" || isPharmacy(user))
     .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href));
 
   const bottomItems = [

@@ -808,6 +808,108 @@ a:hover > .dash-stat {
   animation: dash-slide 0.7s linear infinite;
 }
 
+.pharm-room {
+  perspective: 1400px;
+  overflow-x: auto;
+  border-radius: 28px;
+  padding: 28px 12px 36px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240, 193, 75, 0.2), transparent 46%),
+    linear-gradient(180deg, #3d2278 0%, #1b0d3d 46%, #100818 100%);
+}
+
+.pharm-aisle {
+  display: flex;
+  gap: 42px;
+  width: max-content;
+  min-width: 100%;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 18px 28px 8px;
+  transform: rotateX(9deg);
+  transform-style: preserve-3d;
+}
+
+.pharm-bay {
+  width: 232px;
+  flex: none;
+  transform-style: preserve-3d;
+  transform: rotateY(-16deg);
+  transition: transform 0.2s ease;
+}
+
+.pharm-bay:nth-child(even) {
+  transform: rotateY(16deg);
+}
+
+.pharm-bay.is-over {
+  transform: rotateY(0deg) translateY(-8px) scale(1.03);
+}
+
+.pharm-cabinet {
+  border-radius: 12px;
+  padding: 12px 12px 16px;
+  background: linear-gradient(90deg, #4a3018 0%, #8d5d34 10%, #d7a36a 18%, #6b4124 28%, #4a3018 100%);
+  box-shadow: 16px 26px 36px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 226, 180, 0.28);
+}
+
+.pharm-plank {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 88px;
+  margin-top: 10px;
+  padding: 8px 6px 0;
+  overflow-x: auto;
+  background: linear-gradient(#f8ebcf, #e4c89a);
+  box-shadow: 0 10px 0 #7a5330, 0 16px 16px rgba(0, 0, 0, 0.28);
+}
+
+.pharm-bottle {
+  position: relative;
+  width: 46px;
+  height: 72px;
+  flex: none;
+  border-radius: 8px 8px 4px 4px;
+  box-shadow: 5px 8px 0 rgba(0, 0, 0, 0.28);
+  cursor: grab;
+}
+
+.pharm-bottle::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: -9px;
+  height: 11px;
+  border-radius: 3px 3px 0 0;
+  background: rgba(27, 13, 61, 0.28);
+}
+
+.pharm-bottle span {
+  position: absolute;
+  inset: 16px 3px 4px;
+  overflow: hidden;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1b0d3d;
+}
+
+.pharm-bottle.is-picked {
+  outline: 2px solid #f0c14b;
+  outline-offset: 2px;
+  transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pharm-aisle,
+  .pharm-bay,
+  .pharm-bay.is-over {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin-dash > *,
   .dash-stage > *,
