@@ -77,7 +77,7 @@ type Props = {
   onPrint: (on: boolean) => void;
   onPreview: (on: boolean) => void;
   slipPreview?: React.ReactNode;
-  landed?: { key: string; name: string; at: number } | null;
+  landed?: { key: string; name: string; detail?: string; at: number } | null;
 };
 
 export function RetailCounter({

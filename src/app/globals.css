@@ -613,6 +613,32 @@ tr.pos-land td {
   animation: pos-qty 0.26s cubic-bezier(0.2, 0.9, 0.25, 1.25);
 }
 
+@keyframes pos-pop {
+  0% { opacity: 0; transform: scale(0.9); }
+  8% { opacity: 1; transform: scale(1.04); }
+  18% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+
+.pos-pop {
+  animation: pos-pop 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pos-pop-ring {
+  0% { opacity: 0.7; transform: scale(0.82); }
+  100% { opacity: 0; transform: scale(1.28); }
+}
+
+.pos-pop-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 1.7rem;
+  border: 3px solid #f0c14b;
+  pointer-events: none;
+  animation: pos-pop-ring 0.42s ease-out forwards;
+}
+
 @keyframes pos-arrive {
   0% { opacity: 0; transform: translateY(-14px) scale(0.92); }
   18% { opacity: 1; transform: translateY(0) scale(1); }
@@ -661,6 +687,8 @@ tr.pos-land td {
   .pos-sheen,
   .pos-qty,
   .pos-arrive,
+  .pos-pop,
+  .pos-pop-ring,
   .pos-plus,
   .pos-total,
   .pos-scan,

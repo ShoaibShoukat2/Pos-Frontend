@@ -113,7 +113,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [previewSlip, setPreviewSlip] = useState(false);
   const [slipFromCheckout, setSlipFromCheckout] = useState(false);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
-  const [landed, setLanded] = useState<{ key: string; name: string; at: number } | null>(null);
+  const [landed, setLanded] = useState<{ key: string; name: string; detail: string; at: number } | null>(null);
   const landTimer = useRef<number | null>(null);
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
   const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
@@ -353,7 +353,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     );
   }
 
-  function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece") {
+  function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece", fromScan = false) {
     if (isGeneralRetail(user) && unit === "carton") {
       setError("Sell a packet, or sell pieces separately.");
       return;
@@ -379,7 +379,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     );
     setError("");
     searchRef.current?.focus();
-    punchLine(key, item.product);
+    const added =
+      unit === "pack" ? (boxWords ? "Box" : "Pack") : unit === "carton" ? "Carton" : "";
+    punchLine(
+      key,
+      item.product,
+      fromScan
+        ? added ? `${added} scanned and added` : "Scanned and added"
+        : added ? `${added} added` : "Added",
+    );
     if (item.track_stock && !isService(item)) {
       const left = Math.max(0, (room ?? num(item.qty)) - qty);
       const taken = unit === "pack" ? `1 box (${fmtQty(step)} pieces)` : unit === "carton" ? `1 carton (${fmtQty(step)} pieces)` : "1 piece";
@@ -397,8 +405,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     const raw = code.trim();
     if (!raw) return;
     const local = matchSale(raw, snapshot?.catalog) || matchSale(raw, remoteItems);
-    if (local) {
-      addBundle(local.item, local.unit);
+      if (local) {
+      addBundle(local.item, local.unit, true);
       setQuery("");
       searchRef.current?.focus();
       return;
@@ -411,7 +419,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       );
       const item = matchSale(raw, found);
       if (item) {
-        addBundle(item.item, item.unit);
+        addBundle(item.item, item.unit, true);
         setQuery("");
         searchRef.current?.focus();
         return;
@@ -431,7 +439,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             : (fromLookup.pack_barcode || "").toLowerCase() === key
               ? "pack"
               : "piece";
-        addBundle(fromLookup, unit);
+        addBundle(fromLookup, unit, true);
         setQuery("");
         searchRef.current?.focus();
         return;
@@ -456,13 +464,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   acceptRef.current = acceptScan;
   applyRef.current = applyCode;
 
-  function punchLine(key: string, name: string) {
+  function punchLine(key: string, name: string, detail: string) {
     const at = Date.now();
-    setLanded({ key, name, at });
+    setLanded({ key, name, detail, at });
     if (landTimer.current) window.clearTimeout(landTimer.current);
     landTimer.current = window.setTimeout(() => {
       setLanded((cur) => (cur && cur.at === at ? null : cur));
-    }, 640);
+    }, 700);
     window.setTimeout(() => {
       document.querySelector(`[data-pos-line="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
     }, 20);
@@ -1711,16 +1719,23 @@ function StatPill({
   );
 }
 
-function ScanFlash({ land }: { land: { key: string; name: string; at: number } | null }) {
+function ScanFlash({ land }: { land: { key: string; name: string; detail: string; at: number } | null }) {
   if (!land) return null;
   return (
-    <div className="pointer-events-none absolute left-1/2 top-3 z-40 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2">
-      <div key={land.at} className="pos-arrive flex items-center gap-2.5 rounded-2xl bg-[#1b0d3d] px-2.5 py-2 text-white shadow-xl ring-2 ring-[#f0c14b]">
-        <span className="pos-plus grid h-9 min-w-9 place-items-center rounded-xl bg-[#f0c14b] text-sm font-bold text-[#1b0d3d]">+1</span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{land.name}</span>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f0c14b]">Added</span>
-        </span>
+    <div className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-6">
+      <div key={land.at} className="pos-pop relative w-[min(24rem,calc(100%-2rem))]">
+        <span className="pos-pop-ring" aria-hidden />
+        <div className="relative flex items-center gap-3.5 rounded-3xl bg-[#1b0d3d] px-4 py-4 text-white shadow-2xl ring-2 ring-[#f0c14b]">
+          <span className="pos-plus grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#f0c14b] text-[#1b0d3d]">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M5 12.5 9.2 17 19 7" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block truncate font-display text-xl leading-tight">{land.name}</span>
+            <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.14em] text-[#f0c14b]">{land.detail}</span>
+          </span>
+        </div>
       </div>
     </div>
   );
