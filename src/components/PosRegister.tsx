@@ -33,7 +33,7 @@ import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { RetailCounter } from "@/components/retail/RetailCounter";
-import { homeFor, isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
+import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
 import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
@@ -328,6 +328,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const change = quote ? money(paid - quote.total) : 0;
   const officeHref = user ? homeFor(user) : "/dashboard";
   const boxWords = isElectronics(user);
+  const pharmacy = isPharmacy(user);
 
   function commitCart(next: CartLine[]) {
     cartRef.current = next;
@@ -1064,11 +1065,25 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
           {/* Result count */}
           <p className="mb-2 text-xs text-surface-400">
-            {items.length} {kindFilter === "service" ? "service" : "product"}{items.length !== 1 ? "s" : ""}
+            {items.length} {kindFilter === "service" ? "service" : pharmacy ? "medicine" : "product"}{items.length !== 1 ? "s" : ""}
             {query.trim() ? ` for "${query.trim()}"` : ""}
             {category ? ` in ${category}` : ""}
             {snapshot?.catalog_truncated && !query.trim() ? ` · search to see more` : ""}
           </p>
+
+          {pharmacy && query.trim() && items.length > 0 ? (
+            <div className="mb-2 rounded-xl border border-[#f0c14b] bg-[#fff8df] px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a6a12]">Where it is</p>
+              <ul className="mt-1 space-y-1">
+                {items.slice(0, 4).map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate font-medium text-slate-900">{item.product}</span>
+                    <span className="shrink-0 font-semibold text-[#1b0d3d]">{item.category ? item.category : "Not on a shelf"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {/* Product grid */}
           <div className="min-h-0 flex-1 overflow-y-auto pb-2 pr-1">
@@ -1119,6 +1134,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           {retailMeta || item.sku}
                           {!retailMeta && item.variant && item.variant !== item.product ? ` · ${item.variant}` : ""}
                         </p>
+                        {pharmacy ? (
+                          <p className={`mt-1 truncate text-[11px] font-semibold ${item.category ? "text-royal-800" : "text-amber-700"}`}>
+                            {item.category ? `Shelf · ${item.category}` : "Not on a shelf"}
+                          </p>
+                        ) : null}
                         <div className="mt-1.5 flex items-center justify-between gap-1">
                           <span className="font-display text-base text-surface-900">
                             {boxWords ? <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-surface-400">1 piece </span> : null}
@@ -1297,6 +1317,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           </div>
                           <p className={`text-xs leading-snug text-surface-500 ${boxWords ? "mt-1" : ""}`}>
                             {ticketCaption(row, boxWords)}
+                            {pharmacy ? <span className="ml-1 font-semibold text-royal-800">· {row.item.category || "No shelf"}</span> : null}
                             {row.unit < row.list ? <span className="ml-1 line-through text-surface-300">{rs(row.list)}</span> : null}
                             {row.promoName ? <span className="ml-1 text-brand-600">{row.promoName}</span> : null}
                             {row.free ? <span className="ml-1 text-emerald-600">+{row.free} free</span> : null}

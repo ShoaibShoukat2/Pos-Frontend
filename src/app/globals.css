@@ -809,86 +809,178 @@ a:hover > .dash-stat {
 }
 
 .pharm-room {
-  perspective: 1400px;
+  perspective: 1600px;
   overflow-x: auto;
   border-radius: 28px;
-  padding: 28px 12px 36px;
+  padding: 36px 12px 48px;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(240, 193, 75, 0.2), transparent 46%),
-    linear-gradient(180deg, #3d2278 0%, #1b0d3d 46%, #100818 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(240, 193, 75, 0.45), transparent 42%),
+    linear-gradient(180deg, #5b35a8 0%, #2a1458 28%, #1b0d3d 70%, #100818 100%);
+  box-shadow: inset 0 -40px 50px rgba(0, 0, 0, 0.35);
 }
 
 .pharm-aisle {
   display: flex;
-  gap: 42px;
+  gap: 56px;
   width: max-content;
   min-width: 100%;
   justify-content: center;
   align-items: flex-end;
-  padding: 18px 28px 8px;
-  transform: rotateX(9deg);
+  padding: 24px 36px 10px;
+  transform: rotateX(12deg);
   transform-style: preserve-3d;
 }
 
 .pharm-bay {
-  width: 232px;
+  width: 250px;
   flex: none;
   transform-style: preserve-3d;
-  transform: rotateY(-16deg);
-  transition: transform 0.2s ease;
+  transform: rotateY(-18deg) translateZ(0);
+  transition: transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
 }
 
 .pharm-bay:nth-child(even) {
-  transform: rotateY(16deg);
+  transform: rotateY(18deg);
 }
 
-.pharm-bay.is-over {
-  transform: rotateY(0deg) translateY(-8px) scale(1.03);
+.pharm-bay.is-over,
+.pharm-bay.is-lit {
+  transform: rotateY(0deg) translateY(-10px) translateZ(40px) scale(1.04);
+  filter: drop-shadow(0 0 18px rgba(240, 193, 75, 0.55));
+}
+
+.pharm-bay.is-dim {
+  opacity: 0.38;
+  filter: saturate(0.4);
 }
 
 .pharm-cabinet {
-  border-radius: 12px;
-  padding: 12px 12px 16px;
-  background: linear-gradient(90deg, #4a3018 0%, #8d5d34 10%, #d7a36a 18%, #6b4124 28%, #4a3018 100%);
-  box-shadow: 16px 26px 36px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 226, 180, 0.28);
+  position: relative;
+  transform-style: preserve-3d;
+  border-radius: 14px 14px 6px 6px;
+  padding: 12px 14px 8px;
+  background:
+    linear-gradient(90deg, #3a2412 0%, #8a5a2b 8%, #e7c08a 16%, #6d4424 26%, #3a2412 100%);
+  box-shadow:
+    22px 34px 40px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 3px rgba(255, 226, 180, 0.35);
+}
+
+.pharm-side {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 18px;
+  background: linear-gradient(#6b4124, #3a2412);
+  transform: rotateY(90deg);
+}
+
+.pharm-side-left { left: 0; transform-origin: left center; }
+.pharm-side-right { right: 0; transform-origin: right center; }
+
+.pharm-sign {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: white;
+  background: linear-gradient(180deg, #2a1458, #1b0d3d);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25);
 }
 
 .pharm-plank {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  min-height: 88px;
-  margin-top: 10px;
-  padding: 8px 6px 0;
+  gap: 8px;
+  min-height: 104px;
+  margin-top: 14px;
+  padding: 10px 8px 0;
   overflow-x: auto;
-  background: linear-gradient(#f8ebcf, #e4c89a);
-  box-shadow: 0 10px 0 #7a5330, 0 16px 16px rgba(0, 0, 0, 0.28);
+  transform-style: preserve-3d;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 230, 0.35), transparent 18px),
+    linear-gradient(#fff6df, #e7c48a);
+  box-shadow:
+    0 12px 0 #6b4124,
+    0 18px 18px rgba(0, 0, 0, 0.35),
+    inset 0 8px 12px rgba(255, 255, 255, 0.35);
 }
 
-.pharm-bottle {
+.pharm-lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 12px;
+  background: linear-gradient(#8a5a2b, #4a3018);
+}
+
+.pharm-empty {
+  padding: 0 4px 16px;
+  font-size: 11px;
+  color: #6b4124;
+}
+
+.pharm-toe {
+  height: 16px;
+  margin: 16px -6px 0;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(#4a3018, #241408);
+  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.35);
+}
+
+.pharm-pack {
   position: relative;
-  width: 46px;
-  height: 72px;
+  width: 52px;
+  height: 78px;
   flex: none;
-  border-radius: 8px 8px 4px 4px;
-  box-shadow: 5px 8px 0 rgba(0, 0, 0, 0.28);
+  transform-style: preserve-3d;
+  transform: rotateY(-22deg);
   cursor: grab;
+  background: transparent;
 }
 
-.pharm-bottle::before {
-  content: "";
+.pharm-pack-side {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  top: -9px;
-  height: 11px;
-  border-radius: 3px 3px 0 0;
+  top: 8px;
+  right: 0;
+  width: 14px;
+  height: calc(100% - 8px);
+  border-radius: 0 3px 3px 0;
   background: rgba(27, 13, 61, 0.28);
+  transform: rotateY(90deg);
+  transform-origin: right center;
 }
 
-.pharm-bottle span {
+.pharm-pack-face {
   position: absolute;
-  inset: 16px 3px 4px;
+  inset: 8px 0 0;
+  display: block;
+  border-radius: 7px 7px 4px 4px;
+  box-shadow: 6px 10px 0 rgba(0, 0, 0, 0.28);
+  transform: translateZ(8px);
+}
+
+.pharm-cap {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -8px;
+  height: 10px;
+  border-radius: 3px 3px 0 0;
+  background: #1b0d3d;
+}
+
+.pharm-pack-face span:last-child {
+  position: absolute;
+  inset: 14px 3px 4px;
   overflow: hidden;
   font-size: 8px;
   font-weight: 700;
@@ -896,16 +988,32 @@ a:hover > .dash-stat {
   color: #1b0d3d;
 }
 
-.pharm-bottle.is-picked {
+.pharm-pack.is-picked {
+  transform: rotateY(0deg) translateY(-10px) scale(1.08);
+}
+
+.pharm-pack.is-picked .pharm-pack-face {
   outline: 2px solid #f0c14b;
   outline-offset: 2px;
-  transform: translateY(-6px);
+}
+
+.pharm-pack.is-match {
+  transform: rotateY(-8deg) translateY(-8px) scale(1.12);
+  filter: drop-shadow(0 0 8px #f0c14b);
+}
+
+.pharm-pack.is-quiet {
+  opacity: 0.35;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pharm-aisle,
   .pharm-bay,
-  .pharm-bay.is-over {
+  .pharm-bay.is-over,
+  .pharm-bay.is-lit,
+  .pharm-pack,
+  .pharm-pack.is-picked,
+  .pharm-pack.is-match {
     transform: none;
   }
 }

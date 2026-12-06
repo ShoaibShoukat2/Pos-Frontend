@@ -352,6 +352,7 @@ export default function PharmacyPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-950">{row.name}</p>
                       <p className="truncate text-xs text-slate-500">{subtitle(row)}</p>
+                      <p className="truncate text-[11px] font-semibold text-royal-800">{row.category_name ? `Shelf · ${row.category_name}` : "Not on a shelf"}</p>
                     </div>
                     <StockBadge row={row} />
                   </div>
@@ -380,6 +381,7 @@ export default function PharmacyPage() {
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-950">{row.name}</p>
                         <p className="text-xs text-slate-500">{subtitle(row)}</p>
+                        <p className="text-[11px] font-semibold text-royal-800">{row.category_name ? `Shelf · ${row.category_name}` : "Not on a shelf"}</p>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{row.brand_name || "—"}</td>
                       <td className="px-4 py-3 text-slate-600">

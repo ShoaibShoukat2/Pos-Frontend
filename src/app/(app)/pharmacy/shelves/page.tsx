@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert, Button, Input } from "@/components/ui";
 import { ApiError, api, asList, asPage, fieldErrors, invalidateApiCache } from "@/lib/api";
@@ -24,6 +24,8 @@ export default function PharmacyShelvesPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [spot, setSpot] = useState<string | null>(null);
+  const bays = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     if (user && !isPharmacy(user)) router.replace("/products");
@@ -50,12 +52,18 @@ export default function PharmacyShelvesPage() {
   }, []);
 
   const needle = query.trim().toLowerCase();
-  const visible = useMemo(
-    () => (needle ? meds.filter((row) => medicineText(row).includes(needle)) : meds),
+  const hits = useMemo(
+    () => (needle ? meds.filter((row) => medicineText(row).includes(needle)).slice(0, 8) : []),
     [meds, needle],
   );
-  const loose = visible.filter((row) => !row.category);
+  const loose = meds.filter((row) => !row.category);
   const pickedMed = meds.find((row) => row.id === picked) || null;
+
+  function showShelf(shelfId: string | null) {
+    const key = shelfId || "loose";
+    setSpot(key);
+    bays.current[key]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
 
   async function addShelf(event: FormEvent) {
     event.preventDefault();
@@ -193,8 +201,37 @@ export default function PharmacyShelvesPage() {
       ) : null}
 
       <div className="mb-3">
-        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a medicine" aria-label="Find a medicine" />
+        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a medicine — see which shelf it is on" aria-label="Find a medicine" />
       </div>
+
+      {needle ? (
+        <div className="mb-3 rounded-2xl border border-[#f0c14b] bg-[#fff8df] p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6a12]">Where it is</p>
+          {hits.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-600">No medicine matches that search.</p>
+          ) : (
+            <ul className="mt-2 space-y-1">
+              {hits.map((row) => (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    onClick={() => showShelf(row.category)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left hover:bg-white"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-slate-950">{row.name}</span>
+                      <span className="block truncate text-xs text-slate-500">{[row.strength, row.dosage_form].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#1b0d3d] px-2.5 py-1 text-xs font-semibold text-[#f0c14b]">
+                      {row.category_name || "Not on a shelf"}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
 
       {loading ? <p className="text-sm text-slate-400">Opening the shelves…</p> : null}
 
@@ -207,20 +244,26 @@ export default function PharmacyShelvesPage() {
       <div className="pharm-room">
         <div className="pharm-aisle">
           {shelves.map((shelf) => {
-            const rows = visible.filter((row) => row.category === shelf.id);
+            const rows = meds.filter((row) => row.category === shelf.id);
+            const matched = needle ? rows.some((row) => medicineText(row).includes(needle)) : false;
             return (
               <section
                 key={shelf.id}
-                className={`pharm-bay ${over === shelf.id ? "is-over" : ""}`}
+                ref={(node) => {
+                  bays.current[shelf.id] = node;
+                }}
+                className={`pharm-bay ${over === shelf.id ? "is-over" : ""} ${matched || spot === shelf.id ? "is-lit" : ""} ${needle && !matched ? "is-dim" : ""}`}
                 onDragOver={(event) => allowDrop(event, shelf.id)}
                 onDrop={(event) => onDrop(event, shelf.id)}
                 onDragLeave={() => setOver((current) => (current === shelf.id ? null : current))}
               >
                 <div className="pharm-cabinet">
-                  <header className="mb-1 flex items-start justify-between gap-2 px-1 text-white">
+                  <span className="pharm-side pharm-side-left" aria-hidden />
+                  <span className="pharm-side pharm-side-right" aria-hidden />
+                  <header className="pharm-sign">
                     <button type="button" className="min-w-0 text-left" onClick={() => manage && renameShelf(shelf)}>
                       <span className="block truncate text-sm font-semibold">{shelf.name}</span>
-                      <span className="block text-[10px] uppercase tracking-wide text-white/70">{rows.length} here</span>
+                      <span className="block text-[10px] uppercase tracking-[0.14em] text-[#f0c14b]">{rows.length} medicine{rows.length === 1 ? "" : "s"}</span>
                     </button>
                     {manage ? (
                       <button type="button" className="text-[10px] font-semibold uppercase text-white/70" onClick={() => removeShelf(shelf)}>
@@ -238,14 +281,17 @@ export default function PharmacyShelvesPage() {
                           if (picked) place(picked, shelf.id);
                         }}
                       >
+                        <span className="pharm-lip" aria-hidden />
                         {bottles.length === 0 && plank === 1 ? (
-                          <span className="px-1 pb-3 text-[11px] text-[#6b4124]/80">Drop here</span>
+                          <span className="pharm-empty">Drop a medicine here</span>
                         ) : null}
                         {bottles.map((row) => (
                           <Bottle
                             key={row.id}
                             row={row}
                             picked={picked === row.id}
+                            match={!!needle && medicineText(row).includes(needle)}
+                            quiet={!!needle && !medicineText(row).includes(needle)}
                             draggable={manage}
                             onPick={() => setPicked((current) => (current === row.id ? null : row.id))}
                             onDragStart={(event) => onDragStart(event, row.id)}
@@ -254,6 +300,7 @@ export default function PharmacyShelvesPage() {
                       </div>
                     );
                   })}
+                  <div className="pharm-toe" aria-hidden />
                 </div>
               </section>
             );
@@ -262,7 +309,10 @@ export default function PharmacyShelvesPage() {
       </div>
 
       <section
-        className={`mt-4 rounded-2xl border bg-white p-3 shadow-card ${over === "loose" ? "border-[#f0c14b]" : "border-royal-100"}`}
+        ref={(node) => {
+          bays.current.loose = node;
+        }}
+        className={`mt-4 rounded-2xl border bg-white p-3 shadow-card ${over === "loose" || spot === "loose" ? "border-[#f0c14b]" : "border-royal-100"}`}
         onDragOver={(event) => allowDrop(event, "loose")}
         onDrop={(event) => onDrop(event, null)}
         onClick={() => {
@@ -282,6 +332,8 @@ export default function PharmacyShelvesPage() {
                 key={row.id}
                 row={row}
                 picked={picked === row.id}
+                match={!!needle && medicineText(row).includes(needle)}
+                quiet={!!needle && !medicineText(row).includes(needle)}
                 draggable={manage}
                 onPick={() => setPicked((current) => (current === row.id ? null : row.id))}
                 onDragStart={(event) => onDragStart(event, row.id)}
@@ -297,12 +349,16 @@ export default function PharmacyShelvesPage() {
 function Bottle({
   row,
   picked,
+  match,
+  quiet,
   draggable,
   onPick,
   onDragStart,
 }: {
   row: Product;
   picked: boolean;
+  match: boolean;
+  quiet: boolean;
   draggable: boolean;
   onPick: () => void;
   onDragStart: (event: React.DragEvent) => void;
@@ -311,16 +367,19 @@ function Bottle({
     <button
       type="button"
       draggable={draggable}
-      title={row.name}
+      title={`${row.name}${row.category_name ? ` · ${row.category_name}` : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         onPick();
       }}
       onDragStart={onDragStart}
-      className={`pharm-bottle ${picked ? "is-picked" : ""}`}
-      style={{ background: bottleColor(row.dosage_form) }}
+      className={`pharm-pack ${picked ? "is-picked" : ""} ${match ? "is-match" : ""} ${quiet ? "is-quiet" : ""}`}
     >
-      <span>{shortName(row.name)}</span>
+      <span className="pharm-pack-side" aria-hidden />
+      <span className="pharm-pack-face" style={{ background: bottleColor(row.dosage_form) }}>
+        <span className="pharm-cap" aria-hidden />
+        <span>{shortName(row.name)}</span>
+      </span>
     </button>
   );
 }
