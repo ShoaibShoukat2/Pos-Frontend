@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Alert, Button, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ApiError, apiBase, fieldErrors, getAccessToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FEATURE_LABELS, formatCap, hasFeature } from "@/lib/plan";
 import type { Business } from "@/lib/types";
 
 const PRESET_COLORS = [
@@ -141,6 +142,31 @@ export default function BusinessPage() {
         title="Business profile"
         description="Name, logo, colors and contact details."
       />
+
+      {user?.package ? (
+        <div className="card mb-6 p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Package</p>
+          <h2 className="mt-1 font-display text-2xl text-surface-900">
+            {user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}/month
+          </h2>
+          <p className="mt-1 text-sm text-surface-400">The administrator changes this when the shop pays for a different package.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {(Object.keys(user.package.limits) as (keyof typeof user.package.limits)[]).map((key) => (
+              <div key={key} className="rounded-xl border border-surface-200 px-3 py-2">
+                <p className="text-xs uppercase tracking-wide text-surface-400">{user.package?.limit_labels[key]}</p>
+                <p className="mt-1 text-sm font-medium text-surface-900">
+                  {user.package?.usage[key].toLocaleString("en-PK")} / {formatCap(user.package?.limits[key] ?? null)}
+                </p>
+              </div>
+            ))}
+          </div>
+          <ul className="mt-4 grid gap-1 text-sm text-surface-600 sm:grid-cols-2">
+            {user.package.features.map((feature) => (
+              <li key={feature}>{FEATURE_LABELS[feature] || feature}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <form onSubmit={onSubmit} className="space-y-6">
         {errors.detail && (
@@ -384,10 +410,15 @@ export default function BusinessPage() {
           <div className="flex items-center justify-between gap-4 rounded-xl border border-surface-200 bg-surface-50 px-4 py-3.5">
             <div>
               <p className="text-sm font-medium text-surface-900">Enable price checker</p>
-              <p className="text-xs text-surface-400">When on, anyone with the link can check prices.</p>
+              <p className="text-xs text-surface-400">
+                {hasFeature(user, "price_check")
+                  ? "When on, anyone with the link can check prices."
+                  : "Included from the Business package (Rs 3,000/month)."}
+              </p>
             </div>
             <button
               type="button"
+              disabled={!hasFeature(user, "price_check")}
               onClick={() => set("price_checker_enabled", !form.price_checker_enabled)}
               className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
                 form.price_checker_enabled ? "bg-brand-600" : "bg-surface-300"

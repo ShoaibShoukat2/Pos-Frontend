@@ -29,28 +29,30 @@ import { ASIDE, MAIN, NAV_ACTIVE, NAV_IDLE } from "@/components/dashboard/kit";
 import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
 import { BottomNav, MenuButton, NavDrawer } from "@/components/MobileChrome";
+import { PlanLock } from "@/components/PlanLock";
 import { isCarShowroom, isCashier, isElectronics, isGeneralRetail, isHostel, isPharmacy, isRentACar, useAuth } from "@/lib/auth";
+import { hasFeature, lockedScreen } from "@/lib/plan";
 
 const CASHIER_LINKS = new Set(["/cashier", "/pos", "/customers", "/cash", "/returns"]);
 
-const NAV = [
-  { href: "/dashboard",         label: "Overview",      icon: LayoutDashboard, perm: null },
-  { href: "/settings/cashiers", label: "Add cashier",   icon: UserPlus,        perm: "user.create" },
-  { href: "/pos",               label: "POS",           icon: Monitor,         perm: "pos.access" },
-  { href: "/returns",           label: "Returns",       icon: RotateCcw,       perm: "pos.access" },
-  { href: "/reports",           label: "Reports",       icon: BarChart3,       perm: "report.sales" },
-  { href: "/products",          label: "Products",      icon: Package,         perm: "product.view" },
-  { href: "/pharmacy/shelves",  label: "Shelves",       icon: Rows3,           perm: "product.view" },
-  { href: "/price-check",       label: "Price check",   icon: ScanLine,        perm: "product.view" },
-  { href: "/promotions",        label: "Promotions",    icon: BadgePercent,    perm: "discount.manage" },
-  { href: "/services",          label: "Services",      icon: Wrench,          perm: "product.view" },
-  { href: "/customers",         label: "Customers",     icon: UserCircle,      perm: "customer.view" },
-  { href: "/purchases",         label: "Purchases",     icon: ShoppingBag,     perm: "purchase.view" },
-  { href: "/suppliers",         label: "Suppliers",     icon: Truck,           perm: "supplier.view" },
-  { href: "/expenses",          label: "Expenses",      icon: Receipt,         perm: "expense.view" },
-  { href: "/cash",              label: "Cash drawer",   icon: Banknote,        perm: "cash.drawer" },
-  { href: "/settings/business", label: "Business",      icon: Building2,       perm: "business.view" },
-  { href: "/settings/invoice",  label: "Invoices",      icon: FileText,        perm: "invoice_settings.manage" },
+const NAV: { href: string; label: string; icon: typeof LayoutDashboard; perm: string | null; feature: string | null }[] = [
+  { href: "/dashboard",         label: "Overview",      icon: LayoutDashboard, perm: null,                    feature: null },
+  { href: "/settings/cashiers", label: "Add cashier",   icon: UserPlus,        perm: "user.create",           feature: null },
+  { href: "/pos",               label: "POS",           icon: Monitor,         perm: "pos.access",            feature: null },
+  { href: "/returns",           label: "Returns",       icon: RotateCcw,       perm: "pos.access",            feature: "returns" },
+  { href: "/reports",           label: "Reports",       icon: BarChart3,       perm: "report.sales",          feature: "reports" },
+  { href: "/products",          label: "Products",      icon: Package,         perm: "product.view",          feature: null },
+  { href: "/pharmacy/shelves",  label: "Shelves",       icon: Rows3,           perm: "product.view",          feature: "shelves" },
+  { href: "/price-check",       label: "Price check",   icon: ScanLine,        perm: "product.view",          feature: "price_check" },
+  { href: "/promotions",        label: "Promotions",    icon: BadgePercent,    perm: "discount.manage",       feature: "promotions" },
+  { href: "/services",          label: "Services",      icon: Wrench,          perm: "product.view",          feature: "services" },
+  { href: "/customers",         label: "Customers",     icon: UserCircle,      perm: "customer.view",         feature: null },
+  { href: "/purchases",         label: "Purchases",     icon: ShoppingBag,     perm: "purchase.view",         feature: "purchases" },
+  { href: "/suppliers",         label: "Suppliers",     icon: Truck,           perm: "supplier.view",         feature: "purchases" },
+  { href: "/expenses",          label: "Expenses",      icon: Receipt,         perm: "expense.view",          feature: "expenses" },
+  { href: "/cash",              label: "Cash drawer",   icon: Banknote,        perm: "cash.drawer",           feature: null },
+  { href: "/settings/business", label: "Business",      icon: Building2,       perm: "business.view",         feature: null },
+  { href: "/settings/invoice",  label: "Invoices",      icon: FileText,        perm: "invoice_settings.manage", feature: null },
 ];
 
 /** Initials fallback when no logo */
@@ -89,7 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user)))
     .filter((item) => item.href !== "/promotions" || !isPharmacy(user))
     .filter((item) => item.href !== "/pharmacy/shelves" || isPharmacy(user))
-    .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href));
+    .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href))
+    .filter((item) => !item.feature || hasFeature(user, item.feature));
 
   const bottomItems = [
     links.find((item) => item.href === "/dashboard" || item.href === "/cashier"),
@@ -123,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const counter = pathname === "/pos";
+  const locked = lockedScreen(pathname, user);
   const accentStyle = {
     "--nav-active-bg": "var(--brand-accent, #2a1458)",
   } as React.CSSProperties;
@@ -168,6 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={{ color: "var(--brand-accent, #f0c14b)" }}
             >
               {user.is_owner ? "Owner" : user.role_name || "Staff"}
+              {user.package ? ` · ${user.package.name}` : ""}
             </p>
           </div>
         </div>
@@ -246,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className={counter
           ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f2fa] p-3 pb-20 sm:p-4 lg:pb-4"
           : `page-pad min-h-0 min-w-0 flex-1 overflow-y-auto px-3 sm:px-6 ${MAIN}`}>
-          {children}
+          {locked ? <PlanLock title={locked.title} feature={locked.feature} user={user} /> : children}
         </main>
       </div>
 

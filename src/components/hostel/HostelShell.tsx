@@ -98,6 +98,7 @@ export function HostelShell({ children }: { children: React.ReactNode }) {
         <div className="border-b border-white/8 px-5 py-5">
           <p className="font-display text-base font-semibold text-white">Hostel</p>
           <p className="truncate text-[10px] text-white/40">{session.hostel_name}</p>
+          {user.package ? <p className="mt-1 text-[10px] text-gold-300/80">{user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}</p> : null}
         </div>
         <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3"><NavLinks /></nav>
         <div className="border-t border-white/8 px-4 py-4">

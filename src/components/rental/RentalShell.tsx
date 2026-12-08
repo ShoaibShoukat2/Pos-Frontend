@@ -68,6 +68,7 @@ export function RentalShell({ children }: { children: React.ReactNode }) {
             <div>
               <p className="font-display text-base font-semibold leading-tight text-white">Rent a Car</p>
               <p className="text-[10px] text-white/40">{user.business_name || "Rental desk"}</p>
+              {user.package ? <p className="text-[10px] text-gold-300/80">{user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}</p> : null}
             </div>
           </div>
         </div>
@@ -94,6 +95,7 @@ export function RentalShell({ children }: { children: React.ReactNode }) {
             <div>
               <p className="font-display text-base font-semibold leading-tight text-white">Rent a Car</p>
               <p className="text-[10px] text-white/40">{user.business_name || "Rental desk"}</p>
+              {user.package ? <p className="text-[10px] text-gold-300/80">{user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}</p> : null}
             </div>
           </div>
           <button type="button" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-xl text-white/40 hover:bg-white/10 hover:text-white">

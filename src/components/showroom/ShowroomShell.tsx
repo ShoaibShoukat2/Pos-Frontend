@@ -92,6 +92,7 @@ export function ShowroomShell({ children }: { children: React.ReactNode }) {
             <div>
               <p className="font-display text-base font-semibold leading-tight text-white">Car Showroom</p>
               <p className="text-[10px] text-white/40">{user.business_name || "Showroom"}</p>
+              {user.package ? <p className="text-[10px] text-gold-300/80">{user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}</p> : null}
             </div>
           </div>
         </div>
@@ -135,6 +136,7 @@ export function ShowroomShell({ children }: { children: React.ReactNode }) {
             <div>
               <p className="font-display text-base font-semibold leading-tight text-white">Car Showroom</p>
               <p className="text-[10px] text-white/40">{user.business_name || "Showroom"}</p>
+              {user.package ? <p className="text-[10px] text-gold-300/80">{user.package.name} · Rs {user.package.price.toLocaleString("en-PK")}</p> : null}
             </div>
           </div>
           <button

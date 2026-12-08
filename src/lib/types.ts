@@ -30,6 +30,17 @@ export type User = {
   business_primary_color?: string | null;
   business_accent_color?: string | null;
   date_joined?: string;
+  package?: BusinessPackage | null;
+};
+
+export type BusinessPackage = {
+  code: "basic" | "business" | "enterprise";
+  name: string;
+  price: number;
+  features: string[];
+  limits: { products: number | null; staff: number | null; branches: number | null; customers: number | null };
+  limit_labels: { products: string; staff: string; branches: string; customers: string };
+  usage: { products: number; staff: number; branches: number; customers: number };
 };
 
 export type PlatformBusinessAnalytics = {
@@ -130,6 +141,9 @@ export type PlatformBusinessReport = {
     address: string;
     owner_email: string | null;
     is_active: boolean;
+    plan?: string;
+    plan_name?: string;
+    plan_price?: number;
     subscription_ends_on: string | null;
     days_left: number | null;
     created_at: string;
@@ -163,6 +177,9 @@ export type PlatformBusiness = {
   country: string;
   business_type: string;
   is_active: boolean;
+  plan: "basic" | "business" | "enterprise";
+  plan_name: string;
+  plan_price: number;
   subscription_ends_on: string | null;
   subscription_status: "active" | "expired";
   days_left: number | null;
@@ -260,6 +277,8 @@ export type Business = {
   fiscal_year_start_month: number;
   business_type: string;
   is_active: boolean;
+  plan?: "basic" | "business" | "enterprise";
+  package?: BusinessPackage | null;
   price_checker_enabled: boolean;
   price_checker_slug: string;
 };

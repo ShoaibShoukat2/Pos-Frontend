@@ -6,10 +6,14 @@ import { useParams } from "next/navigation";
 
 import { Badge, Button, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, asList } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { hasFeature } from "@/lib/plan";
 import type { Customer, CustomerSale, LedgerEntry } from "@/lib/types";
 
 export default function CustomerDetailPage() {
   const params = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const credit = hasFeature(user, "customer_credit");
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [sales, setSales] = useState<CustomerSale[]>([]);
@@ -76,7 +80,7 @@ export default function CustomerDetailPage() {
 
       {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {credit ? <div className="grid gap-6 lg:grid-cols-2">
         <form onSubmit={postSale} className="card grid gap-3 p-5">
           <h2 className="font-display text-xl">Credit / partial sale</h2>
           <p className="text-sm text-surface-400">Buy 10,000, pay 6,000, due 4,000 stays on the ledger.</p>
@@ -103,7 +107,11 @@ export default function CustomerDetailPage() {
           </Field>
           <Button type="submit" disabled={pending}>Post payment</Button>
         </form>
-      </div>
+      </div> : (
+        <p className="mb-6 rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-500">
+          Customer credit is included from the Business package (Rs 3,000/month).
+        </p>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="card overflow-hidden">

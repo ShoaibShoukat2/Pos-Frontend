@@ -46,6 +46,91 @@ const FEATURES = [
   { icon: UserPlus, title: "Staff & Roles", text: "Owner sees everything. Cashier sees the counter. Set roles, set permissions." },
 ];
 
+const PACKAGES = [
+  {
+    name: "Basic",
+    price: "1,000",
+    audience: "One counter, one cashier, one branch.",
+    limits: [
+      ["Products", "100"],
+      ["Customers", "100"],
+      ["Staff logins", "1"],
+      ["Branches", "1"],
+    ],
+    items: [
+      "POS counter — cash, card and bank",
+      "Classic invoice, thermal or A4",
+      "Cash drawer and today’s dashboard",
+      "Products, stock and customer names",
+    ],
+    missing: "No returns, reports, purchases, credit or promotions.",
+    highlight: false,
+  },
+  {
+    name: "Business",
+    price: "3,000",
+    audience: "A shop that buys stock, tracks profit and gives credit.",
+    limits: [
+      ["Products", "1,000"],
+      ["Customers", "1,000"],
+      ["Staff logins", "5"],
+      ["Branches", "3"],
+    ],
+    items: [
+      "Everything in Basic, with higher limits",
+      "Returns, sales reports and promotions",
+      "Purchases, suppliers and expenses",
+      "Customer credit and the public price checker",
+      "Pharmacy shelves, tax rates and every invoice design",
+    ],
+    missing: "Services, custom roles and extra currencies stay on Enterprise.",
+    highlight: false,
+  },
+  {
+    name: "Enterprise",
+    price: "5,000",
+    audience: "Full shop, hostel, showroom or rental desk. No caps.",
+    limits: [
+      ["Products", "Unlimited"],
+      ["Customers", "Unlimited"],
+      ["Staff logins", "Unlimited"],
+      ["Branches", "Unlimited"],
+    ],
+    items: [
+      "Every Basic and Business feature",
+      "Unlimited products, customers, staff and branches",
+      "Services sold beside products",
+      "Roles, permissions and extra currencies",
+      "Hostel, car showroom and rent-a-car at full size",
+    ],
+    missing: "",
+    highlight: true,
+  },
+] as const;
+
+const PACKAGE_ROWS: [string, string, string, string][] = [
+  ["POS counter", "Yes", "Yes", "Yes"],
+  ["Cash drawer", "Yes", "Yes", "Yes"],
+  ["Owner dashboard", "Today", "Full", "Full"],
+  ["Invoices", "Classic", "All designs", "All designs"],
+  ["Products, cars or rooms", "100", "1,000", "Unlimited"],
+  ["Customers", "100", "1,000", "Unlimited"],
+  ["Staff logins", "1", "5", "Unlimited"],
+  ["Branches", "1", "3", "Unlimited"],
+  ["Returns", "—", "Yes", "Yes"],
+  ["Sales and financial reports", "—", "Yes", "Yes"],
+  ["Promotions", "—", "Yes", "Yes"],
+  ["Purchases and suppliers", "—", "Yes", "Yes"],
+  ["Expenses", "—", "Yes", "Yes"],
+  ["Customer credit", "—", "Yes", "Yes"],
+  ["Public price checker", "—", "Yes", "Yes"],
+  ["Pharmacy shelves", "—", "Yes", "Yes"],
+  ["Tax rates", "—", "Yes", "Yes"],
+  ["Services", "—", "—", "Yes"],
+  ["Roles and extra users", "—", "—", "Yes"],
+  ["Extra currencies", "—", "—", "Yes"],
+];
+
 const INDUSTRIES = [
   {
     icon: (
@@ -409,7 +494,7 @@ export default function HomePage() {
                 </ul>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a
-                    href="https://github.com/ShoaibShoukat2/Pos-Desktop/releases/latest/download/Universal-POS-Setup-1.0.0.exe"
+                    href="https://github.com/ShoaibShoukat2/Pos-Desktop/releases/latest/download/Universal-POS-Setup-1.0.1.exe"
                     className="btn btn-primary inline-flex items-center gap-2"
                   >
                     <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
@@ -462,55 +547,46 @@ export default function HomePage() {
             <div className="mb-10 text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Pricing</p>
               <h2 className="mt-2 font-display text-3xl text-surface-900 sm:text-4xl">
-                Simple, flat pricing.
+                Three packages. Pay for what you use.
               </h2>
-              <p className="mx-auto mt-3 max-w-md text-sm text-surface-400">
-                One plan. Everything included. No hidden charges, no per-cashier fees.
+              <p className="mx-auto mt-3 max-w-lg text-sm text-surface-400">
+                New shops start on Basic. Enterprise opens every feature. Your administrator switches the package when payment is received.
               </p>
             </div>
 
-            <div className="mx-auto max-w-sm">
-              <div className="relative overflow-hidden rounded-2xl border-2 border-brand-600 bg-white shadow-lg shadow-brand-600/10">
-                {/* Free trial badge */}
-                <div className="absolute right-5 top-5">
-                  <span className="rounded-full bg-gold-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-royal-950 shadow-sm">
-                    First month free
-                  </span>
-                </div>
-
-                <div className="px-8 pt-8 pb-6">
-                  <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">
-                    Standard
-                  </p>
-                  <div className="mt-3 flex items-end gap-1">
-                    <span className="font-display text-5xl font-semibold text-surface-900">
-                      Rs 10,000
-                    </span>
-                    <span className="mb-1.5 text-sm text-surface-400">/ month</span>
+            <div className="grid items-stretch gap-5 lg:grid-cols-3">
+              {PACKAGES.map((plan) => (
+                <div
+                  key={plan.name}
+                  className={`relative flex flex-col overflow-hidden rounded-2xl bg-white ${
+                    plan.highlight ? "border-2 border-brand-600 shadow-lg shadow-brand-600/10" : "border border-surface-200"
+                  }`}
+                >
+                  {plan.highlight ? (
+                    <div className="absolute right-5 top-5">
+                      <span className="rounded-full bg-gold-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-royal-950 shadow-sm">
+                        Complete
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="px-6 pb-5 pt-7">
+                    <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">{plan.name}</p>
+                    <div className="mt-3 flex items-end gap-1">
+                      <span className="font-display text-4xl font-semibold text-surface-900">Rs {plan.price}</span>
+                      <span className="mb-1 text-sm text-surface-400">/ month</span>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-surface-500">{plan.audience}</p>
                   </div>
-                  <p className="mt-1 text-sm text-surface-400">
-                    Billed monthly. Cancel anytime.
-                  </p>
-                </div>
-
-                <div className="border-t border-surface-100 px-8 py-6">
-                  <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-surface-500">
-                    Everything included
-                  </p>
-                  <ul className="space-y-3">
-                    {[
-                      "Full POS counter — unlimited sales",
-                      "Owner dashboard + live reports",
-                      "Unlimited products, variants & barcodes",
-                      "Unlimited cashier accounts",
-                      "Purchase orders & supplier management",
-                      "Customer credit & ledger",
-                      "Cash drawer management",
-                      "Invoice printing — thermal & A4",
-                      "Offline mode — syncs when back online",
-                      "Windows desktop app included",
-                      "Public price checker page",
-                    ].map((feature) => (
+                  <dl className="grid grid-cols-2 gap-px border-y border-surface-100 bg-surface-100">
+                    {plan.limits.map(([label, value]) => (
+                      <div key={label} className="bg-white px-4 py-3">
+                        <dt className="text-[11px] uppercase tracking-wide text-surface-400">{label}</dt>
+                        <dd className="mt-0.5 text-sm font-semibold text-surface-900">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <ul className="flex-1 space-y-3 px-6 py-5">
+                    {plan.items.map((feature) => (
                       <li key={feature} className="flex items-start gap-2.5 text-sm text-surface-700">
                         <svg viewBox="0 0 16 16" fill="none" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600">
                           <circle cx="8" cy="8" r="7" fill="currentColor" opacity="0.12" />
@@ -520,25 +596,49 @@ export default function HomePage() {
                       </li>
                     ))}
                   </ul>
+                  {plan.missing ? (
+                    <p className="px-6 pb-5 text-xs leading-relaxed text-surface-400">{plan.missing}</p>
+                  ) : null}
+                  <div className="mt-auto border-t border-surface-100 px-6 py-5">
+                    <Link href="/register" className={`btn flex w-full justify-center ${plan.highlight ? "btn-primary" : "btn-ghost"}`}>
+                      Create your shop
+                    </Link>
+                  </div>
                 </div>
+              ))}
+            </div>
 
-                <div className="border-t border-surface-100 px-8 py-6">
-                  <Link
-                    href="/register"
-                    className="btn btn-primary flex w-full justify-center gap-2 text-base"
-                  >
-                    Start free — first month on us
-                  </Link>
-                  <p className="mt-3 text-center text-xs text-surface-400">
-                    No credit card required to start. Rs 10,000/month after trial.
-                  </p>
-                </div>
+            <div className="mt-10 overflow-hidden rounded-2xl border border-surface-200">
+              <div className="border-b border-surface-100 px-5 py-4">
+                <p className="text-sm font-semibold text-surface-900">What each package opens</p>
+                <p className="mt-1 text-xs text-surface-400">Same list the shop is locked to after sign-in. A dash means that feature stays off.</p>
               </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[40rem] text-left text-sm">
+                  <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Feature</th>
+                      <th className="px-4 py-3 font-medium">Basic · 1,000</th>
+                      <th className="px-4 py-3 font-medium">Business · 3,000</th>
+                      <th className="px-4 py-3 font-medium text-brand-700">Enterprise · 5,000</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PACKAGE_ROWS.map(([feature, basic, business, enterprise]) => (
+                      <tr key={feature} className="border-t border-surface-100">
+                        <td className="px-5 py-2.5 text-surface-800">{feature}</td>
+                        <td className={`px-4 py-2.5 ${basic === "—" ? "text-surface-300" : "font-medium text-surface-800"}`}>{basic}</td>
+                        <td className={`px-4 py-2.5 ${business === "—" ? "text-surface-300" : "font-medium text-surface-800"}`}>{business}</td>
+                        <td className="px-4 py-2.5 font-medium text-surface-900">{enterprise}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-              {/* Trust note */}
-              <div className="mt-6 rounded-xl border border-surface-200 bg-surface-50 px-5 py-4 text-center text-sm text-surface-500">
-                <strong className="text-surface-700">Questions?</strong> Contact us before you pay — we will set it up for you.
-              </div>
+            <div className="mx-auto mt-6 max-w-2xl rounded-xl border border-surface-200 bg-surface-50 px-5 py-4 text-center text-sm text-surface-500">
+              <strong className="text-surface-700">First month is free on Basic.</strong> After payment, the administrator switches the shop to Business or Enterprise.
             </div>
           </div>
         </section>
@@ -550,7 +650,7 @@ export default function HomePage() {
               First month free.
             </h2>
             <p className="relative mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/55">
-              Create your business, add products and a cashier, then sell. Rs 10,000/month after your free trial — cancel any time.
+              Create your business on Basic. The first month is free. Business is Rs 3,000 and Enterprise is Rs 5,000.
             </p>
             <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-300 to-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full gap-2 sm:w-auto">
@@ -598,7 +698,7 @@ export default function HomePage() {
             <ul className="space-y-2 text-sm text-white/70">
               <li>
                 <a
-                  href="https://github.com/ShoaibShoukat2/Pos-Desktop/releases/latest/download/Universal-POS-Setup-1.0.0.exe"
+                  href="https://github.com/ShoaibShoukat2/Pos-Desktop/releases/latest/download/Universal-POS-Setup-1.0.1.exe"
                   className="hover:text-gold-300 transition-colors font-medium"
                 >
                   Download for Windows

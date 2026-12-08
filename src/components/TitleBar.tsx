@@ -22,6 +22,8 @@ declare global {
       removeAllListeners: (channel: string) => void;
       checkForUpdates: () => void;
       installUpdate: () => void;
+      getUpdateState?: () => Promise<UpdateState>;
+      onUpdateState?: (cb: (state: UpdateState) => void) => void;
       onUpdateAvailable:  (cb: (info: { version: string }) => void) => void;
       onUpdateProgress:   (cb: (data: { percent: number }) => void) => void;
       onUpdateDownloaded: (cb: (info: { version: string }) => void) => void;
@@ -68,6 +70,14 @@ export function TitleBar({ title = "Universal POS" }: { title?: string }) {
     });
     api.onMaximizeChange(setMaximized);
 
+    const show = (state: UpdateState) => {
+      if (!state || state.stage === "idle" || state.stage === "error") return;
+      setUpdate(state);
+      if (state.stage === "available" || state.stage === "downloaded") setToastDismissed(false);
+    };
+    api.getUpdateState?.().then(show).catch(() => {});
+    api.onUpdateState?.(show);
+
     api.onUpdateAvailable((info) => {
       setUpdate({ stage: "available", version: info.version });
       setToastDismissed(false);
@@ -95,6 +105,7 @@ export function TitleBar({ title = "Universal POS" }: { title?: string }) {
     return () => {
       api.removeAllListeners("window:maximized");
       api.removeAllListeners("window:unmaximized");
+      api.removeAllListeners("update:state");
       api.removeAllListeners("update:available");
       api.removeAllListeners("update:progress");
       api.removeAllListeners("update:downloaded");
@@ -249,9 +260,9 @@ export function TitleBar({ title = "Universal POS" }: { title?: string }) {
         </form>
       ) : null}
 
-      {/* ── Update toast — bottom right ── */}
+      {/* ── Update card — right side ── */}
       {showToast ? (
-        <div className="fixed bottom-5 right-5 z-[999] w-[300px] overflow-hidden rounded-xl border border-white/10 bg-royal-950 shadow-2xl">
+        <div className="fixed right-4 top-16 z-[70] w-[300px] overflow-hidden rounded-2xl border border-[#f0c14b]/40 bg-[#1b0d3d] shadow-2xl">
           {/* Progress bar at top */}
           {update.stage === "downloading" ? (
             <div className="h-0.5 bg-white/10">

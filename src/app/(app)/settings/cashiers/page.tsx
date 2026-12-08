@@ -129,6 +129,7 @@ export default function CashiersPage() {
 
       <Modal open={open} title="Add cashier" onClose={() => setOpen(false)}>
         <form onSubmit={onSubmit} className="grid gap-3">
+          {errors.detail ? <p className="text-sm text-red-600">{errors.detail}</p> : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="First name" error={errors.first_name}>
               <Input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} required />

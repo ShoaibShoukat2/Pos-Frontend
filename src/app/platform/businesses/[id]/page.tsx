@@ -151,6 +151,7 @@ export default function PlatformBusinessAnalyticsPage() {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={shop.is_active ? "green" : "gold"}>{shop.is_active ? "Live plan" : "Plan ended"}</Pill>
+            {shop.plan_name ? <Pill>{shop.plan_name} · Rs {Number(shop.plan_price).toLocaleString("en-PK")}</Pill> : null}
             <span className="text-sm text-slate-500">
               {shop.subscription_ends_on ? `Until ${when(shop.subscription_ends_on)}` : "No end date"}
               {shop.days_left != null ? ` · ${shop.days_left < 0 ? `${Math.abs(shop.days_left)} days overdue` : `${shop.days_left} days left`}` : ""}

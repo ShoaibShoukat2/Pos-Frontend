@@ -5,6 +5,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { INVOICE_DESIGNS, ReceiptSlip } from "@/components/ReceiptSlip";
 import { Button, Field, Input, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { hasFeature } from "@/lib/plan";
 import type { InvoiceSettings, PosSale } from "@/lib/types";
 
 const SAMPLE_SALE: PosSale = {
@@ -46,6 +48,8 @@ const SAMPLE_SALE: PosSale = {
 };
 
 export default function InvoicePage() {
+  const { user } = useAuth();
+  const designs = hasFeature(user, "invoice_designs");
   const [form, setForm] = useState<Partial<InvoiceSettings>>({});
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -105,17 +109,20 @@ export default function InvoicePage() {
           </Field>
           <div className="md:col-span-2">
             <p className="text-sm font-medium text-surface-900">Invoice design</p>
+            {!designs ? <p className="mt-1 text-xs text-surface-400">Basic includes Classic. Business and Enterprise include every design.</p> : null}
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {INVOICE_DESIGNS.map((item) => {
                 const active = (form.design || "classic") === item.id;
+                const locked = !designs && item.id !== "classic";
                 return (
                   <button
                     key={item.id}
                     type="button"
+                    disabled={locked}
                     onClick={() => setForm({ ...form, design: item.id })}
                     className={`rounded-xl border px-3 py-3 text-left ${
                       active ? "border-brand-500 bg-brand-400/10 ring-2 ring-brand-500/20" : "border-surface-200 bg-white"
-                    }`}
+                    } ${locked ? "cursor-not-allowed opacity-50" : ""}`}
                   >
                     <span className="block text-sm font-medium text-surface-900">{item.label}</span>
                     <span className="mt-1 block text-xs text-surface-400">{item.hint}</span>

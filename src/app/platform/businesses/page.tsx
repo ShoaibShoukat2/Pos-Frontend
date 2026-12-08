@@ -31,7 +31,7 @@ function fmtDate(value: string) {
 function problem(err: unknown) {
   if (err instanceof ApiError) {
     const fields = fieldErrors(err.body);
-    return fields.detail || fields.days || fields.action || "Could not update that business.";
+    return fields.detail || fields.days || fields.action || fields.plan || "Could not update that business.";
   }
   return "Could not connect. Check the server and try again.";
 }
@@ -86,7 +86,7 @@ export default function PlatformBusinessesPage() {
       <PageHeader
         eyebrow="Platform"
         title="Registered businesses"
-        description="Stop a subscription, move its end date by any number of days, or delete a business. Owners lose access when it expires."
+        description="Assign Basic (Rs 1,000), Business (Rs 3,000), or Enterprise (Rs 5,000). Enterprise includes every feature. The other packages keep POS open and cap the rest."
         action={<SearchField value={list.search} onChange={list.setSearch} placeholder="Search businesses…" />}
       />
 
@@ -132,6 +132,7 @@ export default function PlatformBusinessesPage() {
                   <td className="px-4 py-3 text-ink-700/80">{fmtDate(row.created_at)}</td>
                   <td className="px-4 py-3">
                     <Badge tone={row.subscription_status === "active" ? "good" : "warn"}>{row.subscription_status === "active" ? "Active" : "Expired"}</Badge>
+                    <p className="mt-1 text-xs font-medium text-ink-800">{row.plan_name} · Rs {Number(row.plan_price).toLocaleString("en-PK")}</p>
                     <p className="mt-1 text-xs text-ink-700/70">{row.subscription_ends_on ? `Until ${fmtDate(row.subscription_ends_on)}` : "No end date"}</p>
                     {row.days_left != null ? <p className="text-xs text-ink-700/60">{row.days_left < 0 ? `${Math.abs(row.days_left)} days overdue` : `${row.days_left} days left`}</p> : null}
                   </td>
@@ -146,6 +147,16 @@ export default function PlatformBusinessesPage() {
                         <Link href={`/platform/businesses/${row.id}`} className="btn btn-ghost">Analytics</Link>
                         <button type="button" className="btn btn-ghost text-red-700" disabled={busy === row.id} onClick={() => remove(row)}>Delete</button>
                       </div>
+                      <select
+                        className="field"
+                        value={row.plan}
+                        disabled={busy === row.id}
+                        onChange={(event) => run(row.id, { action: "set_plan", plan: event.target.value })}
+                      >
+                        <option value="basic">Basic · Rs 1,000</option>
+                        <option value="business">Business · Rs 3,000</option>
+                        <option value="enterprise">Enterprise · Rs 5,000</option>
+                      </select>
                       <form className="flex gap-2" onSubmit={(event) => shift(event, row)}>
                         <input type="number" className="field w-24" placeholder="+15 or -7" value={days[row.id] || ""} onChange={(event) => setDays({ ...days, [row.id]: event.target.value })} />
                         <button type="submit" className="btn btn-ghost" disabled={busy === row.id}>Move days</button>
