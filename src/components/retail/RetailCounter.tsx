@@ -16,7 +16,7 @@ import {
 
 import { SlipChoice } from "@/components/ReceiptSlip";
 import { apiCached } from "@/lib/api";
-import { amount } from "@/lib/money";
+import { rs } from "@/lib/money";
 import type { CartLine, SaleUnit } from "@/lib/quote";
 import type { Category, PosCatalogItem, PosCustomer } from "@/lib/types";
 
@@ -86,6 +86,8 @@ export function RetailCounter({
   searchRef,
   cart,
   priced,
+  subtotal,
+  discount,
   total,
   addBundle,
   setQty,
@@ -99,6 +101,7 @@ export function RetailCounter({
   setManualKind,
   manualValue,
   setManualValue,
+  canDiscount,
   payMethod,
   setPayMethod,
   payAmount,
@@ -192,7 +195,7 @@ export function RetailCounter({
               data-pos-scan="1"
               defaultValue=""
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search or scan"
+              placeholder="Scan barcode — each scan adds the item"
               autoFocus
               autoComplete="off"
               className={`h-11 w-full rounded-2xl border bg-white pl-10 pr-3 text-sm shadow-sm outline-none focus:border-brand-400 ${landed ? "pos-scan border-[#f0c14b]" : "border-white"}`}
@@ -249,26 +252,32 @@ export function RetailCounter({
                   </div>
                   <p className="line-clamp-2 text-sm font-semibold text-slate-900">{item.product}</p>
                   {meta ? <p className="mt-0.5 text-[11px] text-slate-400">{meta}</p> : null}
-                  <div className={`mt-auto grid gap-2 pt-3 ${Number(item.pack_price) > 0 && Number(item.pack_quantity) > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+                  <p className="mt-1 text-xs font-medium text-brand-600">
+                    {item.track_stock ? `Stock: ${fmtQty(item.qty)} pcs` : "Not tracked"}
+                  </p>
+                  <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                     <button
                       type="button"
                       disabled={out}
                       onClick={() => addBundle(item, "piece")}
-                      className="rounded-xl bg-slate-900 px-2 py-2 text-center text-white hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-400"
+                      className="rounded-xl bg-slate-900 px-2 py-2 text-left text-white hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-400"
                     >
-                      <span className="block text-sm font-semibold">{amount(item.selling_price)}</span>
+                      <span className="block text-[10px] font-medium uppercase tracking-wide text-white/70">Piece</span>
+                      <span className="block text-sm font-semibold">{rs(item.selling_price)}</span>
                     </button>
                     {Number(item.pack_price) > 0 && Number(item.pack_quantity) > 0 ? (
                       <button
                         type="button"
                         disabled={out || (item.track_stock && Number(item.qty) < Number(item.pack_quantity))}
                         onClick={() => addBundle(item, "pack")}
-                        className="rounded-xl bg-brand-600 px-2 py-2 text-center text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
+                        className="rounded-xl bg-brand-600 px-2 py-2 text-left text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
                       >
-                        <span className="block text-[11px] font-medium text-white/80">Box {fmtQty(item.pack_quantity)}</span>
-                        <span className="block text-sm font-semibold">{amount(item.pack_price)}</span>
+                        <span className="block text-[10px] font-medium uppercase tracking-wide text-white/70">Packet ×{fmtQty(item.pack_quantity)}</span>
+                        <span className="block text-sm font-semibold">{rs(item.pack_price)}</span>
                       </button>
-                    ) : null}
+                    ) : (
+                      <span className="grid place-items-center rounded-xl bg-slate-50 px-2 py-2 text-center text-[11px] text-slate-400">No packet</span>
+                    )}
                   </div>
                 </article>
               );
@@ -282,7 +291,7 @@ export function RetailCounter({
 
       <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm lg:h-full">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          <p className="text-base font-semibold text-slate-900">Bill</p>
+          <p className="text-base font-semibold text-slate-900">Current sale</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -331,7 +340,7 @@ export function RetailCounter({
               onChange={(event) => setCustomerId(event.target.value)}
               className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none"
             >
-              <option value="">Walk-in</option>
+              <option value="">Walk-in customer</option>
               {customers.map((row) => (
                 <option key={row.id} value={row.id}>{row.name}</option>
               ))}
@@ -341,28 +350,30 @@ export function RetailCounter({
 
         <div className="max-h-32 min-h-0 overflow-y-auto lg:max-h-none lg:flex-1">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-white text-[11px] text-slate-400">
+            <thead className="sticky top-0 bg-white text-[11px] uppercase tracking-wide text-slate-400">
               <tr>
                 <th className="px-4 py-2 font-medium">Item</th>
                 <th className="px-2 py-2 font-medium">Qty</th>
-                <th className="px-4 py-2 text-right font-medium">Amount</th>
+                <th className="px-2 py-2 text-right font-medium">Price</th>
+                <th className="px-4 py-2 text-right font-medium">Total</th>
               </tr>
             </thead>
             <tbody>
               {priced.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="px-4 py-10 text-center text-sm text-slate-400">
-                    Tap a product.
+                  <td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-400">
+                    Tap + on an item to start the sale.
                   </td>
                 </tr>
               ) : priced.map((row) => {
                 const unit = row.saleUnit || "piece";
                 const step = bundleSize(row.item, unit);
                 const shown = step > 1 ? row.qty / step : row.qty;
+                const rate = unit === "pack" ? Number(row.item.pack_price) : unit === "carton" ? Number(row.item.carton_price) : row.unit;
                 const maxPieces = row.item.track_stock ? Math.max(0, Number(row.item.qty)) : 99;
                 const maxShown = Math.max(1, Math.floor(maxPieces / step));
                 const choices = Math.min(99, Math.max(shown, maxShown));
-                const title = [row.item.product, row.item.size, typeName(row.item.garment_type), unit === "pack" ? "Box" : unit === "carton" ? "Carton" : ""].filter(Boolean).join(" · ");
+                const title = [row.item.product, row.item.size, typeName(row.item.garment_type), unit === "piece" ? "Piece" : unit === "pack" ? "Packet" : "Carton"].filter(Boolean).join(" · ");
                 return (
                   <tr
                     key={`${row.item.id}:${unit}`}
@@ -389,9 +400,10 @@ export function RetailCounter({
                         ))}
                       </select>
                     </td>
+                    <td className="px-2 py-2 text-right text-xs tabular-nums text-slate-600">{rs(rate)}</td>
                     <td className="px-4 py-2 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <span className="text-xs font-semibold tabular-nums">{amount(row.lineTotal)}</span>
+                        <span className="text-xs font-semibold tabular-nums">{rs(row.lineTotal)}</span>
                         <button type="button" onClick={() => removeLine(row.item.id, unit)} className="text-slate-300 hover:text-red-500" aria-label="Remove">
                           <Trash2 size={13} />
                         </button>
@@ -405,9 +417,38 @@ export function RetailCounter({
         </div>
 
         <div className="shrink-0 space-y-1.5 border-t border-slate-100 px-3 py-2">
+          <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
+            <span>Subtotal {rs(subtotal)}</span>
+            <span>Tax {rs(0)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-slate-500">Discount</span>
+            <div className="flex items-center gap-2">
+              <select
+                value={manualKind || "percent"}
+                disabled={!canDiscount}
+                onChange={(event) => setManualKind(event.target.value)}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+              >
+                <option value="percent">%</option>
+                <option value="fixed">Rs</option>
+              </select>
+              <input
+                value={manualValue}
+                disabled={!canDiscount}
+                onChange={(event) => {
+                  if (!manualKind) setManualKind("percent");
+                  setManualValue(event.target.value);
+                }}
+                placeholder="0.00"
+                className="h-8 w-20 rounded-lg border border-slate-200 px-2 text-right text-xs outline-none focus:border-brand-400"
+              />
+            </div>
+          </div>
+          {discount > 0 ? <Row label="Discount applied" value={`− ${rs(discount)}`} /> : null}
           <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-1.5">
             <span className="text-sm font-semibold text-slate-700">Total</span>
-            <span key={landed?.at || "total"} className={`text-lg font-bold text-brand-700 ${landed ? "pos-total" : ""}`}>{amount(total)}</span>
+            <span key={landed?.at || "total"} className={`text-lg font-bold text-brand-700 ${landed ? "pos-total" : ""}`}>{rs(total)}</span>
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
@@ -432,7 +473,7 @@ export function RetailCounter({
 
           {payMethod === "cash" && !shiftOpen ? (
             <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <p>Open the drawer for cash.</p>
+              <p>Cash is saved on the open drawer. Card, UPI and credit do not need it.</p>
               <div className="mt-2 flex gap-2">
                 <input
                   value={openingCash}
@@ -467,10 +508,19 @@ export function RetailCounter({
             className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             <Check size={16} />
-            {pending ? "Saving…" : "Charge"}
+            {pending ? "Saving sale…" : `Complete sale (${rs(total)})`}
           </button>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between text-sm">
+      <span className="text-slate-500">{label}</span>
+      <span className="font-medium tabular-nums text-slate-800">{value}</span>
     </div>
   );
 }
