@@ -1,17 +1,19 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
   Banknote,
   Menu,
   Monitor,
+  Moon,
   Package,
   Receipt,
   RotateCcw,
   ShoppingBag,
+  Sun,
   Truck,
   UserPlus,
   Users,
@@ -204,14 +206,49 @@ const STEPS = [
   { n: "4", title: "Read the day", text: "Check the dashboard before you lock up. Sales, profit, stock." },
 ];
 
+const THEME_KEY = "pos-landing-theme";
+
+function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={onToggle}
+      className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-white/85 transition hover:bg-white/10"
+    >
+      <Sun size={14} className={dark ? "text-white/45" : "text-gold-300"} />
+      <span className={`relative h-5 w-9 rounded-full ${dark ? "bg-gold-400" : "bg-white/25"}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${dark ? "left-4" : "left-0.5"}`} />
+      </span>
+      <Moon size={14} className={dark ? "text-gold-300" : "text-white/45"} />
+    </button>
+  );
+}
+
 export default function HomePage() {
   const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [themeReady, setThemeReady] = useState(false);
   const startHref = user ? homeFor(user) : "/register";
   const startLabel = loading ? "Loading…" : user ? "Open workspace" : "Start free";
 
+  useEffect(() => {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") setDark(saved === "dark");
+    else setDark(window.matchMedia("(prefers-color-scheme: dark)").matches);
+    setThemeReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!themeReady) return;
+    window.localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+  }, [dark, themeReady]);
+
   return (
-    <div className="min-h-dvh bg-royal-50 text-slate-900">
+    <div className={`min-h-dvh bg-royal-50 text-slate-900 ${dark ? "landing-dark" : ""}`}>
 
       {/* ── Nav ── */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-royal-950/95 text-white backdrop-blur-md">
@@ -237,6 +274,7 @@ export default function HomePage() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
+            <ThemeToggle dark={dark} onToggle={() => setDark((value) => !value)} />
             <Link href="/login" className="rounded-xl px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">
               Sign in
             </Link>
@@ -245,13 +283,16 @@ export default function HomePage() {
             </Link>
           </div>
 
+          <div className="flex items-center gap-2 lg:hidden">
+            <ThemeToggle dark={dark} onToggle={() => setDark((value) => !value)} />
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-white lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-white"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X size={16} /> : <Menu size={16} />}
           </button>
+          </div>
         </div>
 
         {open && (

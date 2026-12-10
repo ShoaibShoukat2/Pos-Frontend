@@ -1061,3 +1061,79 @@ a:hover > .dash-stat {
     animation: none;
   }
 }
+
+/* Landing page dark mode. Scoped so the rest of the app stays as designed. */
+.landing-dark {
+  background-color: #0c0718;
+  color: #f4f0ff;
+  color-scheme: dark;
+}
+
+.landing-dark .bg-white,
+.landing-dark .bg-paper-50,
+.landing-dark .bg-royal-50,
+.landing-dark .bg-surface-50,
+.landing-dark .bg-slate-50 {
+  background-color: #160e2c;
+}
+
+.landing-dark .bg-surface-100,
+.landing-dark .bg-royal-100 {
+  background-color: #241845;
+}
+
+.landing-dark .border-paper-200,
+.landing-dark .border-surface-200,
+.landing-dark .border-surface-100,
+.landing-dark .border-royal-200,
+.landing-dark .divide-paper-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.landing-dark .text-ink-950,
+.landing-dark .text-slate-900,
+.landing-dark .text-slate-700,
+.landing-dark .text-surface-900,
+.landing-dark .text-surface-800,
+.landing-dark .text-surface-700 {
+  color: #f6f3ff;
+}
+
+.landing-dark .text-ink-700\/40,
+.landing-dark .text-ink-700\/45,
+.landing-dark .text-ink-700\/60,
+.landing-dark .text-slate-600,
+.landing-dark .text-slate-500,
+.landing-dark .text-slate-400,
+.landing-dark .text-surface-500,
+.landing-dark .text-surface-400,
+.landing-dark .text-surface-300 {
+  color: rgba(236, 230, 247, 0.68);
+}
+
+.landing-dark .text-brand-600,
+.landing-dark .text-brand-700,
+.landing-dark .text-copper-600,
+.landing-dark .text-royal-800,
+.landing-dark .text-royal-700 {
+  color: #e4d7ff;
+}
+
+.landing-dark .btn-ghost {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6f3ff;
+}
+
+.landing-dark .btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.landing-dark .btn-primary {
+  background: #f0c14b;
+  color: #1b0d3d;
+}
+
+.landing-dark .btn-primary:hover:not(:disabled) {
+  background: #f6d56a;
+}
