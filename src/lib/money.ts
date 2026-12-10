@@ -11,13 +11,3 @@ export function money(value: string | number | null | undefined): number {
 export function rs(value: string | number | null | undefined): string {
   return `Rs ${money(value).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-
-/** POS screen amounts: the number only, without a currency label. */
-export function amount(value: string | number | null | undefined): string {
-  const n = money(value);
-  const whole = n % 1 === 0;
-  return n.toLocaleString("en-PK", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  });
-}
