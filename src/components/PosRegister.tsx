@@ -28,7 +28,7 @@ import { useBarcodeWedge } from "@/lib/barcodeWedge";
 import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
 import { useHardware } from "@/lib/hardware";
-import { money, num, rs } from "@/lib/money";
+import { amount, money, num } from "@/lib/money";
 import { loadSnapshot, markSynced, pendingCount, queueSale, removePending, saveSnapshot, syncPending } from "@/lib/offline";
 import { useDebounced } from "@/lib/query";
 import { maxDiscountLines, quoteCart, type CartLine, type SaleUnit } from "@/lib/quote";
@@ -329,7 +329,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     );
   }
 
-  function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece", fromScan = false) {
+  function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece", _fromScan = false) {
     if (isGeneralRetail(user) && unit === "carton") {
       setError("Sell a packet, or sell pieces separately.");
       return;
@@ -546,7 +546,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       return;
     }
     if (quote.manualDisc > maxOff + 0.009) {
-      setError(`You can take off up to ${rs(maxOff)} on this bill.`);
+      setError(`You can take off up to ${amount(maxOff)} on this bill.`);
       setPending(false);
       return;
     }
@@ -769,7 +769,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
 
   async function onReturned(result: PosSaleReturn) {
-    setMessage(`Return ${result.number} saved. Refund ${rs(result.refund_amount)}.`);
+    setMessage(`Return ${result.number} saved. Refund ${amount(result.refund_amount)}.`);
     if (snapshot) {
       const nextCatalog = snapshot.catalog.map((item) => {
         const add = result.lines
@@ -1054,7 +1054,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         {retailMeta ? (
                           <p className="mt-0.5 truncate text-sm font-semibold text-surface-600">{retailMeta}</p>
                         ) : null}
-                        <p className="mt-1 font-display text-xl font-bold text-surface-900">{rs(item.selling_price)}</p>
+                        <p className="mt-1 font-display text-xl font-bold text-surface-900">{amount(item.selling_price)}</p>
                       </div>
                     </button>
 
@@ -1135,7 +1135,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p key={landed?.at || "total"} className={`font-display text-4xl font-bold leading-none ${landed ? "pos-total" : ""}`}>{quote ? rs(quote.total) : rs(0)}</p>
+                <p key={landed?.at || "total"} className={`font-display text-4xl font-bold leading-none ${landed ? "pos-total" : ""}`}>{quote ? amount(quote.total) : amount(0)}</p>
                 {cart.length > 0 ? (
                   <button type="button" className="mt-1 text-sm font-bold text-white/70 hover:text-white" onClick={() => commitCart([])}>
                     Clear
@@ -1186,7 +1186,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         <div className={boxWords ? "min-w-0" : "min-w-0 flex-1"}>
                           <div className={boxWords ? "flex items-start justify-between gap-3" : ""}>
                             <p className="min-w-0 text-lg font-bold leading-snug text-surface-900">{row.item.product}</p>
-                            {boxWords ? <p className="shrink-0 text-lg font-bold text-surface-900">{rs(row.lineTotal)}</p> : null}
+                            {boxWords ? <p className="shrink-0 text-lg font-bold text-surface-900">{amount(row.lineTotal)}</p> : null}
                           </div>
                           {ticketCaption(row, boxWords) ? (
                             <p className={`text-sm font-semibold leading-snug text-surface-600 ${boxWords ? "mt-1" : ""}`}>
@@ -1195,7 +1195,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           ) : null}
                         </div>
                         <div className={boxWords ? "mt-2 flex items-center justify-between gap-2" : "flex shrink-0 flex-col items-end gap-1.5"}>
-                          {boxWords ? null : <p className="text-lg font-bold text-surface-900">{rs(row.lineTotal)}</p>}
+                          {boxWords ? null : <p className="text-lg font-bold text-surface-900">{amount(row.lineTotal)}</p>}
                           <div className="flex items-center gap-1">
                             <span key={hot ? landed.at : "qty"} className={hot ? "pos-qty inline-flex" : "inline-flex"}>
                             <QtyControl
@@ -1251,7 +1251,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           <span className="block truncate text-sm font-semibold text-surface-500">{row.customer_name || (boxWords ? "No name" : "Walk-in")}</span>
                         </span>
                         <span className="shrink-0 text-right">
-                          <span className="block text-lg font-bold">{rs(row.total)}</span>
+                          <span className="block text-lg font-bold">{amount(row.total)}</span>
                           <span className="flex gap-2 text-xs">
                             <button type="button" className="text-brand-600 hover:underline" onClick={() => reviewSlip(row.id, row.number)}>{boxWords ? "Bill" : "Slip"}</button>
                             <button type="button" className="text-surface-400 hover:underline" onClick={() => openReturn(row.number)}>{boxWords ? "Take back" : "Return"}</button>
@@ -1311,7 +1311,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                           : "border-surface-200 bg-surface-50 text-surface-500"
                       }`}
                     >
-                      {rs(Math.abs(change))}
+                      {amount(Math.abs(change))}
                     </div>
                   </div>
                 </div>

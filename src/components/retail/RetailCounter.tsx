@@ -16,7 +16,7 @@ import {
 
 import { SlipChoice } from "@/components/ReceiptSlip";
 import { apiCached } from "@/lib/api";
-import { rs } from "@/lib/money";
+import { amount } from "@/lib/money";
 import type { CartLine, SaleUnit } from "@/lib/quote";
 import type { Category, PosCatalogItem, PosCustomer } from "@/lib/types";
 
@@ -256,7 +256,7 @@ export function RetailCounter({
                       onClick={() => addBundle(item, "piece")}
                       className="rounded-xl bg-slate-900 px-2 py-2 text-center text-white hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-400"
                     >
-                      <span className="block text-sm font-semibold">{rs(item.selling_price)}</span>
+                      <span className="block text-sm font-semibold">{amount(item.selling_price)}</span>
                     </button>
                     {Number(item.pack_price) > 0 && Number(item.pack_quantity) > 0 ? (
                       <button
@@ -266,7 +266,7 @@ export function RetailCounter({
                         className="rounded-xl bg-brand-600 px-2 py-2 text-center text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
                       >
                         <span className="block text-[11px] font-medium text-white/80">Box {fmtQty(item.pack_quantity)}</span>
-                        <span className="block text-sm font-semibold">{rs(item.pack_price)}</span>
+                        <span className="block text-sm font-semibold">{amount(item.pack_price)}</span>
                       </button>
                     ) : null}
                   </div>
@@ -391,7 +391,7 @@ export function RetailCounter({
                     </td>
                     <td className="px-4 py-2 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <span className="text-xs font-semibold tabular-nums">{rs(row.lineTotal)}</span>
+                        <span className="text-xs font-semibold tabular-nums">{amount(row.lineTotal)}</span>
                         <button type="button" onClick={() => removeLine(row.item.id, unit)} className="text-slate-300 hover:text-red-500" aria-label="Remove">
                           <Trash2 size={13} />
                         </button>
@@ -407,7 +407,7 @@ export function RetailCounter({
         <div className="shrink-0 space-y-1.5 border-t border-slate-100 px-3 py-2">
           <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-1.5">
             <span className="text-sm font-semibold text-slate-700">Total</span>
-            <span key={landed?.at || "total"} className={`text-lg font-bold text-brand-700 ${landed ? "pos-total" : ""}`}>{rs(total)}</span>
+            <span key={landed?.at || "total"} className={`text-lg font-bold text-brand-700 ${landed ? "pos-total" : ""}`}>{amount(total)}</span>
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
