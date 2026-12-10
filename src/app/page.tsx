@@ -20,7 +20,6 @@ import {
   Wallet,
   Wrench,
   X,
-  Zap,
 } from "lucide-react";
 
 import { homeFor, useAuth } from "@/lib/auth";
@@ -34,25 +33,25 @@ const NAV = [
 ];
 
 const FEATURES = [
-  { icon: Monitor, title: "POS Counter", text: "Scan barcodes, pick items, accept cash, card or bank — ticket done in seconds." },
-  { icon: Package, title: "Products & Stock", text: "Full catalog with variants, barcodes, cost and selling price. Stock tracks itself." },
-  { icon: Receipt, title: "Invoice Slip", text: "Clean thermal receipt with item, qty, rate, total and change. 58mm, 80mm or A4." },
-  { icon: Users, title: "Customer Accounts", text: "Named customers with credit balance, purchase history and receivable tracking." },
-  { icon: Truck, title: "Purchase & Suppliers", text: "Create purchase orders, receive goods, track what the shop still owes." },
-  { icon: Wallet, title: "Cash Drawer", text: "Open a shift, watch every cash movement, close against expected total." },
-  { icon: Banknote, title: "Expenses", text: "Log every shop expense so profit is real — not just the sales number." },
-  { icon: BarChart3, title: "Owner Dashboard", text: "Live sales, top products, P&L, receivables and staff — one screen." },
-  { icon: Wrench, title: "Services", text: "Sell labour and services alongside physical products." },
-  { icon: RotateCcw, title: "Returns", text: "Process a return against the original ticket. Stock goes back, cash goes out." },
-  { icon: ShoppingBag, title: "Promotions", text: "Percent off, fixed amount, BOGO — applied automatically at the counter." },
-  { icon: UserPlus, title: "Staff & Roles", text: "Owner sees everything. Cashier sees the counter. Set roles, set permissions." },
+  { icon: Monitor, title: "Counter", text: "Find an item by name, barcode, or item code. Take cash, card, or bank, then print the bill." },
+  { icon: Package, title: "Stock", text: "Each product has a cost, a selling price, and a quantity. A sale reduces it. A purchase adds it." },
+  { icon: Receipt, title: "Bill", text: "Thermal slip at 58mm or 80mm, or an A4 invoice. Line, rate, total, and change due." },
+  { icon: Users, title: "Customers", text: "Save a name and phone. Credit sales stay on the account until they pay." },
+  { icon: Truck, title: "Suppliers", text: "Enter a purchase, receive the stock, and see which supplier bills are still open." },
+  { icon: Wallet, title: "Cash drawer", text: "Open with a float. Expected cash is opening cash plus sales, minus expenses and refunds." },
+  { icon: Banknote, title: "Expenses", text: "Rent, electricity, and other costs are recorded, so the profit figure is not only the till." },
+  { icon: BarChart3, title: "Day book", text: "Sales, profit, low stock, and which cashier sold what — on the owner screen." },
+  { icon: Wrench, title: "Services", text: "Charge for repair or other work on the same ticket as the parts." },
+  { icon: RotateCcw, title: "Returns", text: "Open the original bill, return the line, and the quantity goes back to stock." },
+  { icon: ShoppingBag, title: "Discounts", text: "A percent off, a fixed amount, or a coupon. It is applied on the ticket." },
+  { icon: UserPlus, title: "Cashier login", text: "The cashier can sell and check a price. Changing the catalog stays with the owner." },
 ];
 
 const PACKAGES = [
   {
     name: "Basic",
     price: "1,000",
-    audience: "One counter, one cashier, one branch.",
+    audience: "One counter and one cashier.",
     limits: [
       ["Products", "100"],
       ["Customers", "100"],
@@ -60,18 +59,18 @@ const PACKAGES = [
       ["Branches", "1"],
     ],
     items: [
-      "POS counter — cash, card and bank",
+      "Counter for cash, card, and bank",
       "Classic invoice, thermal or A4",
-      "Cash drawer and today’s dashboard",
-      "Products, stock and customer names",
+      "Cash drawer and today’s sales",
+      "Products, stock, and customer names",
     ],
-    missing: "No returns, reports, purchases, credit or promotions.",
+    missing: "Returns, reports, purchases, credit, and discounts are not included.",
     highlight: false,
   },
   {
     name: "Business",
     price: "3,000",
-    audience: "A shop that buys stock, tracks profit and gives credit.",
+    audience: "A shop that buys stock and gives credit.",
     limits: [
       ["Products", "1,000"],
       ["Customers", "1,000"],
@@ -79,19 +78,19 @@ const PACKAGES = [
       ["Branches", "3"],
     ],
     items: [
-      "Everything in Basic, with higher limits",
-      "Returns, sales reports and promotions",
-      "Purchases, suppliers and expenses",
-      "Customer credit and the public price checker",
-      "Pharmacy shelves, tax rates and every invoice design",
+      "Basic, with higher limits",
+      "Returns, sales reports, and discounts",
+      "Purchases, suppliers, and expenses",
+      "Customer credit and a public price check",
+      "Pharmacy shelves, tax rates, and all invoice designs",
     ],
-    missing: "Services, custom roles and extra currencies stay on Enterprise.",
+    missing: "Services, custom roles, and extra currencies are on Enterprise.",
     highlight: false,
   },
   {
     name: "Enterprise",
     price: "5,000",
-    audience: "Full shop, hostel, showroom or rental desk. No caps.",
+    audience: "No caps. Includes hostel, showroom, and car rental.",
     limits: [
       ["Products", "Unlimited"],
       ["Customers", "Unlimited"],
@@ -99,11 +98,10 @@ const PACKAGES = [
       ["Branches", "Unlimited"],
     ],
     items: [
-      "Every Basic and Business feature",
-      "Unlimited products, customers, staff and branches",
-      "Services sold beside products",
-      "Roles, permissions and extra currencies",
-      "Hostel, car showroom and rent-a-car at full size",
+      "Basic and Business, without the limits",
+      "Services on the same ticket as products",
+      "Roles, permissions, and extra currencies",
+      "Hostel rooms, car showroom, and rent-a-car",
     ],
     missing: "",
     highlight: true,
@@ -141,7 +139,7 @@ const INDUSTRIES = [
       </svg>
     ),
     title: "Grocery",
-    text: "Fast tickets, accurate stock on hand, daily sales picture.",
+    text: "Packed goods and repeat items. Quantity drops on each bill and is there at closing.",
   },
   {
     icon: (
@@ -150,7 +148,7 @@ const INDUSTRIES = [
       </svg>
     ),
     title: "Clothing",
-    text: "Variants, sizes, colors — the cashier searches, not scrolls.",
+    text: "Size and colour are separate item codes, so the cashier picks the piece that is actually on the rail.",
   },
   {
     icon: (
@@ -159,7 +157,7 @@ const INDUSTRIES = [
       </svg>
     ),
     title: "Restaurant",
-    text: "Counter sales, printed slip, category sales on the owner view.",
+    text: "Menu by category. The slip prints from the counter before the order goes out.",
   },
   {
     icon: (
@@ -168,7 +166,7 @@ const INDUSTRIES = [
       </svg>
     ),
     title: "Pharmacy",
-    text: "Products, customers and a clean record of what left the shelf.",
+    text: "Medicine name, batch, expiry, and which shelf it sits on.",
   },
   {
     icon: (
@@ -177,7 +175,7 @@ const INDUSTRIES = [
       </svg>
     ),
     title: "Electronics",
-    text: "Higher-value items, purchase invoices, full history.",
+    text: "Sell a full box or one piece from that box, each with its own price.",
   },
   {
     icon: (
@@ -185,8 +183,8 @@ const INDUSTRIES = [
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
       </svg>
     ),
-    title: "General Retail",
-    text: "One setup for a shop that sells a mixed counter.",
+    title: "General retail",
+    text: "A mixed counter: household, grocery, and whatever else is on the shelf.",
   },
   {
     icon: (
@@ -194,16 +192,16 @@ const INDUSTRIES = [
         <path d="M19 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11l3 4v6a2 2 0 0 1-2 2z"/><path d="M12 17v-6"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/>
       </svg>
     ),
-    title: "Car Showroom",
-    text: "Full inventory, purchase & sale tracking, profit per car, customer dues.",
+    title: "Car showroom",
+    text: "Each car, what you paid, the sale price, and what the buyer still owes.",
   },
 ];
 
 const STEPS = [
-  { n: "1", title: "Create your business", text: "Register in 30 seconds — owner account, branch, PKR currency and GST ready." },
-  { n: "2", title: "Add products & cashier", text: "Upload your catalog. Give the cashier their own login." },
-  { n: "3", title: "Start selling", text: "The counter goes live. Every sale logs itself." },
-  { n: "4", title: "Read the day", text: "Check the dashboard before you lock up. Sales, profit, stock." },
+  { n: "1", title: "Register the shop", text: "Shop name, city, and the owner login. Currency starts as PKR. GST is available if you charge it." },
+  { n: "2", title: "Enter the catalog", text: "Products, prices, and barcodes. Then create a separate login for the person on the counter." },
+  { n: "3", title: "Take sales", text: "The cashier works from the counter. Each bill stores the items, the total, and how it was paid." },
+  { n: "4", title: "Close the day", text: "Sales, stock still on hand, and the cash drawer, before the shop locks up." },
 ];
 
 const THEME_KEY = "pos-landing-theme";
@@ -233,7 +231,7 @@ export default function HomePage() {
   const [dark, setDark] = useState(false);
   const [themeReady, setThemeReady] = useState(false);
   const startHref = user ? homeFor(user) : "/register";
-  const startLabel = loading ? "Loading…" : user ? "Open workspace" : "Start free";
+  const startLabel = loading ? "Loading…" : user ? "Open workspace" : "Create account";
 
   useEffect(() => {
     const saved = window.localStorage.getItem(THEME_KEY);
@@ -278,7 +276,7 @@ export default function HomePage() {
             <Link href="/login" className="rounded-xl px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">
               Sign in
             </Link>
-            <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-300 to-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm">
+            <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm">
               {startLabel} <ArrowRight size={14} />
             </Link>
           </div>
@@ -306,7 +304,7 @@ export default function HomePage() {
             </nav>
             <div className="mt-4 grid gap-2">
               <Link href="/login" className="btn w-full border border-white/15 bg-white/5 text-center text-sm text-white" onClick={() => setOpen(false)}>Sign in</Link>
-              <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-300 to-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full text-center text-sm" onClick={() => setOpen(false)}>{startLabel}</Link>
+              <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full" onClick={() => setOpen(false)}>{startLabel}</Link>
             </div>
           </div>
         )}
@@ -315,43 +313,38 @@ export default function HomePage() {
       <main>
         {/* ── Hero ── */}
         <section className="relative overflow-hidden bg-royal-950 text-white">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_15%_0%,rgba(242,193,75,0.28),transparent_55%),radial-gradient(ellipse_50%_40%_at_90%_20%,rgba(91,53,168,0.45),transparent_50%)]" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gold-400/40" />
 
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:py-24">
             <div>
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5">
-                <Zap size={12} className="text-gold-300" />
-                <span className="text-xs font-medium text-white/85">Built for Pakistani shops — PKR, GST ready</span>
-              </div>
+              <p className="text-sm font-medium text-gold-300">Senvante · shops in Pakistan</p>
 
-              <h1 className="max-w-xl font-display text-4xl leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                The counter, stock and cash —{" "}
-                <span className="text-gold-300">one POS.</span>
+              <h1 className="mt-4 max-w-xl font-display text-4xl leading-[1.08] tracking-tight text-white sm:text-5xl">
+                The counter, the stock, and the cash drawer.
               </h1>
 
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-white/65 sm:text-lg">
-                Sell at the counter, print an invoice, track stock and see today&apos;s money.
-                Owner watches the numbers. Cashier stays on the sale.
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-white/70">
+                Universal POS keeps each bill, the quantity left on the shelf, and the money in the drawer.
+                Prices are in rupees. The owner sees the books. The cashier only sells.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-300 to-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full gap-2 sm:w-auto">
+                <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full sm:w-auto">
                   {startLabel} <ArrowRight size={15} />
                 </Link>
-                <a href="#features" className="btn w-full border border-white/15 bg-white/5 text-white hover:bg-white/10 sm:w-auto">
-                  See what&apos;s included
+                <a href="#pricing" className="btn w-full border border-white/15 bg-white/5 text-white hover:bg-white/10 sm:w-auto">
+                  Rs 1,000 to Rs 5,000 / month
                 </a>
               </div>
 
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
+              <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-white/10 pt-6">
                 {[
-                  ["Web + Windows", "One account"],
-                  ["Owner + cashier", "Separate logins"],
-                  ["First month", "Free"],
+                  ["Same login", "Browser or Windows"],
+                  ["Separate", "Owner and cashier"],
+                  ["Rs 0", "First month"],
                 ].map(([value, label]) => (
                   <div key={label}>
-                    <dt className="text-[11px] uppercase tracking-wide text-white/40">{label}</dt>
+                    <dt className="text-xs text-white/45">{label}</dt>
                     <dd className="mt-1 text-sm font-medium text-white">{value}</dd>
                   </div>
                 ))}
@@ -363,12 +356,12 @@ export default function HomePage() {
               {/* Card top bar */}
               <div className="flex items-center justify-between border-b border-paper-200 bg-royal-950 px-5 py-4">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-300">Owner dashboard</p>
-                  <p className="mt-0.5 font-display text-xl text-paper-50">Today's overview</p>
+                  <p className="text-xs font-medium text-gold-300">Karachi Mart · today</p>
+                  <p className="mt-0.5 font-display text-xl text-paper-50">Counter summary</p>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
-                  <span className="text-xs text-paper-50/70">Live</span>
+                  <span className="text-xs text-paper-50/70">Open</span>
                 </div>
               </div>
 
@@ -402,8 +395,8 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-              <div className="border-t border-paper-200 bg-paper-50 px-5 py-3 text-center text-xs text-ink-700/40">
-                Sample data — your actual numbers show here
+              <div className="border-t border-paper-200 bg-paper-50 px-5 py-3 text-xs text-ink-700/60">
+                Example only. A real shop shows its own bills here.
               </div>
             </div>
           </div>
@@ -413,9 +406,9 @@ export default function HomePage() {
         <section className="border-b border-paper-200 bg-white">
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-5 sm:grid-cols-3 sm:px-6">
             {[
-              { title: "Owner + Cashier", sub: "Separate logins. Each person sees only what they need." },
-              { title: "Rupee-first", sub: "PKR totals, GST setup, thermal receipts out of the box." },
-              { title: "Web + Desktop", sub: "Use it in the browser or install the Windows desktop app." },
+              { title: "Two logins", sub: "The owner changes prices and sees profit. The cashier sells and looks up a price." },
+              { title: "Rupees and GST", sub: "Totals in PKR. Turn GST on if the shop charges it. The slip can be 58mm, 80mm, or A4." },
+              { title: "Browser and Windows", sub: "Use it in Chrome, or install the desktop app. Offline bills sync when the internet is back." },
             ].map((f) => (
               <div key={f.title} className="rounded-2xl border border-paper-200 bg-paper-50 px-5 py-4">
                 <p className="font-medium text-ink-950">{f.title}</p>
@@ -428,16 +421,16 @@ export default function HomePage() {
         {/* ── Features ── */}
         <section id="features" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
           <div className="mb-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-copper-600">Features</p>
-            <h2 className="mt-2 font-display text-3xl text-ink-950 sm:text-4xl">
-              Everything a shop needs. Nothing it doesn't.
+            <p className="text-sm font-medium text-copper-600">What is included</p>
+            <h2 className="mt-2 max-w-2xl font-display text-3xl text-ink-950 sm:text-4xl">
+              The work a shop does between opening and closing.
             </h2>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((item) => {
               const Icon = item.icon;
               return (
-                <article key={item.title} className="group rounded-2xl border border-paper-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-copper-300 hover:shadow-card">
+                <article key={item.title} className="rounded-2xl border border-paper-200 bg-white p-5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-royal-100 text-royal-800 ring-1 ring-royal-200">
                     <Icon size={18} />
                   </div>
@@ -453,9 +446,9 @@ export default function HomePage() {
         <section id="industries" className="scroll-mt-20 bg-royal-950">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
             <div className="mb-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">Industries</p>
-              <h2 className="mt-2 font-display text-3xl text-paper-50 sm:text-4xl">
-                Built for the shop you already run.
+              <p className="text-sm font-medium text-gold-300">Shops</p>
+              <h2 className="mt-2 max-w-2xl font-display text-3xl text-paper-50 sm:text-4xl">
+                Grocery, pharmacy, clothing, and a car yard use the same account type.
               </h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -476,9 +469,9 @@ export default function HomePage() {
         <section id="how" className="scroll-mt-20 border-b border-paper-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
             <div className="mb-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-copper-600">How it works</p>
-              <h2 className="mt-2 font-display text-3xl text-ink-950 sm:text-4xl">
-                Up and running in four steps.
+              <p className="text-sm font-medium text-copper-600">Setup</p>
+              <h2 className="mt-2 max-w-2xl font-display text-3xl text-ink-950 sm:text-4xl">
+                From an empty account to the first bill.
               </h2>
             </div>
             <div className="grid gap-4 md:grid-cols-4">
@@ -500,29 +493,21 @@ export default function HomePage() {
           <div className="overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-card">
             <div className="grid md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="px-8 py-8 sm:px-10">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-royal-200 bg-royal-50 px-3 py-1.5">
-                  <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5 shrink-0">
-                    <rect x="1" y="1" width="5" height="5" rx="1.2" fill="#f0c14b" />
-                    <rect x="8" y="1" width="5" height="5" rx="1.2" fill="#f0c14b" opacity="0.6" />
-                    <rect x="1" y="8" width="5" height="5" rx="1.2" fill="#f0c14b" opacity="0.6" />
-                    <rect x="8" y="8" width="5" height="5" rx="1.2" fill="#f0c14b" opacity="0.3" />
-                  </svg>
-                  <span className="text-xs font-semibold text-royal-800">Windows Desktop App</span>
-                </div>
-                <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">
-                  Download Universal POS for Windows
+                <p className="text-sm font-medium text-royal-800">Windows</p>
+                <h2 className="mt-2 font-display text-2xl text-slate-900 sm:text-3xl">
+                  The same shop, without a browser tab.
                 </h2>
                 <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">
-                  Install the desktop app for a faster, offline-capable experience. Works without a browser — your sales sync automatically when you're back online.
+                  Install the desktop app on the counter PC. If the internet drops, the sale is kept on that computer and sent when the connection returns.
                 </p>
                 <ul className="mt-4 grid gap-1.5 text-sm text-slate-600 sm:grid-cols-2">
                   {[
-                    "Works offline — syncs when back online",
-                    "Custom titlebar, no browser needed",
-                    "Barcode scanner + receipt printer support",
-                    "Auto-updates silently in the background",
-                    "Windows 10 and 11 — 64-bit",
-                    "Free download",
+                    "Bills stay on the PC while offline",
+                    "No browser window on the counter",
+                    "Barcode scanner and receipt printer",
+                    "Updates install in the background",
+                    "Windows 10 and 11, 64-bit",
+                    "No charge for the installer",
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2">
                       <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4 shrink-0 text-royal-700">
@@ -572,7 +557,7 @@ export default function HomePage() {
                     </svg>
                   </div>
                   <p className="mt-3 text-sm font-semibold text-slate-700">Universal POS</p>
-                  <p className="mt-0.5 text-xs text-slate-400">Desktop Edition</p>
+                  <p className="mt-0.5 text-xs text-slate-400">Windows installer</p>
                   <div className="mt-3 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-[11px] text-slate-500">
                     v1.0.0 · Windows x64
                   </div>
@@ -586,12 +571,12 @@ export default function HomePage() {
         <section id="pricing" className="scroll-mt-20 border-y border-surface-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
             <div className="mb-10 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Pricing</p>
+              <p className="text-sm font-medium text-brand-600">Monthly price</p>
               <h2 className="mt-2 font-display text-3xl text-surface-900 sm:text-4xl">
-                Three packages. Pay for what you use.
+                Rs 1,000, Rs 3,000, or Rs 5,000.
               </h2>
-              <p className="mx-auto mt-3 max-w-lg text-sm text-surface-400">
-                New shops start on Basic. Enterprise opens every feature. Your administrator switches the package when payment is received.
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-surface-500">
+                A new shop starts on Basic. The first month is free. After payment, an administrator moves the shop to Business or Enterprise.
               </p>
             </div>
 
@@ -606,7 +591,7 @@ export default function HomePage() {
                   {plan.highlight ? (
                     <div className="absolute right-5 top-5">
                       <span className="rounded-full bg-gold-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-royal-950 shadow-sm">
-                        Complete
+                        Full access
                       </span>
                     </div>
                   ) : null}
@@ -651,8 +636,8 @@ export default function HomePage() {
 
             <div className="mt-10 overflow-hidden rounded-2xl border border-surface-200">
               <div className="border-b border-surface-100 px-5 py-4">
-                <p className="text-sm font-semibold text-surface-900">What each package opens</p>
-                <p className="mt-1 text-xs text-surface-400">Same list the shop is locked to after sign-in. A dash means that feature stays off.</p>
+                <p className="text-sm font-semibold text-surface-900">What stays on after sign-in</p>
+                <p className="mt-1 text-xs text-surface-400">A dash means that part of the shop is locked on that package.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[40rem] text-left text-sm">
@@ -679,22 +664,21 @@ export default function HomePage() {
             </div>
 
             <div className="mx-auto mt-6 max-w-2xl rounded-xl border border-surface-200 bg-surface-50 px-5 py-4 text-center text-sm text-surface-500">
-              <strong className="text-surface-700">First month is free on Basic.</strong> After payment, the administrator switches the shop to Business or Enterprise.
+              <strong className="text-surface-700">The first month on Basic is free.</strong> Business and Enterprise start after the administrator records the payment.
             </div>
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl bg-royal-950 px-8 py-14 text-center sm:px-12">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_120%,rgba(242,193,75,0.28),transparent)]" />
-            <p className="relative text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">Get started today</p>
-            <h2 className="relative mt-3 font-display text-3xl text-white sm:text-4xl lg:text-5xl">
-              First month free.
+          <div className="rounded-3xl bg-royal-950 px-8 py-14 text-center sm:px-12">
+            <p className="text-sm font-medium text-gold-300">Open a shop</p>
+            <h2 className="mt-3 font-display text-3xl text-white sm:text-4xl">
+              Basic for the first month, at no charge.
             </h2>
-            <p className="relative mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/55">
-              Create your business on Basic. The first month is free. Business is Rs 3,000 and Enterprise is Rs 5,000.
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/70">
+              After that, Basic is Rs 1,000 a month. Business is Rs 3,000. Enterprise is Rs 5,000.
             </p>
-            <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-300 to-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full gap-2 sm:w-auto">
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href={startHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-semibold text-royal-950 shadow-sm w-full sm:w-auto">
                 {startLabel} <ArrowRight size={15} />
               </Link>
               <Link href="/login" className="btn w-full border border-white/15 bg-white/8 text-white hover:bg-white/12 sm:w-auto">
@@ -720,8 +704,8 @@ export default function HomePage() {
               </div>
               <span className="font-display text-lg text-white">Universal POS</span>
             </div>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">
-              A Senvante product. Built by Shoaib Shoukat for shops that sell in Pakistani rupees.
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/70">
+              A Senvante product, made by Shoaib Shoukat. Bills, stock, and cash for shops that sell in rupees.
             </p>
           </div>
           <div>
