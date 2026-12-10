@@ -222,6 +222,9 @@ export type CashierOverview = {
   on_date?: string;
   today_sales: string;
   orders: number;
+  due?: string;
+  discounts?: string;
+  payments?: { method: string; total: string; orders: number; share: string }[];
   open_shift: {
     id: string;
     number: string;
@@ -243,6 +246,9 @@ export type CashierOverview = {
     customer_name: string;
     branch_name: string;
     payment_method?: string;
+    paid?: string;
+    due?: string;
+    discount?: string;
     created_at: string;
     cashier_name?: string;
     lines?: { product: string; sku: string; qty: string; total: string }[];
@@ -701,8 +707,31 @@ export type OwnerOverview = DashboardReport & {
     branch_name: string;
     cashier_name: string;
     payment_method?: string;
+    discount?: string;
+    due?: string;
+    paid?: string;
+    refunded?: string;
+    status?: string;
     created_at: string;
   }[];
+  average_ticket?: string;
+  discounts?: string;
+  refunded?: string;
+  returns?: number;
+  bill_due?: string;
+  payments?: { method: string; label: string; total: string; orders: number; share: string }[];
+  cashiers?: { name: string; total: string; orders: number; share: string }[];
+  expense_breakdown?: { category: string; total: string; share: string }[];
+  recent_expenses?: {
+    id: string;
+    number: string;
+    category: string;
+    amount: string;
+    method: string;
+    notes: string;
+    created_at: string;
+  }[];
+  low_items?: { product: string; sku: string; branch: string; qty: string; min_stock: string }[];
   team: {
     id: string;
     name: string;
