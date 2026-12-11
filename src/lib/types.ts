@@ -861,6 +861,7 @@ export type PosCatalogItem = {
   product_id: string;
   product: string;
   variant: string;
+  description?: string;
   image?: string;
   sku: string;
   barcode: string;

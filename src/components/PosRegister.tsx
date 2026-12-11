@@ -33,6 +33,7 @@ import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
+import { RestaurantPos } from "@/components/restaurant/RestaurantPos";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
@@ -120,6 +121,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const landTimer = useRef<number | null>(null);
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
   const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
+  const [orderNote, setOrderNote] = useState("");
   const helpOnce = useRef(false);
   const skuOnce = useRef(false);
   const hardware = useHardware();
@@ -611,6 +613,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       customer: customerId || null,
       manual_discount_kind: manualKind === "percent" || manualKind === "fixed" ? manualKind : "",
       manual_discount_value: manualValue || "0",
+      notes: orderNote.trim().slice(0, 255),
       sold_at: new Date().toISOString(),
       lines: cart.map((row) => ({
         variant: row.item.id,
@@ -643,6 +646,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setMobileTab("products");
       setManualKind("");
       setManualValue("");
+      setOrderNote("");
       setPayMethod("cash");
       searchRef.current?.focus();
       refreshDash();
@@ -669,6 +673,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         searchRef.current?.focus();
         setManualKind("");
         setManualValue("");
+        setOrderNote("");
       } else {
         await removePending(payload.client_uuid);
         setError(saleErrorText(err));
@@ -886,6 +891,74 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           onOpenShift={openDrawer}
           printOn={printEverySale}
           onPrint={allowPrintEverySale}
+        />
+        <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
+          <CameraScan
+            onCode={(code) => { acceptScan(code); setCameraOpen(false); }}
+            onClose={() => setCameraOpen(false)}
+          />
+        </Modal>
+        <Modal open={returnOpen} title="Customer return" onClose={() => setReturnOpen(false)}>
+          {returnOpen ? <SaleReturnPanel initialQuery={returnQuery} onDone={onReturned} /> : null}
+        </Modal>
+      </div>
+    );
+  }
+
+  if (restaurant) {
+    return (
+      <div className="relative h-dvh min-h-0">
+        {quietSlip}
+        <PaperOut show={paperOut} />
+        <ScanFlash land={landed} />
+        <RestaurantPos
+          shopName={user.business_name || "Restaurant"}
+          cashierName={user.full_name || user.first_name || "Cashier"}
+          online={online}
+          now={now}
+          query={query}
+          setQuery={setQuery}
+          searchRef={searchRef}
+          categories={categories}
+          category={category}
+          setCategory={setCategory}
+          items={items}
+          lines={(quote?.priced || []).map((row) => ({ item: row.item, qty: row.qty, lineTotal: row.lineTotal }))}
+          catalogReady={Boolean(snapshot)}
+          addItem={addItem}
+          setQty={(id, qty) => setQty(id, qty, "piece")}
+          removeLine={(id) => removeLine(id, "piece")}
+          clearCart={() => commitCart([])}
+          subtotal={quote?.subtotal || 0}
+          discount={quote?.discountTotal || 0}
+          total={quote?.total || 0}
+          manualKind={manualKind}
+          manualValue={manualValue}
+          setManualKind={setManualKind}
+          setManualValue={setManualValue}
+          canDiscount={can("sale.discount")}
+          note={orderNote}
+          setNote={setOrderNote}
+          payMethod={payMethod}
+          setPayMethod={setPayMethod}
+          payAmount={payAmount}
+          setPayAmount={setPayAmount}
+          onCheckout={() => { checkout().catch(() => setError("Could not complete the sale.")); }}
+          pending={pending}
+          error={error}
+          message={message}
+          shiftOpen={Boolean(shift)}
+          onOpenShift={(opening) => { openDrawer(opening).catch(() => setError("Could not open the cash drawer.")); }}
+          printOn={printEverySale}
+          onPrint={allowPrintEverySale}
+          customers={snapshot?.customers || []}
+          customerId={customerId}
+          setCustomerId={setCustomerId}
+          recentSales={recentSales}
+          onCamera={() => setCameraOpen(true)}
+          onReturn={() => openReturn()}
+          officeHref={officeHref}
+          onLogout={logout}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan
