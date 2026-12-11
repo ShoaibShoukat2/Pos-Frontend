@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
+import { Banknote, Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
@@ -132,15 +132,34 @@ export default function DashboardPage() {
     );
   }
 
+  if (restaurant) {
+    return (
+      <RestaurantHome
+        name={firstName}
+        data={data}
+        loading={loading}
+        error={error}
+        period={period}
+        onDate={onDate}
+        onPeriod={(id) => {
+          setOnDate("");
+          setPeriod(id);
+        }}
+        onPickDate={(value) => {
+          setOnDate(value);
+          setPeriod(value ? "custom" : "today");
+        }}
+      />
+    );
+  }
+
   return (
     <div className="dash-stage space-y-5">
       <DashRefresh active={loading && !!data} />
       <DashHeader
         name={firstName}
         subtitle={
-          user?.business_type === "restaurant"
-            ? "BBQ, karahi and sajji are already on the menu with photos and portion rates."
-            : user?.business_type === "pizza"
+          user?.business_type === "pizza"
             ? "Menu, counter, today’s pizzas, cash and staff."
             : electronics
               ? "Inventory for a full box, or the pieces inside that box."
@@ -187,7 +206,6 @@ export default function DashboardPage() {
         <Link href="/settings/cashiers" className="rounded-xl border border-royal-200 bg-white px-4 py-2.5 text-sm font-semibold text-royal-900">Add cashier</Link>
       </DashHeader>
 
-      {user?.business_type === "restaurant" ? <RestaurantBoard data={data} period={data?.period || period} /> : null}
       {user?.business_type === "pizza" ? <PizzaBoard data={data} period={data?.period || period} /> : null}
       {retail ? <RetailShortcuts /> : null}
       {electronics ? <ElectronicsShortcuts /> : null}
@@ -230,7 +248,7 @@ export default function DashboardPage() {
           <StatCard icon={Wallet} tone="hero" label={salesLabel(data.period, data.from)} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Net profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={rs(data.outstanding)} href="/customers" />
-          <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : restaurant ? "Menu" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : restaurant ? "BBQ, karahi, sides and drinks" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
+          <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
         </StatGrid>
       ) : !loading && !error ? (
         <p className="text-sm text-surface-400">Numbers appear once you have report access.</p>
@@ -538,57 +556,123 @@ export default function DashboardPage() {
   );
 }
 
-const RESTAURANT_CATEGORIES = ["BBQ", "Karahi", "Specials", "Sides", "Drinks"];
-
-const RESTAURANT_LINKS = [
-  { href: "/pos", label: "Open counter" },
-  { href: "/products", label: "Menu" },
-  { href: "/customers", label: "Customers" },
-  { href: "/cash", label: "Cash drawer" },
-  { href: "/expenses", label: "Expenses" },
-  { href: "/reports", label: "Reports" },
-];
-
-function RestaurantBoard({ data, period }: { data: OwnerOverview | null; period: string }) {
-  const sales = data?.category_sales || [];
-  const byName = new Map(sales.map((row) => [row.category, row]));
+function RestaurantHome({
+  name,
+  data,
+  loading,
+  error,
+  period,
+  onDate,
+  onPeriod,
+  onPickDate,
+}: {
+  name: string;
+  data: OwnerOverview | null;
+  loading: boolean;
+  error: string;
+  period: PeriodId;
+  onDate: string;
+  onPeriod: (id: "today" | "week" | "month") => void;
+  onPickDate: (value: string) => void;
+}) {
+  const dishes = (data?.top_products || []).slice(0, 5);
+  const orders = (data?.recent_sales || []).slice(0, 8);
+  const drawer = data?.open_shifts?.[0];
   return (
-    <section className="card mb-6 p-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">Restaurant</p>
-          <h2 className="font-display text-2xl text-surface-900">Menu is ready to sell</h2>
-          <p className="mt-1 max-w-2xl text-sm text-surface-400">
-            BBQ, karahi, sajji, sides and drinks are already loaded with photos. Portion rates match the rate card: quarter, half and full. Change a price on the menu if your shop charges differently.
+    <div className="dash-stage space-y-5">
+      <DashRefresh active={loading && !!data} />
+      <DashHeader name={name} subtitle="Sales and orders.">
+        <div className="flex rounded-xl bg-white p-1 shadow-card">
+          {PERIODS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onPeriod(item.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${period === item.id ? "bg-royal-900 text-white" : "text-slate-500"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <label className={`flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold shadow-card ${period === "custom" ? "text-royal-900 ring-2 ring-royal-900" : "text-slate-500"}`}>
+          <span>Date</span>
+          <input
+            type="date"
+            max={todayIso()}
+            value={onDate}
+            onChange={(event) => onPickDate(event.target.value)}
+            className="bg-transparent font-semibold text-slate-800 outline-none"
+            aria-label="View sales for a date"
+          />
+        </label>
+        <Link href="/pos" className="rounded-xl bg-royal-900 px-4 py-2.5 text-sm font-semibold text-white">Open POS</Link>
+      </DashHeader>
+
+      {error ? <DashNotice>{error}</DashNotice> : null}
+      {loading && !data ? <DashSkeleton /> : null}
+
+      {data ? (
+        <>
+          <StatGrid>
+            <StatCard icon={Wallet} tone="hero" label={salesLabel(data.period, data.from)} value={rs(data.today_sales)} hint={`${data.orders} orders`} />
+            <StatCard icon={ShoppingBag} label="Orders" value={String(data.orders)} />
+            <StatCard icon={Banknote} label="Profit" value={rs(data.today_profit)} />
+            <StatCard icon={Package} label="Dishes sold" value={String(data.products_sold ?? 0)} hint={`${data.products} on the menu`} href="/products" />
+          </StatGrid>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-2xl border border-royal-100 bg-white p-5 shadow-card">
+              <h2 className="font-display text-lg font-semibold text-slate-900">{salesListTitle(data.period, data.from)}</h2>
+              {orders.length === 0 ? (
+                <p className="py-8 text-sm text-slate-500">{emptySales(data.period, data.from)}</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-royal-50">
+                  {orders.map((row) => (
+                    <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">{row.number}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          {row.customer_name || "Walk-in"}
+                          {row.created_at ? ` · ${saleWhen(row.created_at)}` : ""}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-semibold tabular-nums">{rs(row.total)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-royal-100 bg-white p-5 shadow-card">
+              <h2 className="font-display text-lg font-semibold text-slate-900">Dishes sold</h2>
+              {dishes.length === 0 ? (
+                <p className="py-8 text-sm text-slate-500">Dish totals show after a sale.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-royal-50">
+                  {dishes.map((row) => (
+                    <li key={row.product} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{row.product}</p>
+                        <p className="text-xs text-slate-500">{fmtQty(row.qty)} sold</p>
+                      </div>
+                      <p className="shrink-0 font-semibold tabular-nums">{rs(row.revenue)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <p className="text-sm text-slate-500">
+            {drawer
+              ? `Cash drawer is open. Expected ${rs(drawer.expected_cash)}.`
+              : "Cash drawer is closed."}
+            {" "}
+            <Link href="/cash" className="font-semibold text-royal-800">Cash drawer</Link>
           </p>
-        </div>
-        <div className="text-right">
-          <p className="text-[11px] uppercase tracking-wide text-surface-400">{salesLabel(period, data?.from)}</p>
-          <p className="font-display text-3xl text-surface-900">{data ? rs(data.today_sales) : "—"}</p>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {RESTAURANT_LINKS.map((item) => (
-          <Link key={item.href} href={item.href} className="rounded-full border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-medium text-surface-700 hover:border-brand-400">
-            {item.label}
-          </Link>
-        ))}
-      </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {RESTAURANT_CATEGORIES.map((name) => {
-          const row = byName.get(name);
-          return (
-            <div key={name} className="rounded-xl bg-surface-50 px-4 py-3">
-              <p className="text-sm font-medium text-surface-900">{name}</p>
-              <p className="mt-1 font-display text-2xl">{row ? rs(row.revenue) : rs(0)}</p>
-              <p className="text-xs text-surface-400">
-                {row ? `${fmtQty(row.qty)} sold` : emptySales(period, data?.from)}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+        </>
+      ) : null}
+    </div>
   );
 }
 
