@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Banknote,
   BarChart3,
@@ -466,7 +466,7 @@ export function RestaurantPos({
             )}
           </section>
 
-          <div className="hidden w-[360px] shrink-0 border-l border-[#e7e0d6] bg-white lg:flex lg:flex-col">
+          <div className="hidden h-full min-h-0 w-[360px] shrink-0 border-l border-[#e7e0d6] bg-white lg:flex lg:flex-col">
             {orderPanel}
           </div>
         </div>
@@ -487,7 +487,7 @@ export function RestaurantPos({
       </button>
       {orderOpen ? (
         <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOrderOpen(false)}>
-          <div className="absolute inset-y-0 right-0 flex w-[min(100%,380px)] flex-col bg-white" onClick={(event) => event.stopPropagation()}>
+          <div className="absolute inset-y-0 right-0 flex h-full min-h-0 w-[min(100%,380px)] max-w-full flex-col bg-white" onClick={(event) => event.stopPropagation()}>
             {orderPanel}
           </div>
         </div>
@@ -569,8 +569,18 @@ function OrderPanel({
 }) {
   const tendered = money(payAmount || 0);
   const change = money(tendered - total);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const keyboard = useKeyboardInset();
+
+  useEffect(() => {
+    if (!noteOpen) return;
+    const field = noteRef.current;
+    field?.focus();
+    field?.scrollIntoView({ block: "nearest" });
+  }, [noteOpen, keyboard]);
+
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" style={{ paddingBottom: keyboard }}>
       <div className="flex items-center justify-between bg-[#2a1458] px-4 py-4 text-white">
         <p className="inline-flex items-center gap-2 font-display text-xl font-bold">
           <ShoppingCart size={18} />
@@ -591,7 +601,7 @@ function OrderPanel({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {lines.length === 0 ? (
           <p className="py-12 text-center text-sm font-semibold text-slate-400">Add a dish to start this order.</p>
         ) : (
@@ -634,9 +644,6 @@ function OrderPanel({
             );
           })
         )}
-      </div>
-
-      <div className="shrink-0 space-y-3 border-t border-[#f0ebe3] px-4 py-4">
         <Row label="Sub Total" value={rs(subtotal)} />
         <div className="flex items-center justify-between text-sm font-semibold">
           <span className="inline-flex items-center gap-2 text-slate-500">
@@ -664,10 +671,12 @@ function OrderPanel({
 
         {noteOpen ? (
           <textarea
+            ref={noteRef}
             value={note}
             onChange={(event) => setNote(event.target.value.slice(0, 255))}
             placeholder="Note for the kitchen or the bill"
-            className="h-20 w-full resize-none rounded-2xl border border-[#e7e0d6] px-3 py-2 text-sm outline-none"
+            rows={3}
+            className="w-full resize-none rounded-2xl border border-[#e7e0d6] px-3 py-2 text-sm outline-none"
           />
         ) : null}
 
@@ -731,7 +740,9 @@ function OrderPanel({
 
         {error ? <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p> : null}
         {message ? <p className="rounded-2xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{message}</p> : null}
+      </div>
 
+      <div className="shrink-0 space-y-2 border-t border-[#f0ebe3] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={clearCart} className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#e7e0d6] text-sm font-bold text-slate-600">
             <Trash2 size={14} /> Clear Cart
@@ -764,6 +775,26 @@ function OrderPanel({
       </div>
     </div>
   );
+}
+
+function useKeyboardInset() {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const sync = () => {
+      const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop);
+      setInset(covered > 80 ? Math.round(covered) : 0);
+    };
+    sync();
+    view.addEventListener("resize", sync);
+    view.addEventListener("scroll", sync);
+    return () => {
+      view.removeEventListener("resize", sync);
+      view.removeEventListener("scroll", sync);
+    };
+  }, []);
+  return inset;
 }
 
 const PAPER_SIZES = ["58mm", "80mm", "A4"] as const;
