@@ -28,7 +28,7 @@ import {
 import { CameraScan } from "@/components/CameraScan";
 import { HardwareSetup, HardwareStatus, HardwareToasts } from "@/components/HardwareBar";
 import { QrImage } from "@/components/QrImage";
-import { PrintInvoiceToggle, ReceiptReview, ReceiptSlip, type InvoiceDesign } from "@/components/ReceiptSlip";
+import { PrintInvoiceToggle, ReceiptReview, type InvoiceDesign } from "@/components/ReceiptSlip";
 import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
@@ -901,15 +901,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setPendingPrintId(null);
       return;
     }
-    document.body.classList.add("printing-receipt");
-    document.body.dataset.receiptPaper = paper;
-    window.print();
-    document.body.classList.remove("printing-receipt");
-    delete document.body.dataset.receiptPaper;
-    setMessage("Sale saved. Invoice sent to the printer.");
-    flashPaper();
     setSlip(null);
     setPendingPrintId(null);
+    setMessage("Sale saved.");
   }
 
   async function openInvoice(id?: string) {
@@ -1028,18 +1022,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const recentSales = overview?.recent_sales || cashierStats?.recent_sales || [];
   const priced = quote?.priced || [];
-  const quietSlip = slip ? (
-    <div className="pointer-events-none fixed -left-[120vw] top-0" aria-hidden>
-      <div id="receipt-print-root">
-        <ReceiptSlip sale={slip} shop={snapshot?.shop} invoice={invoiceForSlip()} tendered={slipTendered} />
-      </div>
-    </div>
-  ) : null;
 
   if (isGeneralRetail(user)) {
     return (
       <div className="relative flex h-full min-h-0 flex-1 flex-col">
-        {quietSlip}
         <PaperOut show={paperOut} />
         <PaidFlash at={paidFlash} />
         <ScanFlash land={landed} />
@@ -1102,7 +1088,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   if (restaurant) {
     return (
       <div className="relative h-dvh min-h-0">
-        {quietSlip}
         <PaperOut show={paperOut} />
         <PaidFlash at={paidFlash} />
         <ScanFlash land={landed} />
@@ -2007,7 +1992,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}<PaperOut show={paperOut} /><PaidFlash at={paidFlash} />{register}</div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4"><PaperOut show={paperOut} /><PaidFlash at={paidFlash} />{register}</div>
     </div>
   );
 }
