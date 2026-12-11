@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Banknote, Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
 
-import { AreaChart, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
+import { AreaChart, BarList, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
 import { PharmacyBoard } from "@/components/pharmacy/PharmacyBoard";
 import { Badge } from "@/components/ui";
@@ -541,8 +541,16 @@ function RestaurantHome({
   onPeriod: (id: "today" | "week" | "month") => void;
   onPickDate: (value: string) => void;
 }) {
-  const dishes = (data?.top_products || []).slice(0, 5);
-  const orders = (data?.recent_sales || []).slice(0, 8);
+  const dishes = (data?.top_products || []).slice(0, 6);
+  const orders = (data?.recent_sales || []).slice(0, 6);
+  const trend = (data?.daily || []).slice(-10).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
+  const payments = (data?.payments || [])
+    .map((row) => ({ label: row.label || row.method, value: num(row.total) }))
+    .filter((row) => row.value > 0);
+  const categories = (data?.category_sales || [])
+    .map((row) => ({ label: row.category, value: num(row.revenue), hint: `${fmtQty(row.qty)} sold` }))
+    .filter((row) => row.value > 0)
+    .slice(0, 6);
   return (
     <div className="dash-stage space-y-5">
       <DashRefresh active={loading && !!data} />
@@ -585,48 +593,51 @@ function RestaurantHome({
             <StatCard icon={Package} label="Dishes sold" value={String(data.products_sold ?? 0)} hint={`${data.products} on the menu`} href="/products" />
           </StatGrid>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-2xl border border-royal-100 bg-white p-5 shadow-card">
-              <h2 className="font-display text-lg font-semibold text-slate-900">{salesListTitle(data.period, data.from)}</h2>
-              {orders.length === 0 ? (
-                <p className="py-8 text-sm text-slate-500">{emptySales(data.period, data.from)}</p>
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Panel className="xl:col-span-2" title="Sales trend" action={<span className="text-sm font-semibold text-royal-800">{rs(data.today_sales)}</span>}>
+              <AreaChart points={trend} />
+            </Panel>
+            <Panel title="Payments">
+              {payments.length === 0 ? (
+                <p className="py-8 text-sm text-slate-400">Cash, card and bank show after a sale.</p>
               ) : (
-                <ul className="mt-3 divide-y divide-royal-50">
-                  {orders.map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-900">{row.number}</p>
-                        <p className="truncate text-xs text-slate-500">
-                          {row.customer_name || "Walk-in"}
-                          {row.created_at ? ` · ${saleWhen(row.created_at)}` : ""}
-                        </p>
-                      </div>
-                      <p className="shrink-0 font-semibold tabular-nums">{rs(row.total)}</p>
-                    </li>
-                  ))}
-                </ul>
+                <Donut center={String(data.orders)} caption="Bills" parts={payments} format={rs} />
               )}
-            </section>
-
-            <section className="rounded-2xl border border-royal-100 bg-white p-5 shadow-card">
-              <h2 className="font-display text-lg font-semibold text-slate-900">Dishes sold</h2>
-              {dishes.length === 0 ? (
-                <p className="py-8 text-sm text-slate-500">Dish totals show after a sale.</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-royal-50">
-                  {dishes.map((row) => (
-                    <li key={row.product} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-slate-900">{row.product}</p>
-                        <p className="text-xs text-slate-500">{fmtQty(row.qty)} sold</p>
-                      </div>
-                      <p className="shrink-0 font-semibold tabular-nums">{rs(row.revenue)}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            </Panel>
           </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel title="Best dishes">
+              <BarList
+                empty="Dish totals show after a sale."
+                rows={dishes.map((row) => ({ label: row.product, value: num(row.revenue), hint: rs(row.revenue) }))}
+              />
+            </Panel>
+            <Panel title="Categories">
+              <BarList empty="Category totals show after a sale." rows={categories} />
+            </Panel>
+          </div>
+
+          <Panel title={salesListTitle(data.period, data.from)}>
+            {orders.length === 0 ? (
+              <p className="py-8 text-sm text-slate-400">{emptySales(data.period, data.from)}</p>
+            ) : (
+              <ul className="divide-y divide-royal-50">
+                {orders.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900">{row.number}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {row.customer_name || "Walk-in"}
+                        {row.created_at ? ` · ${saleWhen(row.created_at)}` : ""}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-semibold tabular-nums">{rs(row.total)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
         </>
       ) : null}

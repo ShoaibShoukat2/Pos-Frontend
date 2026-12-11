@@ -162,10 +162,12 @@ export function Donut({
   parts,
   center,
   caption,
+  format,
 }: {
   parts: { label: string; value: number }[];
   center: string;
   caption: string;
+  format?: (value: number) => string;
 }) {
   const rows = parts.filter((part) => part.value > 0);
   const total = rows.reduce((sum, part) => sum + part.value, 0) || 1;
@@ -207,11 +209,44 @@ export function Donut({
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DONUT_COLORS[index % DONUT_COLORS.length] }} />
               <span className="truncate">{part.label}</span>
             </span>
-            <span className="font-semibold text-slate-900">{part.value}</span>
+            <span className="font-semibold tabular-nums text-slate-900">{format ? format(part.value) : part.value}</span>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+export function BarList({
+  rows,
+  empty,
+}: {
+  rows: { label: string; value: number; hint: string }[];
+  empty: string;
+}) {
+  if (rows.length === 0) return <p className="py-8 text-sm text-slate-400">{empty}</p>;
+  const max = Math.max(...rows.map((row) => row.value), 1);
+  return (
+    <ul className="space-y-3.5">
+      {rows.map((row, index) => (
+        <li key={row.label}>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate font-medium text-slate-800">{row.label}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-slate-900">{row.hint}</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-[#f3eef8]">
+            <div
+              className="admin-bar h-2.5 rounded-full"
+              style={{
+                width: `${Math.max(8, (row.value / max) * 100)}%`,
+                background: index % 2 === 0 ? "linear-gradient(90deg,#3b2170,#7c3aed)" : "linear-gradient(90deg,#a16207,#e8b931)",
+                animationDelay: `${index * 70}ms`,
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
