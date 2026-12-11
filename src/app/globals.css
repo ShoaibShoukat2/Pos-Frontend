@@ -1018,6 +1018,40 @@ a:hover > .dash-stat {
   box-shadow: 0 12px 28px -18px rgba(42, 20, 88, 0.55);
 }
 
+.sale-col {
+  width: 100%;
+  min-height: 8px;
+  transform-origin: bottom center;
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(180deg, #6d28d9 0%, #2a1458 100%);
+  animation: sale-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sale-col.is-latest {
+  background: linear-gradient(180deg, #f6d56a 0%, #c48a12 100%);
+  box-shadow: 0 12px 24px -14px rgba(196, 138, 18, 0.9);
+  animation: sale-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both, sale-glow 1.6s ease-in-out 0.55s infinite;
+}
+
+.sale-chart:hover .sale-col {
+  opacity: 0.55;
+}
+
+.sale-chart:hover .sale-col:hover,
+.sale-chart .group:hover .sale-col {
+  opacity: 1;
+}
+
+@keyframes sale-rise {
+  from { transform: scaleY(0.12); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes sale-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
 .admin-bar {
   transform-origin: left center;
   animation: admin-bar 0.45s ease both;
@@ -1345,6 +1379,7 @@ a:hover > .dash-stat {
   .admin-dash .grid > a,
   .admin-bar,
   .admin-chart polyline,
+  .sale-col,
   .dash-skel::after,
   .dash-refresh,
   .screen-loader-mark i {

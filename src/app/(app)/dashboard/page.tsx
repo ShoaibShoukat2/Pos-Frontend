@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Banknote, Package, ShoppingBag, UserPlus, Users, Wallet } from "lucide-react";
 
-import { AreaChart, BarList, DashHeader, DashNotice, Donut, Panel, StatCard, StatGrid } from "@/components/dashboard/kit";
+import { AreaChart, BarList, DashHeader, DashNotice, Donut, Panel, SaleColumns, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
 import { PharmacyBoard } from "@/components/pharmacy/PharmacyBoard";
 import { Badge } from "@/components/ui";
@@ -618,25 +618,20 @@ function RestaurantHome({
             </Panel>
           </div>
 
-          <Panel title={salesListTitle(data.period, data.from)}>
-            {orders.length === 0 ? (
-              <p className="py-8 text-sm text-slate-400">{emptySales(data.period, data.from)}</p>
-            ) : (
-              <ul className="divide-y divide-royal-50">
-                {orders.map((row) => (
-                  <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">{row.number}</p>
-                      <p className="truncate text-xs text-slate-500">
-                        {row.customer_name || "Walk-in"}
-                        {row.created_at ? ` · ${saleWhen(row.created_at)}` : ""}
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-semibold tabular-nums">{rs(row.total)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <Panel
+            title="Latest sales"
+            action={orders[0] ? <span className="text-sm font-semibold text-royal-800">{rs(orders[0].total)}</span> : null}
+          >
+            <SaleColumns
+              empty={emptySales(data.period, data.from)}
+              format={rs}
+              rows={orders.map((row) => ({
+                id: row.id,
+                label: row.created_at ? saleClock(row.created_at) : row.number,
+                detail: `${row.number} · ${row.customer_name || "Walk-in"}`,
+                value: num(row.total),
+              }))}
+            />
           </Panel>
 
         </>

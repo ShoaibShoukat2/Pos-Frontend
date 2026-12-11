@@ -217,6 +217,51 @@ export function Donut({
   );
 }
 
+export function SaleColumns({
+  rows,
+  empty,
+  format,
+}: {
+  rows: { id: string; label: string; detail: string; value: number }[];
+  empty: string;
+  format: (value: number) => string;
+}) {
+  if (rows.length === 0) return <p className="py-8 text-sm text-slate-400">{empty}</p>;
+  const flow = [...rows].reverse();
+  const max = Math.max(...flow.map((row) => row.value), 1);
+  const latest = flow[flow.length - 1]?.id;
+  return (
+    <div className="sale-chart relative">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-52 flex-col justify-between" aria-hidden>
+        {[0, 1, 2, 3].map((line) => (
+          <span key={line} className="border-t border-dashed border-slate-200" />
+        ))}
+      </div>
+      <div className="relative flex h-52 items-end gap-2 sm:gap-3">
+        {flow.map((row, index) => {
+          const hot = row.id === latest;
+          const height = Math.max(10, (row.value / max) * 100);
+          return (
+            <div key={row.id} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
+              <div className="sale-tip pointer-events-none absolute bottom-[calc(100%-0.5rem)] left-1/2 z-10 w-max max-w-[11rem] -translate-x-1/2 rounded-xl bg-[#1c1233] px-3 py-2 text-left text-white opacity-0 shadow-lg transition group-hover:opacity-100">
+                <p className="text-sm font-bold">{format(row.value)}</p>
+                <p className="mt-0.5 truncate text-[11px] text-white/70">{row.detail}</p>
+              </div>
+              <div
+                className={`sale-col ${hot ? "is-latest" : ""}`}
+                style={{ height: `${height}%`, animationDelay: `${index * 70}ms` }}
+              />
+              <p className={`mt-2 truncate text-center text-[10px] font-semibold ${hot ? "text-[#8a6208]" : "text-slate-400"}`}>
+                {row.label}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function BarList({
   rows,
   empty,
