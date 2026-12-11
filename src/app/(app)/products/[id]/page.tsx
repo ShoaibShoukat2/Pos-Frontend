@@ -8,6 +8,7 @@ import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/compon
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
 import { restaurantPhoto } from "@/lib/restaurantMenu";
 import { isElectronics, isRestaurant, useAuth } from "@/lib/auth";
+import { num } from "@/lib/money";
 import type { Brand, Category, Product } from "@/lib/types";
 
 export default function ProductDetailPage() {
@@ -22,6 +23,7 @@ export default function ProductDetailPage() {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [stockLines, setStockLines] = useState<{ id: string; label: string; qty: string; before: string }[]>([]);
   const [form, setForm] = useState({
     name: "",
     sku: "",
@@ -61,6 +63,16 @@ export default function ProductDetailPage() {
       selling_price: product.selling_price,
       min_stock: product.min_stock || "0",
     });
+    setStockLines(
+      (product.variants || [])
+        .filter((variant) => variant.is_active !== false)
+        .map((variant) => ({
+          id: variant.id,
+          label: variant.name && variant.name !== product.name ? variant.name : "Stock",
+          qty: qtyText(variant.total_stock),
+          before: qtyText(variant.total_stock),
+        })),
+    );
     setOpen(true);
   }
 
@@ -77,13 +89,28 @@ export default function ProductDetailPage() {
           sku: form.sku,
           barcode: form.barcode,
           category: form.category || null,
-          brand: form.brand || null,
+          brand: restaurant ? null : form.brand || null,
           cost_price: form.cost_price,
           selling_price: form.selling_price,
-          min_stock: form.min_stock,
+          ...(restaurant ? {} : { min_stock: form.min_stock }),
           item_kind: "product",
         }),
       });
+      const changed = stockLines.filter((line) => num(line.qty) !== num(line.before));
+      if (changed.length) {
+        await api("/api/stock-operations/", {
+          method: "POST",
+          body: JSON.stringify({
+            kind: "count",
+            reason: "Stock update",
+            lines: changed.map((line) => ({
+              variant: line.id,
+              quantity: "0",
+              counted_quantity: line.qty || "0",
+            })),
+          }),
+        });
+      }
       setOpen(false);
       invalidateApiCache("/api/products");
       await load();
@@ -153,7 +180,7 @@ export default function ProductDetailPage() {
                   : String(product.total_stock ?? 0)
               }
             />
-            <Stat label="Min stock" value={String(product.min_stock)} />
+            {restaurant ? null : <Stat label="Min stock" value={String(product.min_stock)} />}
             {product.size ? <Stat label="Size" value={product.size} /> : null}
             {product.garment_type ? (
               <Stat label="Type" value={product.garment_type === "jumbo" ? "Jumbo" : "Economy"} />
@@ -235,6 +262,7 @@ export default function ProductDetailPage() {
                 ))}
               </Select>
             </Field>
+            {restaurant ? null : (
             <Field label="Brand">
               <Select value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })}>
                 <option value="">None</option>
@@ -245,6 +273,7 @@ export default function ProductDetailPage() {
                 ))}
               </Select>
             </Field>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Cost">
@@ -253,10 +282,28 @@ export default function ProductDetailPage() {
             <Field label="Selling">
               <Input value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} />
             </Field>
+            {restaurant ? null : (
             <Field label="Min stock">
               <Input value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} />
             </Field>
+            )}
           </div>
+          {stockLines.length ? (
+            <div className="space-y-2">
+              {stockLines.map((line, index) => (
+                <Field key={line.id} label={stockLines.length === 1 ? "Stock" : `${line.label} stock`}>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={line.qty}
+                    onChange={(event) =>
+                      setStockLines((rows) => rows.map((item, i) => (i === index ? { ...item, qty: event.target.value } : item)))
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          ) : null}
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save changes"}
           </Button>
@@ -264,6 +311,11 @@ export default function ProductDetailPage() {
       </Modal>
     </div>
   );
+}
+
+function qtyText(value: string | number | null | undefined) {
+  const amount = num(value);
+  return Number.isInteger(amount) ? String(amount) : String(amount);
 }
 
 function boxStock(total?: string | number | null, perBox?: string | number | null) {

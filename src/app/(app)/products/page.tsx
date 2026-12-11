@@ -11,6 +11,7 @@ import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { ElectronicsInventory } from "@/components/electronics/ElectronicsInventory";
 import { RetailInventory } from "@/components/retail/RetailInventory";
 import { isCashier, isElectronics, isGeneralRetail, isRestaurant, useAuth } from "@/lib/auth";
+import { num } from "@/lib/money";
 import { usePagedList } from "@/lib/query";
 import type { Brand, Category, Product, Unit } from "@/lib/types";
 
@@ -27,6 +28,7 @@ type VariantRow = {
 };
 
 type PortionRow = { label: string; price: string; opening: string };
+type StockLine = { id: string; label: string; qty: string; before: string };
 
 const emptyPortions = (): PortionRow[] => [
   { label: "Quarter", price: "", opening: "" },
@@ -93,6 +95,7 @@ function CatalogProducts() {
   const [photoUrl, setPhotoUrl] = useState("");
   const [portionsOn, setPortionsOn] = useState(false);
   const [portions, setPortions] = useState(emptyPortions);
+  const [stockLines, setStockLines] = useState<StockLine[]>([]);
 
   function defaultUnit(list: Unit[] = units) {
     return list.find((row) => row.short_code.toLowerCase() === "pcs")?.id || list[0]?.id || "";
@@ -155,10 +158,11 @@ function CatalogProducts() {
     setPhotoUrl("");
     setPortionsOn(false);
     setPortions(emptyPortions());
+    setStockLines([]);
     setOpen(true);
   }
 
-  function startEdit(row: Product) {
+  async function startEdit(row: Product) {
     setEditing(row);
     setErrors({});
     setForm({
@@ -171,9 +175,9 @@ function CatalogProducts() {
       unit: row.unit || defaultUnit(),
       cost_price: row.cost_price,
       selling_price: row.selling_price,
-      min_stock: row.min_stock || "0",
+      min_stock: "0",
       has_variants: row.has_variants,
-      opening: "0",
+      opening: qtyText(row.total_stock),
       pack_quantity: (row as any).pack_quantity || "",
       pack_price: (row as any).pack_price || "",
       pack_barcode: (row as any).pack_barcode || "",
@@ -183,7 +187,28 @@ function CatalogProducts() {
     setPhotoUrl(restaurantPhoto(row.name, row.image) || "");
     setPortionsOn(false);
     setPortions(emptyPortions());
+    setStockLines([]);
     setOpen(true);
+    try {
+      const full = await api<Product>(`/api/products/${row.id}/`);
+      const lines = (full.variants || [])
+        .filter((variant) => variant.is_active !== false)
+        .map((variant) => ({
+          id: variant.id,
+          label: variant.name && variant.name !== full.name ? variant.name : "Stock",
+          qty: qtyText(variant.total_stock),
+          before: qtyText(variant.total_stock),
+        }));
+      setStockLines(lines);
+      if (lines.length === 1) setForm((prev) => ({ ...prev, opening: lines[0].qty }));
+    } catch {
+      setStockLines([]);
+    }
+  }
+
+  function setOpening(value: string) {
+    setForm((prev) => ({ ...prev, opening: value }));
+    setStockLines((rows) => (rows.length === 1 ? [{ ...rows[0], qty: value }] : rows));
   }
 
   async function onSubmit(e: FormEvent) {
@@ -196,11 +221,10 @@ function CatalogProducts() {
       sku: form.sku,
       barcode: form.barcode,
       category: form.category || null,
-      brand: form.brand || null,
+      brand: restaurant ? null : form.brand || null,
       unit: form.unit || defaultUnit() || undefined,
       cost_price: form.cost_price,
       selling_price: form.selling_price,
-      min_stock: form.min_stock,
       item_kind: "product",
       track_stock: restaurant ? true : undefined,
       pack_quantity: restaurant ? "0" : form.pack_quantity || "0",
@@ -249,6 +273,10 @@ function CatalogProducts() {
         body.append("image", photo);
         await api(`/api/products/${saved.id}/`, { method: "PATCH", body });
       }
+      if (editing && stockLines.length) {
+        const lines = stockLines.length === 1 ? [{ ...stockLines[0], qty: form.opening }] : stockLines;
+        await saveStockCount(lines);
+      }
       setOpen(false);
       setEditing(null);
       invalidateApiCache("/api/products");
@@ -284,6 +312,9 @@ function CatalogProducts() {
     await loadLookups();
   }
 
+  const singleStock =
+    !(restaurant && !editing && portionsOn) && !(showVariants && !editing && form.has_variants) && stockLines.length <= 1;
+
   return (
     <div>
       <PageHeader
@@ -297,7 +328,7 @@ function CatalogProducts() {
         action={can("product.manage") ? <Button onClick={startCreate}>Add product</Button> : undefined}
       />
       <div className="mb-6 flex flex-wrap gap-2">
-        {(["products", "categories", "brands"] as Tab[]).map((item) => (
+        {(["products", "categories", "brands"] as Tab[]).filter((item) => !(restaurant && item === "brands")).map((item) => (
           <button
             key={item}
             type="button"
@@ -337,11 +368,10 @@ function CatalogProducts() {
                     <th className="px-4 py-3">Item code</th>
                     <th className="px-4 py-3">Barcode</th>
                     <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3">Brand</th>
+                    {restaurant ? null : <th className="px-4 py-3">Brand</th>}
                     <th className="px-4 py-3">Cost</th>
                     <th className="px-4 py-3">Sell</th>
                     <th className="px-4 py-3">Stock</th>
-                    <th className="px-4 py-3">Min</th>
                     {can("product.manage") ? <th className="px-4 py-3" /> : null}
                   </tr>
                 </thead>
@@ -362,11 +392,10 @@ function CatalogProducts() {
                       <td className="px-4 py-3 font-mono text-xs">{row.sku || "—"}</td>
                       <td className="px-4 py-3 font-mono text-xs">{row.barcode || "—"}</td>
                       <td className="px-4 py-3">{row.category_name || "—"}</td>
-                      <td className="px-4 py-3">{row.brand_name || "—"}</td>
+                      {restaurant ? null : <td className="px-4 py-3">{row.brand_name || "—"}</td>}
                       <td className="px-4 py-3">Rs {row.cost_price}</td>
                       <td className="px-4 py-3 font-medium">Rs {row.selling_price}</td>
-                      <td className="px-4 py-3">{row.total_stock ?? "0"}</td>
-                      <td className="px-4 py-3">{row.min_stock || "0"}</td>
+                      <td className="px-4 py-3">{qtyText(row.total_stock)}</td>
                       {can("product.manage") ? (
                         <td className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-2">
@@ -484,21 +513,39 @@ function CatalogProducts() {
               <Input value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} />
             </Field>
             )}
-            {restaurant && !editing && !portionsOn ? (
-              <Field label="Quantity">
+            {singleStock ? (
+              <Field label="Stock">
                 <Input
                   type="number"
                   min={0}
                   value={form.opening}
-                  onChange={(e) => setForm({ ...form, opening: e.target.value })}
+                  onChange={(e) => setOpening(e.target.value)}
                 />
               </Field>
             ) : null}
-            <Field label="Min stock">
-              <Input value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} />
-            </Field>
           </div>
 
+          {editing && stockLines.length > 1 ? (
+            <div className="rounded-xl border border-surface-200 p-4">
+              <p className="mb-3 text-sm font-medium text-surface-900">Stock</p>
+              <div className="space-y-2">
+                {stockLines.map((line, index) => (
+                  <div key={line.id} className="grid grid-cols-[1fr_8rem] items-center gap-2">
+                    <span className="text-sm font-semibold text-surface-700">{line.label}</span>
+                    <Input
+                      type="number"
+                      min={0}
+                      aria-label={`${line.label} stock`}
+                      value={line.qty}
+                      onChange={(e) =>
+                        setStockLines((rows) => rows.map((item, i) => (i === index ? { ...item, qty: e.target.value } : item)))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {restaurant && !editing ? (
             <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
               <Toggle
@@ -589,6 +636,28 @@ function CatalogProducts() {
   function updateVariant(index: number, patch: Partial<VariantRow>) {
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
+}
+
+function qtyText(value: string | number | null | undefined) {
+  const amount = num(value);
+  return Number.isInteger(amount) ? String(amount) : String(amount);
+}
+
+async function saveStockCount(lines: StockLine[]) {
+  const changed = lines.filter((line) => line.id && num(line.qty) !== num(line.before));
+  if (!changed.length) return;
+  await api("/api/stock-operations/", {
+    method: "POST",
+    body: JSON.stringify({
+      kind: "count",
+      reason: "Stock update",
+      lines: changed.map((line) => ({
+        variant: line.id,
+        quantity: "0",
+        counted_quantity: line.qty || "0",
+      })),
+    }),
+  });
 }
 
 function NamedList({
