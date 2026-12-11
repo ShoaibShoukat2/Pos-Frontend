@@ -26,6 +26,14 @@ type VariantRow = {
   opening: string;
 };
 
+type PortionRow = { label: string; price: string; opening: string };
+
+const emptyPortions = (): PortionRow[] => [
+  { label: "Quarter", price: "", opening: "" },
+  { label: "Half", price: "", opening: "" },
+  { label: "Full", price: "", opening: "" },
+];
+
 const emptyVariant = (): VariantRow => ({
   size: "",
   color: "",
@@ -71,6 +79,7 @@ function CatalogProducts() {
     unit: "",
     cost_price: "0",
     selling_price: "0",
+    description: "",
     min_stock: "0",
     has_variants: false,
     opening: "0",
@@ -80,6 +89,10 @@ function CatalogProducts() {
   });
   const [variantRows, setVariantRows] = useState<VariantRow[]>([emptyVariant()]);
   const [simpleName, setSimpleName] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [portionsOn, setPortionsOn] = useState(false);
+  const [portions, setPortions] = useState(emptyPortions);
 
   function defaultUnit(list: Unit[] = units) {
     return list.find((row) => row.short_code.toLowerCase() === "pcs")?.id || list[0]?.id || "";
@@ -129,6 +142,7 @@ function CatalogProducts() {
       barcode: "",
       cost_price: "0",
       selling_price: "0",
+      description: "",
       min_stock: "0",
       has_variants: false,
       opening: "0",
@@ -137,6 +151,10 @@ function CatalogProducts() {
       unit: defaultUnit() || prev.unit,
     }));
     setVariantRows([emptyVariant()]);
+    setPhoto(null);
+    setPhotoUrl("");
+    setPortionsOn(false);
+    setPortions(emptyPortions());
     setOpen(true);
   }
 
@@ -145,6 +163,7 @@ function CatalogProducts() {
     setErrors({});
     setForm({
       name: row.name,
+      description: row.description || "",
       sku: row.sku || "",
       barcode: row.barcode || "",
       category: row.category || "",
@@ -160,6 +179,10 @@ function CatalogProducts() {
       pack_barcode: (row as any).pack_barcode || "",
     });
     setVariantRows([emptyVariant()]);
+    setPhoto(null);
+    setPhotoUrl(restaurantPhoto(row.name, row.image) || "");
+    setPortionsOn(false);
+    setPortions(emptyPortions());
     setOpen(true);
   }
 
@@ -169,6 +192,7 @@ function CatalogProducts() {
     setErrors({});
     const payload: Record<string, unknown> = {
       name: form.name,
+      description: restaurant ? form.description : undefined,
       sku: form.sku,
       barcode: form.barcode,
       category: form.category || null,
@@ -178,11 +202,26 @@ function CatalogProducts() {
       selling_price: form.selling_price,
       min_stock: form.min_stock,
       item_kind: "product",
+      track_stock: restaurant ? true : undefined,
       pack_quantity: restaurant ? "0" : form.pack_quantity || "0",
       pack_price: restaurant ? "0" : form.pack_price || "0",
       pack_barcode: restaurant ? "" : form.pack_barcode || "",
     };
     if (!editing) {
+      const priced = restaurant && portionsOn ? portions.filter((row) => row.price.trim()) : [];
+      if (priced.length) {
+        payload.has_variants = true;
+        payload.selling_price = priced[0].price;
+        payload.variants = priced.map((row, index) => ({
+          sku: `${form.sku}-${row.label.slice(0, 1).toUpperCase()}`,
+          name: row.label,
+          attributes: { portion: row.label },
+          cost_price: form.cost_price,
+          selling_price: row.price,
+          is_default: index === 0,
+          opening_stock: Number(row.opening) > 0 ? [{ quantity: row.opening }] : [],
+        }));
+      } else {
       payload.has_variants = form.has_variants;
       if (form.has_variants) {
         payload.variants = variantRows
@@ -199,12 +238,16 @@ function CatalogProducts() {
       } else if (Number(form.opening) > 0) {
         payload.opening_stock = [{ quantity: form.opening }];
       }
+      }
     }
     try {
-      if (editing) {
-        await api(`/api/products/${editing.id}/`, { method: "PATCH", body: JSON.stringify(payload) });
-      } else {
-        await api("/api/products/", { method: "POST", body: JSON.stringify(payload) });
+      const saved = editing
+        ? await api<Product>(`/api/products/${editing.id}/`, { method: "PATCH", body: JSON.stringify(payload) })
+        : await api<Product>("/api/products/", { method: "POST", body: JSON.stringify(payload) });
+      if (photo && saved?.id) {
+        const body = new FormData();
+        body.append("image", photo);
+        await api(`/api/products/${saved.id}/`, { method: "PATCH", body });
       }
       setOpen(false);
       setEditing(null);
@@ -371,9 +414,38 @@ function CatalogProducts() {
           <Field label="Name" error={errors.name}>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </Field>
+          {restaurant ? (
+            <>
+              <Field label="Photo">
+                <div className="flex items-center gap-3">
+                  {photoUrl ? (
+                    <img src={photoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                  ) : (
+                    <span className="grid h-16 w-16 place-items-center rounded-xl bg-orange-50 text-xs font-bold text-orange-700">Photo</span>
+                  )}
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setPhoto(file);
+                      setPhotoUrl(file ? URL.createObjectURL(file) : photoUrl);
+                    }}
+                  />
+                </div>
+              </Field>
+              <Field label="Short description">
+                <Input
+                  value={form.description}
+                  placeholder="Creamy malai boti, half or full"
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </Field>
+            </>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Item code" error={errors.sku}>
-              <Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="Short code, like VEST-M" required />
+              <Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder={restaurant ? "Short code, like BBQ-SPECIAL" : "Short code, like VEST-M"} required />
             </Field>
             <Field label="Barcode">
               <Input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} />
@@ -390,6 +462,7 @@ function CatalogProducts() {
                 ))}
               </Select>
             </Field>
+            {restaurant ? null : (
             <Field label="Brand">
               <Select value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })}>
                 <option value="">None</option>
@@ -400,19 +473,52 @@ function CatalogProducts() {
                 ))}
               </Select>
             </Field>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Cost">
               <Input value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} />
             </Field>
-            <Field label="Selling price (per unit)">
+            {restaurant && portionsOn ? null : (
+            <Field label={restaurant ? "Selling price" : "Selling price (per unit)"}>
               <Input value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} />
             </Field>
+            )}
+            {restaurant && !editing && !portionsOn ? (
+              <Field label="Quantity">
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.opening}
+                  onChange={(e) => setForm({ ...form, opening: e.target.value })}
+                />
+              </Field>
+            ) : null}
             <Field label="Min stock">
               <Input value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} />
             </Field>
           </div>
 
+          {restaurant && !editing ? (
+            <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+              <Toggle
+                label="Sell by portion (quarter, half, full)"
+                checked={portionsOn}
+                onChange={setPortionsOn}
+              />
+              {portionsOn ? (
+                <div className="mt-3 space-y-2">
+                  {portions.map((row, index) => (
+                    <div key={row.label} className="grid grid-cols-[6rem_1fr_1fr] gap-2">
+                      <Input value={row.label} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))} />
+                      <Input placeholder="Price" value={row.price} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, price: e.target.value } : item)))} />
+                      <Input placeholder="Quantity" value={row.opening} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, opening: e.target.value } : item)))} />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {electronics || restaurant ? null : (
             <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
               <p className="mb-1 text-sm font-medium text-surface-900">Box price</p>
