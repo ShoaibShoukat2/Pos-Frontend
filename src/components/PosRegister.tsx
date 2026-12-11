@@ -153,7 +153,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [paperSize, setPaperSize] = useState<InvoiceSettings["paper_size"]>(() => readInvoiceChoice(true)?.paper_size || "80mm");
   const seenSales = useRef(new Map<string, PosSale>());
   const [paperOut, setPaperOut] = useState(false);
-  const [paidFlash, setPaidFlash] = useState(0);
+  const [paidFlash, setPaidFlash] = useState<{ at: number; amount: string } | null>(null);
   const paperTimer = useRef<number | null>(null);
   const paidTimer = useRef<number | null>(null);
   const paidAudio = useRef<AudioContext | null>(null);
@@ -721,7 +721,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setViewSale(preview);
       setViewOpen(false);
       if (printEverySale) parkSlip(preview, tendered);
-      celebratePaid();
+      celebratePaid(rs(dueTotal));
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
       dropSold(cart);
@@ -746,7 +746,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         setViewSale(localSlip);
         setViewOpen(false);
         if (printEverySale) parkSlip(localSlip, tendered);
-        celebratePaid();
+        celebratePaid(rs(dueTotal));
         setOnline(false);
         setMessage("Sale saved on this counter. It will sync when the line is back.");
         dropSold(cart);
@@ -775,60 +775,18 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     } catch {
       /* this browser has no audio */
     }
-    try {
-      const synth = window.speechSynthesis;
-      if (!synth) return;
-      synth.getVoices();
-      const prime = new SpeechSynthesisUtterance(" ");
-      prime.volume = 0;
-      prime.rate = 2;
-      synth.speak(prime);
-    } catch {
-      /* speech is optional */
-    }
   }
 
-  function celebratePaid() {
+  function celebratePaid(amount: string) {
     const at = Date.now();
-    setPaidFlash(at);
+    setPaidFlash({ at, amount });
     if (paidTimer.current) window.clearTimeout(paidTimer.current);
-    paidTimer.current = window.setTimeout(() => setPaidFlash(0), 1200);
+    paidTimer.current = window.setTimeout(() => setPaidFlash(null), 1600);
     try {
       const ctx = paidAudio.current;
-      if (ctx) {
-        const now = ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, index) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          const start = now + index * 0.045;
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.18);
-        });
-      }
+      if (ctx) playTing(ctx);
     } catch {
       /* sound is optional */
-    }
-    try {
-      const synth = window.speechSynthesis;
-      if (!synth) return;
-      synth.cancel();
-      const voices = synth.getVoices();
-      const urdu = voices.find((voice) => voice.lang.toLowerCase().startsWith("ur"));
-      const line = new SpeechSynthesisUtterance(urdu ? "Payment ho gayi" : "Payment complete");
-      line.lang = urdu?.lang || "en-US";
-      if (urdu) line.voice = urdu;
-      line.rate = 1.15;
-      line.volume = 1;
-      window.setTimeout(() => synth.speak(line), 60);
-    } catch {
-      /* voice is optional */
     }
   }
 
@@ -1064,7 +1022,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return (
       <div className="relative flex h-full min-h-0 flex-1 flex-col">
         <PaperOut show={paperOut} />
-        <PaidFlash at={paidFlash} />
+        <PaidFlash flash={paidFlash} />
         <ScanFlash land={landed} />
         <RetailCounter
           landed={landed}
@@ -1124,7 +1082,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return (
       <div className="relative h-dvh min-h-0">
         <PaperOut show={paperOut} />
-        <PaidFlash at={paidFlash} />
+        <PaidFlash flash={paidFlash} />
         <ScanFlash land={landed} />
         <RestaurantPos
           shopName={user.business_name || "Restaurant"}
@@ -2010,7 +1968,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4"><PaperOut show={paperOut} /><PaidFlash at={paidFlash} />{register}</div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4"><PaperOut show={paperOut} /><PaidFlash flash={paidFlash} />{register}</div>
     </div>
   );
 }
@@ -2054,20 +2012,53 @@ function StatPill({
   );
 }
 
-function PaidFlash({ at }: { at: number }) {
-  if (!at) return null;
+function PaidFlash({ flash }: { flash: { at: number; amount: string } | null }) {
+  if (!flash) return null;
   return (
-    <div key={at} className="paid-flash pointer-events-none fixed inset-0 z-[90] grid place-items-center" role="status" aria-live="assertive">
-      <div className="paid-burst">
-        <span className="paid-ring">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden>
-            <path className="paid-check" d="M16 34.5 26.5 45 48 20" stroke="white" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-        <p className="paid-label">Payment complete</p>
+    <div key={flash.at} className="paid-flash" role="status" aria-live="assertive">
+      <div className="paid-card">
+        <div className="paid-coin" aria-hidden />
+        <p className="paid-kicker">Paid</p>
+        <p className="paid-amount">{flash.amount}</p>
       </div>
     </div>
   );
+}
+
+function playTing(ctx: AudioContext) {
+  const now = ctx.currentTime;
+  const length = Math.floor(ctx.sampleRate * 0.04);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const noise = ctx.createBufferSource();
+  const noiseGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  noise.buffer = buffer;
+  filter.type = "highpass";
+  filter.frequency.value = 1800;
+  noiseGain.gain.setValueAtTime(0.22, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+  noise.stop(now + 0.05);
+  [2093, 3136, 4186].forEach((freq, index) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    const peak = index === 0 ? 0.2 : index === 1 ? 0.08 : 0.04;
+    const decay = index === 0 ? 0.7 : 0.38;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + decay + 0.02);
+  });
 }
 
 function PaperOut({ show }: { show: boolean }) {

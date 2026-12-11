@@ -680,65 +680,76 @@ th, td { overflow-wrap: break-word; }
 }
 
 .paid-flash {
-  animation: paid-fade 1.15s ease forwards;
-}
-
-.paid-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
   display: grid;
-  justify-items: center;
-  gap: 12px;
-  animation: paid-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.paid-ring {
-  display: grid;
-  width: 118px;
-  height: 118px;
   place-items: center;
+  pointer-events: none;
+  background: rgba(22, 10, 40, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: paid-fade 1.55s ease forwards;
+}
+
+.paid-card {
+  min-width: 15rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, #fff 0%, #fff6df 100%);
+  padding: 1.6rem 2.2rem 1.4rem;
+  text-align: center;
+  box-shadow: 0 28px 70px -24px rgba(28, 12, 48, 0.55);
+  animation: paid-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.paid-coin {
+  width: 4.6rem;
+  height: 4.6rem;
+  margin: 0 auto 0.85rem;
   border-radius: 999px;
-  background: #16a34a;
-  box-shadow: 0 20px 50px -16px rgba(22, 163, 74, 0.85);
-  animation: paid-ring 0.5s ease-out;
+  background:
+    radial-gradient(circle at 32% 28%, #fff4c8 0%, #f3d36a 28%, #e2ae22 58%, #a16207 100%);
+  box-shadow:
+    inset 0 0 0 0.35rem rgba(255, 244, 210, 0.72),
+    0 14px 28px -12px rgba(161, 98, 7, 0.75);
+  animation: paid-coin 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.paid-check {
-  stroke-dasharray: 52;
-  stroke-dashoffset: 52;
-  animation: paid-draw 0.22s 0.08s ease forwards;
-}
-
-.paid-label {
+.paid-kicker {
   margin: 0;
-  border-radius: 999px;
-  background: #14532d;
-  padding: 8px 16px;
-  color: #fff;
-  font-size: 16px;
+  color: #8a6208;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: 0 12px 30px -16px rgba(20, 83, 45, 0.9);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }
 
-@keyframes paid-draw {
-  to { stroke-dashoffset: 0; }
+.paid-amount {
+  margin: 0.2rem 0 0;
+  color: #1c1233;
+  font-family: var(--font-fraunces), serif;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 @keyframes paid-pop {
-  0% { opacity: 0; transform: scale(0.45); }
-  70% { opacity: 1; transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: translateY(18px) scale(0.86); }
+  70% { opacity: 1; transform: translateY(0) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes paid-coin {
+  0% { opacity: 0; transform: rotate(-18deg) scale(0.4); }
+  60% { opacity: 1; transform: rotate(8deg) scale(1.08); }
+  100% { opacity: 1; transform: none; }
 }
 
 @keyframes paid-fade {
   0% { opacity: 0; }
-  10% { opacity: 1; }
-  68% { opacity: 1; }
+  12% { opacity: 1; }
+  72% { opacity: 1; }
   100% { opacity: 0; }
-}
-
-@keyframes paid-ring {
-  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
-  100% { box-shadow: 0 0 0 22px rgba(22, 163, 74, 0); }
 }
 
 @keyframes print-scene-in {
@@ -813,15 +824,13 @@ th, td { overflow-wrap: break-word; }
   .print-paper,
   .print-light,
   .paid-flash,
-  .paid-burst,
-  .paid-ring,
-  .paid-check,
+  .paid-card,
+  .paid-coin,
   .order-card,
   .order-head,
   .invoice-pop {
     animation: none;
   }
-  .paid-check { stroke-dashoffset: 0; }
   .elec-card:hover,
   .rest-card:hover,
   .rest-card:hover .rest-photo { transform: none; }
