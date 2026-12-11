@@ -242,21 +242,24 @@ export function SaleColumns({
           const hot = row.id === latest;
           const height = Math.max(10, (row.value / max) * 100);
           return (
-            <div key={row.id} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
-              <div className="sale-tip pointer-events-none absolute bottom-[calc(100%-0.5rem)] left-1/2 z-10 w-max max-w-[11rem] -translate-x-1/2 rounded-xl bg-[#1c1233] px-3 py-2 text-left text-white opacity-0 shadow-lg transition group-hover:opacity-100">
-                <p className="text-sm font-bold">{format(row.value)}</p>
-                <p className="mt-0.5 truncate text-[11px] text-white/70">{row.detail}</p>
+            <div key={row.id} className="group relative flex h-full min-w-0 flex-1 items-end">
+              <div className="relative w-full" style={{ height: `${height}%` }}>
+                <div className="sale-tip pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[11rem] -translate-x-1/2 rounded-xl bg-[#1c1233] px-3 py-2 text-left text-white opacity-0 shadow-lg transition group-hover:opacity-100">
+                  <p className="text-sm font-bold">{format(row.value)}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-white/70">{row.detail}</p>
+                </div>
+                <div className={`sale-col h-full ${hot ? "is-latest" : ""}`} style={{ animationDelay: `${index * 70}ms` }} />
               </div>
-              <div
-                className={`sale-col ${hot ? "is-latest" : ""}`}
-                style={{ height: `${height}%`, animationDelay: `${index * 70}ms` }}
-              />
-              <p className={`mt-2 truncate text-center text-[10px] font-semibold ${hot ? "text-[#8a6208]" : "text-slate-400"}`}>
-                {row.label}
-              </p>
             </div>
           );
         })}
+      </div>
+      <div className="mt-2 flex gap-2 sm:gap-3">
+        {flow.map((row) => (
+          <p key={`${row.id}-label`} className={`min-w-0 flex-1 truncate text-center text-[10px] font-semibold ${row.id === latest ? "text-[#8a6208]" : "text-slate-400"}`}>
+            {row.label}
+          </p>
+        ))}
       </div>
     </div>
   );

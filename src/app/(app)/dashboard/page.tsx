@@ -790,6 +790,12 @@ function emptySales(period: string, from?: string) {
   return "No sales in this period.";
 }
 
+function saleClock(iso: string) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  return at.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" });
+}
+
 function saleWhen(iso: string) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
