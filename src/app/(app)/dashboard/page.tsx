@@ -8,11 +8,12 @@ import { AreaChart, BarList, DashHeader, DashNotice, Donut, Panel, SaleColumns, 
 import { DashRefresh, DashSkeleton, ScreenLoader } from "@/components/dashboard/motion";
 import { PharmacyBoard } from "@/components/pharmacy/PharmacyBoard";
 import { Badge } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, asPage } from "@/lib/api";
 import { explainError } from "@/lib/errors";
 import { isCarShowroom, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
 import { num, rs } from "@/lib/money";
-import type { LiveProduct, OwnerOverview } from "@/lib/types";
+import { downloadTablePdf } from "@/lib/simplePdf";
+import type { LiveProduct, OwnerOverview, ProductVariant } from "@/lib/types";
 
 const PERIODS = [
   { id: "today", label: "Today" },
@@ -136,6 +137,7 @@ export default function DashboardPage() {
     return (
       <RestaurantHome
         name={firstName}
+        shop={user?.business_name || "Restaurant"}
         data={data}
         loading={loading}
         error={error}
@@ -524,6 +526,7 @@ export default function DashboardPage() {
 
 function RestaurantHome({
   name,
+  shop,
   data,
   loading,
   error,
@@ -533,6 +536,7 @@ function RestaurantHome({
   onPickDate,
 }: {
   name: string;
+  shop: string;
   data: OwnerOverview | null;
   loading: boolean;
   error: string;
@@ -541,6 +545,51 @@ function RestaurantHome({
   onPeriod: (id: "today" | "week" | "month") => void;
   onPickDate: (value: string) => void;
 }) {
+  const [menu, setMenu] = useState<ProductVariant[]>([]);
+  const [menuState, setMenuState] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    let active = true;
+    async function loadMenu() {
+      try {
+        const rows: ProductVariant[] = [];
+        for (let page = 1; page <= 4; page += 1) {
+          const data = await api<ProductVariant[] | { results: ProductVariant[]; next?: string | null }>(
+            `/api/variants/?page_size=100&is_active=true&page=${page}`,
+          );
+          const batch = asPage(data);
+          rows.push(...batch.results);
+          const more = !Array.isArray(data) && Boolean(data?.next);
+          if (!more || batch.results.length === 0) break;
+        }
+        if (active) {
+          setMenu(rows);
+          setMenuState("ready");
+        }
+      } catch {
+        if (active) setMenuState("error");
+      }
+    }
+    loadMenu();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stockRows = menu
+    .filter((row) => row.is_active !== false)
+    .map((row) => ({
+      id: row.id,
+      dish: row.product_name || row.name,
+      portion: row.name && row.product_name && row.name !== row.product_name ? row.name : "Single",
+      code: row.sku || "—",
+      price: rs(row.selling_price),
+      left: num(row.total_stock),
+      min: num(row.min_stock),
+    }))
+    .sort((a, b) => a.left - b.left || a.dish.localeCompare(b.dish));
+  const finished = stockRows.filter((row) => row.left <= 0);
+  const almost = stockRows.filter((row) => row.left > 0 && (row.min > 0 ? row.left <= row.min : row.left <= 5));
   const dishes = (data?.top_products || []).slice(0, 6);
   const orders = (data?.recent_sales || []).slice(0, 6);
   const trend = (data?.daily || []).slice(-10).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
@@ -617,26 +666,122 @@ function RestaurantHome({
               <BarList empty="Category totals show after a sale." rows={categories} />
             </Panel>
           </div>
-
-          <Panel
-            title="Latest sales"
-            action={orders[0] ? <span className="text-sm font-semibold text-royal-800">{rs(orders[0].total)}</span> : null}
-          >
-            <SaleColumns
-              empty={emptySales(data.period, data.from)}
-              format={rs}
-              rows={orders.map((row) => ({
-                id: row.id,
-                label: row.created_at ? saleClock(row.created_at) : row.number,
-                detail: `${row.number} · ${row.customer_name || "Walk-in"}`,
-                value: num(row.total),
-              }))}
-            />
-          </Panel>
-
         </>
       ) : null}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <StockList
+          title="Almost finished"
+          hint="5 or fewer left, or below the minimum you set."
+          empty="No dish is running low."
+          tone="low"
+          rows={almost}
+          state={menuState}
+          onDownload={() => downloadStockPdf(shop, "Almost finished", "dishes-almost-finished.pdf", almost)}
+        />
+        <StockList
+          title="Finished"
+          hint="Nothing left on this portion."
+          empty="Nothing is out of stock."
+          tone="out"
+          rows={finished}
+          state={menuState}
+          onDownload={() => downloadStockPdf(shop, "Finished", "dishes-finished.pdf", finished)}
+        />
+      </div>
+
+      {data ? (
+        <Panel
+          title="Latest sales"
+          action={orders[0] ? <span className="text-sm font-semibold text-royal-800">{rs(orders[0].total)}</span> : null}
+        >
+          <SaleColumns
+            empty={emptySales(data.period, data.from)}
+            format={rs}
+            rows={orders.map((row) => ({
+              id: row.id,
+              label: row.created_at ? saleClock(row.created_at) : row.number,
+              detail: `${row.number} · ${row.customer_name || "Walk-in"}`,
+              value: num(row.total),
+            }))}
+          />
+        </Panel>
+      ) : null}
     </div>
+  );
+}
+
+function downloadStockPdf(
+  shop: string,
+  title: string,
+  fileName: string,
+  rows: { dish: string; portion: string; code: string; price: string; left: number }[],
+) {
+  downloadTablePdf({
+    fileName,
+    title,
+    shop,
+    note: new Date().toLocaleString("en-PK", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+    headers: ["Dish", "Portion", "Code", "Price", "Left"],
+    widths: [180, 90, 100, 80, 65],
+    rows: rows.map((row) => [row.dish, row.portion, row.code, row.price, fmtQty(row.left)]),
+  });
+}
+
+function StockList({
+  title,
+  hint,
+  empty,
+  tone,
+  rows,
+  state,
+  onDownload,
+}: {
+  title: string;
+  hint: string;
+  empty: string;
+  tone: "low" | "out";
+  rows: { id: string; dish: string; portion: string; code: string; price: string; left: number }[];
+  state: "loading" | "ready" | "error";
+  onDownload: () => void;
+}) {
+  const hot = tone === "out";
+  return (
+    <section className="rounded-2xl border border-royal-100 bg-white p-5 shadow-card">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-slate-900">{title}</h2>
+          <p className="mt-1 text-xs text-slate-500">{hint}</p>
+          <p className={`mt-1 text-sm font-semibold ${hot ? "text-red-700" : "text-amber-700"}`}>
+            {state === "loading" ? "Checking the menu…" : state === "error" ? "Stock could not be loaded." : `${rows.length} ${rows.length === 1 ? "dish" : "dishes"}`}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={state !== "ready" || rows.length === 0}
+          onClick={onDownload}
+          className="rounded-xl bg-royal-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+        >
+          Download PDF
+        </button>
+      </div>
+      {state === "ready" && rows.length === 0 ? <p className="py-8 text-sm text-slate-400">{empty}</p> : null}
+      {rows.length > 0 ? (
+        <ul className="mt-3 max-h-80 divide-y divide-royal-50 overflow-y-auto">
+          {rows.map((row) => (
+            <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">{row.dish}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {row.portion} · {row.code} · {row.price}
+                </p>
+              </div>
+              <p className={`shrink-0 text-sm font-bold ${hot ? "text-red-700" : "text-amber-700"}`}>{fmtQty(row.left)} left</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
