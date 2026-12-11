@@ -7,7 +7,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
 import { restaurantPhoto } from "@/lib/restaurantMenu";
-import { isElectronics, useAuth } from "@/lib/auth";
+import { isElectronics, isRestaurant, useAuth } from "@/lib/auth";
 import type { Brand, Category, Product } from "@/lib/types";
 
 export default function ProductDetailPage() {
@@ -15,6 +15,7 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const { can, user } = useAuth();
   const electronics = isElectronics(user);
+  const restaurant = isRestaurant(user);
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -157,13 +158,13 @@ export default function ProductDetailPage() {
             {product.garment_type ? (
               <Stat label="Type" value={product.garment_type === "jumbo" ? "Jumbo" : "Economy"} />
             ) : null}
-            {Number(product.pack_quantity) > 0 ? (
+            {!restaurant && Number(product.pack_quantity) > 0 ? (
               <Stat
                 label={electronics ? "Full box" : "Per pack"}
                 value={`${Number(product.pack_quantity)} pcs · Rs ${product.pack_price}`}
               />
             ) : null}
-            {Number(product.carton_quantity) > 0 ? (
+            {!restaurant && Number(product.carton_quantity) > 0 ? (
               <Stat label="Per carton" value={`${Number(product.carton_quantity)} pcs · Rs ${product.carton_price}`} />
             ) : null}
           </>

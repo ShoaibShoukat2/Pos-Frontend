@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ListState, Pager, SearchField } from "@/components/DataTable";
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isRestaurant, useAuth } from "@/lib/auth";
 import { rs } from "@/lib/money";
 import { usePagedList } from "@/lib/query";
 import type { Category, Product, Unit } from "@/lib/types";
@@ -23,7 +24,11 @@ const emptyForm = {
 };
 
 export default function ServicesPage() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (isRestaurant(user)) router.replace("/products");
+  }, [user, router]);
   const services = usePagedList<Product>("/api/products/", { extraParams: { item_kind: "service" } });
   const [categories, setCategories] = useState<Category[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -163,6 +168,8 @@ export default function ServicesPage() {
     invalidateApiCache("/api/products");
     await services.reload();
   }
+
+  if (isRestaurant(user)) return null;
 
   return (
     <div>

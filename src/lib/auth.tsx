@@ -45,6 +45,11 @@ export function isElectronics(user: User | null | undefined) {
   return type === "electronics";
 }
 
+export function isRestaurant(user: User | null | undefined) {
+  const type = (user?.business_type || "").toLowerCase().replace(/\s+/g, "_");
+  return type === "restaurant";
+}
+
 export function homeFor(user: User) {
   if (user.is_platform_admin) return "/platform";
   if (isCashier(user)) return "/cashier";

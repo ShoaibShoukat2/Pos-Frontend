@@ -10,7 +10,7 @@ import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib
 import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { ElectronicsInventory } from "@/components/electronics/ElectronicsInventory";
 import { RetailInventory } from "@/components/retail/RetailInventory";
-import { isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
+import { isCashier, isElectronics, isGeneralRetail, isRestaurant, useAuth } from "@/lib/auth";
 import { usePagedList } from "@/lib/query";
 import type { Brand, Category, Product, Unit } from "@/lib/types";
 
@@ -47,6 +47,7 @@ export default function ProductsPage() {
 function CatalogProducts() {
   const { user, can } = useAuth();
   const electronics = isElectronics(user);
+  const restaurant = isRestaurant(user);
   const showVariants = !electronics && (user?.business_type === "clothing" || user?.business_type === "pizza");
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("products");
@@ -177,9 +178,9 @@ function CatalogProducts() {
       selling_price: form.selling_price,
       min_stock: form.min_stock,
       item_kind: "product",
-      pack_quantity: form.pack_quantity || "0",
-      pack_price: form.pack_price || "0",
-      pack_barcode: form.pack_barcode || "",
+      pack_quantity: restaurant ? "0" : form.pack_quantity || "0",
+      pack_price: restaurant ? "0" : form.pack_price || "0",
+      pack_barcode: restaurant ? "" : form.pack_barcode || "",
     };
     if (!editing) {
       payload.has_variants = form.has_variants;
@@ -412,7 +413,7 @@ function CatalogProducts() {
             </Field>
           </div>
 
-          {electronics ? null : (
+          {electronics || restaurant ? null : (
             <div className="rounded-xl border border-surface-200 bg-surface-50 p-4">
               <p className="mb-1 text-sm font-medium text-surface-900">Box price</p>
               <p className="mb-3 text-xs text-surface-400">

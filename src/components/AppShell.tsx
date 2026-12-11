@@ -30,7 +30,7 @@ import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
 import { BottomNav, MenuButton, NavDrawer } from "@/components/MobileChrome";
 import { PlanLock } from "@/components/PlanLock";
-import { isCarShowroom, isCashier, isElectronics, isGeneralRetail, isHostel, isPharmacy, isRentACar, useAuth } from "@/lib/auth";
+import { isCarShowroom, isCashier, isElectronics, isGeneralRetail, isHostel, isPharmacy, isRentACar, isRestaurant, useAuth } from "@/lib/auth";
 import { hasFeature, lockedScreen } from "@/lib/plan";
 
 const CASHIER_LINKS = new Set(["/cashier", "/pos", "/customers", "/cash", "/returns"]);
@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .map((item) => (
       isPharmacy(user) && item.href === "/products" ? { ...item, href: "/pharmacy" } : item
     ))
-    .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user)))
+    .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user) && !isRestaurant(user)))
     .filter((item) => item.href !== "/promotions" || !isPharmacy(user))
     .filter((item) => item.href !== "/pharmacy/shelves" || isPharmacy(user))
     .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href))

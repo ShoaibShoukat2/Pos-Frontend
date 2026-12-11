@@ -10,7 +10,7 @@ import { PharmacyBoard } from "@/components/pharmacy/PharmacyBoard";
 import { Badge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { explainError } from "@/lib/errors";
-import { isCarShowroom, isElectronics, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
+import { isCarShowroom, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
 import { num, rs } from "@/lib/money";
 import type { LiveProduct, OwnerOverview } from "@/lib/types";
 
@@ -112,6 +112,7 @@ export default function DashboardPage() {
   const retail = isGeneralRetail(user);
   const pharmacy = isPharmacy(user);
   const electronics = isElectronics(user);
+  const restaurant = isRestaurant(user);
   const firstName = user?.first_name || user?.full_name?.split(" ")[0] || "";
   const trend = (data?.daily || []).slice(-8).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
 
@@ -229,7 +230,7 @@ export default function DashboardPage() {
           <StatCard icon={Wallet} tone="hero" label={salesLabel(data.period, data.from)} value={rs(data.today_sales)} hint={`${data.orders} orders`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Net profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={rs(data.outstanding)} href="/customers" />
-          <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
+          <StatCard icon={Package} label={retail || pharmacy || electronics ? "Inventory" : restaurant ? "Menu" : "Products"} value={String(data.products)} hint={electronics ? "Boxes and pieces" : retail ? "Sizes and packets" : pharmacy ? "Medicines on the shelf" : restaurant ? "BBQ, karahi, sides and drinks" : `${data.services ?? 0} services`} href={pharmacy ? "/pharmacy" : "/products"} />
         </StatGrid>
       ) : !loading && !error ? (
         <p className="text-sm text-surface-400">Numbers appear once you have report access.</p>

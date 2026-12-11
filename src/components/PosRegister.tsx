@@ -34,7 +34,7 @@ import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { RetailCounter } from "@/components/retail/RetailCounter";
-import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
+import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
 import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
@@ -89,6 +89,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [draftQty, setDraftQty] = useState(1);
   const [category, setCategory] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | "product" | "service">("product");
+  const restaurant = isRestaurant(user);
+  const catalogKind = restaurant ? "product" : kindFilter;
   const [customerId, setCustomerId] = useState("");
   const [manualKind, setManualKind] = useState("");
   const [manualValue, setManualValue] = useState("");
@@ -200,7 +202,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const load = useCallback(async () => {
     try {
-      if ((user?.business_type || "").toLowerCase() === "restaurant" && (user?.is_owner || user?.permissions?.includes("product.manage"))) {
+      if (isRestaurant(user) && (user?.is_owner || user?.permissions?.includes("product.manage"))) {
         const added = await ensureRestaurantMenu();
         if (added > 0) setMessage("Restaurant menu added. Rates and photos are on the counter.");
       }
@@ -280,17 +282,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const categories = useMemo(() => {
     const source = (snapshot?.catalog || []).filter(
-      (row) => kindFilter === "all" || (row.item_kind || "product") === kindFilter,
+      (row) => catalogKind === "all" || (row.item_kind || "product") === catalogKind,
     );
     const names = new Set(source.map((row) => row.category).filter(Boolean));
     return Array.from(names).sort();
-  }, [snapshot, kindFilter]);
+  }, [snapshot, catalogKind]);
 
   const items = useMemo(() => {
     const rows = remoteItems || snapshot?.catalog || [];
     const q = query.trim().toLowerCase();
     return rows.filter((row) => {
-      if (kindFilter !== "all" && (row.item_kind || "product") !== kindFilter) return false;
+      if (catalogKind !== "all" && (row.item_kind || "product") !== catalogKind) return false;
       if (category && row.category !== category) return false;
       if (!q || remoteItems) return true;
       return (
@@ -305,7 +307,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         (row.carton_barcode || "").toLowerCase().includes(q)
       );
     });
-  }, [snapshot, query, remoteItems, category, kindFilter]);
+  }, [snapshot, query, remoteItems, category, catalogKind]);
 
   const selected =
     items.find((row) => row.id === selectedId) ||
@@ -324,7 +326,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const productCount = snapshot?.catalog_products ?? (snapshot?.catalog || []).filter((row) => !isService(row)).length;
   const serviceCount = snapshot?.catalog_services ?? (snapshot?.catalog || []).filter((row) => isService(row)).length;
   const catalogTotal =
-    kindFilter === "service" ? serviceCount : kindFilter === "product" ? productCount : snapshot?.catalog_total || productCount + serviceCount;
+    catalogKind === "service" ? serviceCount : catalogKind === "product" ? productCount : snapshot?.catalog_total || productCount + serviceCount;
   const lowStock = (snapshot?.catalog || []).filter((row) => row.track_stock && num(row.qty) > 0 && num(row.qty) <= 5).length;
   const outStock = (snapshot?.catalog || []).filter((row) => row.track_stock && num(row.qty) <= 0).length;
   const shift = snapshot?.open_shift;
@@ -333,7 +335,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const officeHref = user ? homeFor(user) : "/dashboard";
   const boxWords = isElectronics(user);
   const pharmacy = isPharmacy(user);
-  const restaurant = (user?.business_type || "").toLowerCase() === "restaurant";
 
   function commitCart(next: CartLine[]) {
     cartRef.current = next;
@@ -359,6 +360,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }
 
   function addBundle(item: PosCatalogItem, unit: SaleUnit = "piece", fromScan = false) {
+    if (restaurant) unit = "piece";
     if (isGeneralRetail(user) && unit === "carton") {
       setError("Sell a packet, or sell pieces separately.");
       return;
@@ -1003,27 +1005,31 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             </button>
           </div>
 
-          {/* Kind + category filters */}
+          {/* Category filters */}
           <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-0.5">
-            {([
-              { id: "product" as const, label: "Products" },
-              { id: "service" as const, label: "Services" },
-              { id: "all"     as const, label: "All" },
-            ]).map((row) => (
-              <button
-                key={row.id}
-                type="button"
-                onClick={() => { setKindFilter(row.id); setCategory(""); }}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
-                  kindFilter === row.id
-                    ? "bg-brand-600 text-white"
-                    : "bg-surface-100 text-surface-500 hover:bg-surface-200"
-                }`}
-              >
-                {row.label}
-              </button>
-            ))}
-            <div className="mx-1 h-4 w-px shrink-0 bg-surface-200" />
+            {restaurant ? null : (
+              <>
+                {([
+                  { id: "product" as const, label: "Products" },
+                  { id: "service" as const, label: "Services" },
+                  { id: "all"     as const, label: "All" },
+                ]).map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => { setKindFilter(row.id); setCategory(""); }}
+                    className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
+                      kindFilter === row.id
+                        ? "bg-brand-600 text-white"
+                        : "bg-surface-100 text-surface-500 hover:bg-surface-200"
+                    }`}
+                  >
+                    {row.label}
+                  </button>
+                ))}
+                <div className="mx-1 h-4 w-px shrink-0 bg-surface-200" />
+              </>
+            )}
             <button
               type="button"
               onClick={() => setCategory("")}
@@ -1049,7 +1055,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
           {/* Result count */}
           <p className="mb-2 text-sm font-semibold text-surface-600">
-            {items.length} {kindFilter === "service" ? "service" : pharmacy ? "medicine" : "product"}{items.length !== 1 ? "s" : ""}
+            {items.length} {catalogKind === "service" ? "service" : pharmacy ? "medicine" : restaurant ? "dish" : "product"}{items.length !== 1 ? "s" : ""}
             {query.trim() ? ` for "${query.trim()}"` : ""}
             {category ? ` in ${category}` : ""}
             {snapshot?.catalog_truncated && !query.trim() ? ` · search to see more` : ""}
@@ -1289,7 +1295,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             </div>
             {snapshot && items.length === 0 ? (
               <div className="py-16 text-center">
-                <p className="text-surface-400">No {kindFilter === "service" ? "services" : "products"} found.</p>
+                <p className="text-surface-400">No {catalogKind === "service" ? "services" : restaurant ? "dishes" : "products"} found.</p>
               </div>
             ) : null}
           </div>

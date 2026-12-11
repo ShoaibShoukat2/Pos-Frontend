@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/ui";
 import { api, asList } from "@/lib/api";
+import { isRestaurant, useAuth } from "@/lib/auth";
 import { num, rs } from "@/lib/money";
 import { useDebounced } from "@/lib/query";
 import type { PosCatalogItem } from "@/lib/types";
 
 export default function CashierLookupPage() {
+  const { user } = useAuth();
+  const restaurant = isRestaurant(user);
   const [query, setQuery] = useState("");
   const remoteQuery = useDebounced(query, 250);
   const [items, setItems] = useState<PosCatalogItem[]>([]);
@@ -38,7 +41,7 @@ export default function CashierLookupPage() {
       <PageHeader
         eyebrow="Counter"
         title="Find to sell"
-        description="Look up selling price, item code and stock for the ticket. Services show duration instead of stock. You cannot add or edit catalog items."
+        description={restaurant ? "Look up a dish, its portion and the selling price. You cannot add or edit the menu." : "Look up selling price, item code and stock for the ticket. Services show duration instead of stock. You cannot add or edit catalog items."}
         action={
           <Link href="/pos" className="btn btn-copper text-center">
             Open POS
@@ -53,7 +56,7 @@ export default function CashierLookupPage() {
         autoFocus
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {items.slice(0, 40).map((item) => {
+        {items.filter((row) => !restaurant || (row.item_kind || "product") !== "service").slice(0, 40).map((item) => {
           const qty = num(item.qty);
           const service = (item.item_kind || "product") === "service";
           const stock = service
@@ -96,7 +99,9 @@ export default function CashierLookupPage() {
       </div>
       {items.length === 0 ? (
         <p className="mt-6 text-sm text-ink-700/65">
-          {query.trim() ? "No matching product or service to sell." : "Items appear once the owner adds products or services."}
+          {query.trim()
+            ? restaurant ? "No matching dish to sell." : "No matching product or service to sell."
+            : restaurant ? "Dishes appear once the menu is loaded." : "Items appear once the owner adds products or services."}
         </p>
       ) : null}
     </div>
