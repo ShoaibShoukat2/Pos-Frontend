@@ -150,7 +150,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
   const [paperOut, setPaperOut] = useState(false);
+  const [paidFlash, setPaidFlash] = useState(0);
   const paperTimer = useRef<number | null>(null);
+  const paidTimer = useRef<number | null>(null);
+  const paidAudio = useRef<AudioContext | null>(null);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
   const [landed, setLanded] = useState<{ key: string; name: string; detail: string; at: number } | null>(null);
   const landTimer = useRef<number | null>(null);
@@ -679,6 +682,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       return;
     }
     const method = payMethod === "card" || payMethod === "bank" || payMethod === "wallet" ? payMethod : "cash";
+    unlockPaidSound();
     setPending(true);
     setError("");
     setMessage("");
@@ -718,6 +722,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setViewSale(preview);
       setViewOpen(false);
       if (printEverySale) parkSlip(preview, tendered);
+      celebratePaid();
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
       dropSold(cart);
@@ -741,6 +746,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         setViewSale(localSlip);
         setViewOpen(false);
         if (printEverySale) parkSlip(localSlip, tendered);
+        celebratePaid();
         setOnline(false);
         setMessage("Sale saved on this counter. It will sync when the line is back.");
         dropSold(cart);
@@ -758,6 +764,71 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     } finally {
       setPending(false);
       refreshQueue();
+    }
+  }
+
+  function unlockPaidSound() {
+    try {
+      const Ctx = window.AudioContext;
+      if (!paidAudio.current) paidAudio.current = new Ctx();
+      if (paidAudio.current.state === "suspended") void paidAudio.current.resume();
+    } catch {
+      /* this browser has no audio */
+    }
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.getVoices();
+      const prime = new SpeechSynthesisUtterance(" ");
+      prime.volume = 0;
+      prime.rate = 2;
+      synth.speak(prime);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  function celebratePaid() {
+    const at = Date.now();
+    setPaidFlash(at);
+    if (paidTimer.current) window.clearTimeout(paidTimer.current);
+    paidTimer.current = window.setTimeout(() => setPaidFlash(0), 1200);
+    try {
+      const ctx = paidAudio.current;
+      if (ctx) {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, index) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = now + index * 0.045;
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.18);
+        });
+      }
+    } catch {
+      /* sound is optional */
+    }
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
+      const voices = synth.getVoices();
+      const urdu = voices.find((voice) => voice.lang.toLowerCase().startsWith("ur"));
+      const line = new SpeechSynthesisUtterance(urdu ? "Payment ho gayi" : "Payment complete");
+      line.lang = urdu?.lang || "en-US";
+      if (urdu) line.voice = urdu;
+      line.rate = 1.15;
+      line.volume = 1;
+      window.setTimeout(() => synth.speak(line), 60);
+    } catch {
+      /* voice is optional */
     }
   }
 
@@ -970,6 +1041,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       <div className="relative flex h-full min-h-0 flex-1 flex-col">
         {quietSlip}
         <PaperOut show={paperOut} />
+        <PaidFlash at={paidFlash} />
         <ScanFlash land={landed} />
         <RetailCounter
           landed={landed}
@@ -1032,6 +1104,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       <div className="relative h-dvh min-h-0">
         {quietSlip}
         <PaperOut show={paperOut} />
+        <PaidFlash at={paidFlash} />
         <ScanFlash land={landed} />
         <RestaurantPos
           shopName={user.business_name || "Restaurant"}
@@ -1934,7 +2007,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}<PaperOut show={paperOut} />{register}</div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}<PaperOut show={paperOut} /><PaidFlash at={paidFlash} />{register}</div>
     </div>
   );
 }
@@ -1974,6 +2047,22 @@ function StatPill({
       <p className="text-xs font-bold uppercase tracking-widest text-surface-500">{label}</p>
       <p className={`mt-0.5 font-display text-2xl font-bold leading-tight ${warn ? "text-amber-700" : "text-surface-900"}`}>{value}</p>
       {sub ? <p className={`mt-0.5 text-sm font-semibold ${warn ? "text-amber-700" : "text-surface-600"}`}>{sub}</p> : null}
+    </div>
+  );
+}
+
+function PaidFlash({ at }: { at: number }) {
+  if (!at) return null;
+  return (
+    <div key={at} className="paid-flash pointer-events-none fixed inset-0 z-[90] grid place-items-center" role="status" aria-live="assertive">
+      <div className="paid-burst">
+        <span className="paid-ring">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden>
+            <path className="paid-check" d="M16 34.5 26.5 45 48 20" stroke="white" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <p className="paid-label">Payment complete</p>
+      </div>
     </div>
   );
 }
