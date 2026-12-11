@@ -36,6 +36,8 @@ import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { RestaurantPos } from "@/components/restaurant/RestaurantPos";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
+import { applyInvoiceChoice } from "@/lib/invoiceChoice";
+import { hasFeature } from "@/lib/plan";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
 import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
@@ -696,13 +698,19 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     window.localStorage.setItem("upos_print_every_sale", on ? "1" : "0");
   }
 
+  function invoiceForSlip() {
+    if (!isCashier(user)) return snapshot?.invoice;
+    return applyInvoiceChoice(snapshot?.invoice, hasFeature(user, "invoice_designs")) || snapshot?.invoice;
+  }
+
   async function sendSlipToPrinter() {
     if (!slip) return;
-    const paper = snapshot?.invoice?.paper_size || "80mm";
+    const invoice = invoiceForSlip();
+    const paper = invoice?.paper_size || "80mm";
     const built = buildReceiptHtml({
       sale: slip,
       shop: snapshot?.shop,
-      invoice: snapshot?.invoice,
+      invoice,
       tendered: slipTendered,
     });
     const printers = await listOsPrinters();
@@ -846,7 +854,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const quietSlip = slip ? (
     <div className="pointer-events-none fixed -left-[120vw] top-0" aria-hidden>
       <div id="receipt-print-root">
-        <ReceiptSlip sale={slip} shop={snapshot?.shop} invoice={snapshot?.invoice} tendered={slipTendered} />
+        <ReceiptSlip sale={slip} shop={snapshot?.shop} invoice={invoiceForSlip()} tendered={slipTendered} />
       </div>
     </div>
   ) : null;
@@ -975,7 +983,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           open={viewOpen}
           sale={viewSale}
           shop={snapshot?.shop}
-          invoice={snapshot?.invoice}
+          invoice={invoiceForSlip()}
           tendered={viewSale ? num(viewSale.paid_amount) : null}
           onClose={() => setViewOpen(false)}
         />

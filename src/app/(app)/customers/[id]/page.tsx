@@ -6,14 +6,15 @@ import { useParams } from "next/navigation";
 
 import { Badge, Button, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, asList } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isCashier, useAuth } from "@/lib/auth";
 import { hasFeature } from "@/lib/plan";
 import type { Customer, CustomerSale, LedgerEntry } from "@/lib/types";
 
 export default function CustomerDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const credit = hasFeature(user, "customer_credit");
+  const cashier = isCashier(user);
+  const credit = !cashier && hasFeature(user, "customer_credit");
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [sales, setSales] = useState<CustomerSale[]>([]);
@@ -66,7 +67,7 @@ export default function CustomerDetailPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Customer ledger"
+        eyebrow={cashier ? "Customer" : "Customer ledger"}
         title={customer.name}
         description={`${customer.phone || "No phone"} · ${customer.city || "—"}`}
         action={<Link href="/customers" className="btn-ghost">Back</Link>}
@@ -109,7 +110,9 @@ export default function CustomerDetailPage() {
         </form>
       </div> : (
         <p className="mb-6 rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-500">
-          Customer credit is included from the Business package (Rs 3,000/month).
+          {cashier
+            ? "Sell this customer from POS. Reports and shop settings stay with the owner."
+            : "Customer credit is included from the Business package (Rs 3,000/month)."}
         </p>
       )}
 

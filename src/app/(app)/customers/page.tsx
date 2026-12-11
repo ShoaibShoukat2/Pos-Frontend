@@ -6,14 +6,15 @@ import { FormEvent, useState } from "react";
 import { ListState, Pager, SearchField } from "@/components/DataTable";
 import { Badge, Button, Field, Input, Modal, PageHeader } from "@/components/ui";
 import { ApiError, api, fieldErrors } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isCashier, useAuth } from "@/lib/auth";
 import { usePagedList } from "@/lib/query";
 import type { Customer } from "@/lib/types";
 
 const blank = { name: "", phone: "", email: "", city: "", address: "", credit_limit: "0" };
 
 export default function CustomersPage() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const cashier = isCashier(user);
   const list = usePagedList<Customer>("/api/customers/");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(blank);
@@ -39,9 +40,9 @@ export default function CustomersPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Module 8"
+        eyebrow={cashier ? "Counter" : "Module 8"}
         title="Customers"
-        description="Profiles, credit sales and receivables."
+        description={cashier ? "Customers of this shop. Open one to see their balance, then sell them from POS." : "Profiles, credit sales and receivables."}
         action={can("customer.manage") ? <Button onClick={() => setOpen(true)}>Add customer</Button> : undefined}
       />
       <div className="mb-4">

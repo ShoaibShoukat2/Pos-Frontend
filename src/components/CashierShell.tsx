@@ -89,7 +89,7 @@ export function CashierShell({ children }: { children: React.ReactNode }) {
           <MenuButton onClick={() => setMenuOpen(true)} />
           <p className="min-w-0 flex-1 truncate text-sm font-medium text-surface-900 lg:font-normal lg:text-surface-400">
             <span className="lg:hidden">{user.full_name || "Cashier desk"}</span>
-            <span className="hidden lg:inline">Today&apos;s counter sales — sell, don&apos;t manage the catalog</span>
+            <span className="hidden lg:inline">{user.business_name || "Your shop"} · cashier desk</span>
           </p>
         </header>
         <main className="page-pad min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">{children}</main>

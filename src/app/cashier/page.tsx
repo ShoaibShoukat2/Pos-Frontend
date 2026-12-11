@@ -18,6 +18,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
+import { CashierShopPanel } from "@/components/cashier/CashierShopPanel";
 import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
 import { Alert, Badge, Button, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -189,7 +190,7 @@ export default function CashierDashboardPage() {
       <PageHeader
         eyebrow="Cashier desk"
         title={`Hello, ${data?.cashier_name || user?.first_name || "cashier"}`}
-        description={`${data?.business_name || user?.business_name || "Your shop"}. This desk shows only your counter sales and the products on those tickets.`}
+        description={`${data?.business_name || user?.business_name || "Your shop"}. Your counter only — reports and settings stay with the owner.`}
         action={
           <Link href="/pos" className="btn btn-copper text-center">
             Open POS
@@ -222,6 +223,8 @@ export default function CashierDashboardPage() {
               : "Showing today"}
         </span>
       </div>
+
+      <CashierShopPanel user={user} />
 
       {error ? <div className="mb-4"><Alert>{error}</Alert></div> : null}
 
