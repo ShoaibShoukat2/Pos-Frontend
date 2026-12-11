@@ -106,6 +106,25 @@ function money(amount: number) {
   return amount.toFixed(2);
 }
 
+function sampleQty(name: string, label = "") {
+  if (label === "Quarter") return 20;
+  if (label === "Half") return 12;
+  if (label === "Full") return 6;
+  if (name === "Raita" || name === "Salad") return 20;
+  if (name.includes("Naan")) return 30;
+  if (
+    name === "Water Bottle" ||
+    name === "Chai" ||
+    name === "Cold Drink Bottle" ||
+    name === "Regular" ||
+    name.startsWith("Next Cola") ||
+    name.startsWith("Coke")
+  ) {
+    return 24;
+  }
+  return 10;
+}
+
 function costOf(amount: number, ratio = 0.4) {
   return money(Math.round(amount * ratio));
 }
@@ -133,9 +152,37 @@ export function ensureRestaurantMenu() {
   return inflight;
 }
 
+async function fillSampleStockOnce() {
+  const prior = asList(await api<unknown[]>("/api/stock-movements/?search=Sample%20opening%20stock&page_size=1"));
+  if (prior.length) return;
+  const products = asList(await api<Product[] | { results: Product[] }>("/api/products/?page_size=200&item_kind=product"));
+  const lines: { variant: string; quantity: string }[] = [];
+  for (const item of MENU) {
+    const row = products.find((product) => product.sku === item.sku);
+    if (!row) continue;
+    if (!row.track_stock) {
+      await api(`/api/products/${row.id}/`, { method: "PATCH", body: JSON.stringify({ track_stock: true }) });
+    }
+    const full = await api<Product>(`/api/products/${row.id}/`);
+    for (const variant of full.variants || []) {
+      if (Number(variant.total_stock || 0) > 0) continue;
+      const label = item.portions?.find((portion) => portion.label === variant.name)?.label || "";
+      lines.push({ variant: variant.id, quantity: String(sampleQty(item.name, label)) });
+    }
+  }
+  if (!lines.length) return;
+  await api("/api/stock-operations/", {
+    method: "POST",
+    body: JSON.stringify({ kind: "stock_in", reason: "Sample opening stock", lines }),
+  });
+}
+
 async function writeMenu() {
   const found = asList(await api<Product[] | { results: Product[] }>("/api/products/?search=BBQ-MALAI&page_size=5"));
-  if (found.some((item) => item.sku === "BBQ-MALAI")) return 0;
+  if (found.some((item) => item.sku === "BBQ-MALAI")) {
+    await fillSampleStockOnce();
+    return 0;
+  }
 
   const categories = asList(await api<Category[] | { results: Category[] }>("/api/categories/"));
   const categoryId = new Map(categories.map((item) => [item.name, item.id]));
@@ -171,7 +218,7 @@ async function writeMenu() {
       cost_price: costOf(sell, ratio),
       selling_price: money(sell),
       item_kind: "product",
-      track_stock: false,
+      track_stock: true,
       has_variants: Boolean(portions?.length),
     };
     if (portions?.length) {
@@ -182,7 +229,10 @@ async function writeMenu() {
         cost_price: costOf(portion.price, ratio),
         selling_price: money(portion.price),
         is_default: portion.code === (item.defaultCode || portions[0].code),
+        opening_stock: [{ quantity: String(sampleQty(item.name, portion.label)) }],
       }));
+    } else {
+      payload.opening_stock = [{ quantity: String(sampleQty(item.name)) }];
     }
     try {
       await api("/api/products/", { method: "POST", body: JSON.stringify(payload) });
