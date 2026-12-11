@@ -28,7 +28,7 @@ import {
 import { CameraScan } from "@/components/CameraScan";
 import { HardwareSetup, HardwareStatus, HardwareToasts } from "@/components/HardwareBar";
 import { QrImage } from "@/components/QrImage";
-import { ReceiptSlip, SlipChoice, SlipPreview, type InvoiceDesign } from "@/components/ReceiptSlip";
+import { PrintInvoiceToggle, ReceiptSlip, type InvoiceDesign } from "@/components/ReceiptSlip";
 import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
@@ -111,8 +111,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slip, setSlip] = useState<PosSale | null>(null);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
-  const [previewSlip, setPreviewSlip] = useState(false);
-  const [slipFromCheckout, setSlipFromCheckout] = useState(false);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
   const [landed, setLanded] = useState<{ key: string; name: string; detail: string; at: number } | null>(null);
   const landTimer = useRef<number | null>(null);
@@ -134,8 +132,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   }, []);
 
   useEffect(() => {
-    setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") !== "0");
-    setPreviewSlip(window.localStorage.getItem("upos_preview_slip") === "1");
+    setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") === "1");
   }, []);
 
   useEffect(() => {
@@ -633,7 +630,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         sale.lines && sale.lines.length
           ? sale
           : slipFromCart(sale.number, applied, money(dueTotal - applied));
-      if (printEverySale || previewSlip) parkSlip(preview, tendered, true);
+      if (printEverySale) parkSlip(preview, tendered);
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
       dropSold(cart);
@@ -652,8 +649,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         const nextSnap = { ...snapshot, catalog: nextCatalog };
         setSnapshot(nextSnap);
         await saveSnapshot(shopKey, nextSnap);
-        if (printEverySale || previewSlip) {
-          parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered, true);
+        if (printEverySale) {
+          parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered);
         }
         setOnline(false);
         setMessage(
@@ -683,12 +680,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     window.localStorage.setItem("upos_print_every_sale", on ? "1" : "0");
   }
 
-  function allowPreview(on: boolean) {
-    setPreviewSlip(on);
-    window.localStorage.setItem("upos_preview_slip", on ? "1" : "0");
-    if (!on) setSlip(null);
-  }
-
   async function sendSlipToPrinter() {
     if (!slip) return;
     const paper = snapshot?.invoice?.paper_size || "80mm";
@@ -704,7 +695,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       const chosen = preferPrinter(printers, saved);
       if (!chosen) {
         setMessage("Sale saved. No printer is connected, so the invoice did not print.");
-        if (!previewSlip) setSlip(null);
+        setSlip(null);
         setPendingPrintId(null);
         return;
       }
@@ -720,7 +711,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       } else {
         setMessage(result?.reason || "The printer did not accept the invoice. Check that it is turned on and selected.");
       }
-      if (!previewSlip) setSlip(null);
+      setSlip(null);
       setPendingPrintId(null);
       return;
     }
@@ -730,7 +721,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     document.body.classList.remove("printing-receipt");
     delete document.body.dataset.receiptPaper;
     setMessage("Sale saved. If the invoice did not print, turn the printer on and try again.");
-    if (!previewSlip) setSlip(null);
+    setSlip(null);
     setPendingPrintId(null);
   }
 
@@ -739,29 +730,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return `Sale ${number} saved.`;
   }
 
-  function parkSlip(sale: PosSale, tendered: number | null, fromCheckout: boolean) {
+  function parkSlip(sale: PosSale, tendered: number | null) {
     setSlip(sale);
     setSlipTendered(tendered);
-    setSlipFromCheckout(fromCheckout);
-    if (!fromCheckout) setMobileTab("pay");
-    if (fromCheckout && printEverySale) {
-      setPendingPrintId(sale.id || sale.number);
-    }
-  }
-
-  async function reviewSlip(id: string, number: string) {
-    setError("");
-    try {
-      const sale = await api<PosSale>(`/api/pos/sales/${id}/`);
-      parkSlip(sale, null, false);
-    } catch {
-      try {
-        const sale = await api<PosSale>(`/api/pos/returns/lookup/?q=${encodeURIComponent(number)}`);
-        parkSlip(sale, null, false);
-      } catch {
-        setError("Could not open this slip.");
-      }
-    }
+    if (printEverySale) setPendingPrintId(sale.id || sale.number);
   }
 
   function slipFromCart(number: string, paid: number, due: number): PosSale {
@@ -846,8 +818,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const recentSales = overview?.recent_sales || cashierStats?.recent_sales || [];
   const priced = quote?.priced || [];
-  const showSlip = Boolean(slip && (previewSlip || !slipFromCheckout));
-  const quietSlip = slip && !showSlip ? (
+  const quietSlip = slip ? (
     <div className="pointer-events-none fixed -left-[120vw] top-0" aria-hidden>
       <div id="receipt-print-root">
         <ReceiptSlip sale={slip} shop={snapshot?.shop} invoice={snapshot?.invoice} tendered={slipTendered} />
@@ -901,19 +872,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           onCamera={() => setCameraOpen(true)}
           onOpenShift={openDrawer}
           printOn={printEverySale}
-          previewOn={previewSlip}
           onPrint={allowPrintEverySale}
-          onPreview={allowPreview}
-          slipPreview={slip && (previewSlip || !slipFromCheckout) ? (
-            <SlipPreview
-              sale={slip}
-              shop={snapshot?.shop}
-              invoice={snapshot?.invoice}
-              tendered={slipTendered}
-              onClose={() => setSlip(null)}
-              onPrint={() => { void sendSlipToPrinter(); }}
-            />
-          ) : null}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan
@@ -1503,7 +1462,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         <span className="shrink-0 text-right">
                           <span className="block text-lg font-bold">{rs(row.total)}</span>
                           <span className="flex gap-2 text-xs">
-                            <button type="button" className="text-brand-600 hover:underline" onClick={() => reviewSlip(row.id, row.number)}>{boxWords ? "Bill" : "Slip"}</button>
                             <button type="button" className="text-surface-400 hover:underline" onClick={() => openReturn(row.number)}>{boxWords ? "Take back" : "Return"}</button>
                           </span>
                         </span>
@@ -1630,24 +1588,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                   </div>
                 ) : null}
 
-                {showSlip && slip ? (
-                  <div className="max-h-28 overflow-y-auto">
-                    <SlipPreview
-                      sale={slip}
-                      shop={snapshot?.shop}
-                      invoice={snapshot?.invoice}
-                      tendered={slipTendered}
-                      onClose={() => setSlip(null)}
-                      onPrint={() => { void sendSlipToPrinter(); }}
-                    />
-                  </div>
-                ) : null}
-                <SlipChoice
-                  printOn={printEverySale}
-                  previewOn={previewSlip}
-                  onPrint={allowPrintEverySale}
-                  onPreview={allowPreview}
-                />
+                <PrintInvoiceToggle on={printEverySale} onChange={allowPrintEverySale} />
 
                 {/* Complete sale CTA */}
                 <button

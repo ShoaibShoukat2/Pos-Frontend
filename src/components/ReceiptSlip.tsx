@@ -455,61 +455,18 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-export function SlipChoice({
-  printOn,
-  previewOn,
-  onPrint,
-  onPreview,
-}: {
-  printOn: boolean;
-  previewOn: boolean;
-  onPrint: (on: boolean) => void;
-  onPreview: (on: boolean) => void;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-1.5">
-      <Choice
-        label="Slip"
-        on={printOn}
-        onText="Print"
-        offText="No print"
-        onClick={() => onPrint(!printOn)}
-      />
-      <Choice
-        label="Preview"
-        on={previewOn}
-        onText="Show"
-        offText="Skip"
-        onClick={() => onPreview(!previewOn)}
-      />
-    </div>
-  );
-}
-
-function Choice({
-  label,
-  on,
-  onText,
-  offText,
-  onClick,
-}: {
-  label: string;
-  on: boolean;
-  onText: string;
-  offText: string;
-  onClick: () => void;
-}) {
+export function PrintInvoiceToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className={`flex h-9 items-center justify-between gap-2 rounded-xl border px-2.5 text-left text-xs font-semibold ${
-        on ? "border-brand-600 bg-brand-50 text-brand-800" : "border-surface-200 bg-white text-surface-500"
-      }`}
+      onClick={() => onChange(!on)}
       aria-pressed={on}
+      className="flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-surface-200 bg-white px-3 text-left"
     >
-      <span className="uppercase tracking-wide">{label}</span>
-      <span>{on ? onText : offText}</span>
+      <span className="text-sm font-bold text-surface-900">Print invoice</span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-brand-600" : "bg-surface-300"}`} aria-hidden>
+        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition ${on ? "left-5" : "left-0.5"}`} />
+      </span>
     </button>
   );
 }

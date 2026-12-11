@@ -14,7 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { SlipChoice } from "@/components/ReceiptSlip";
+import { PrintInvoiceToggle } from "@/components/ReceiptSlip";
 import { apiCached } from "@/lib/api";
 import { rs } from "@/lib/money";
 import type { CartLine, SaleUnit } from "@/lib/quote";
@@ -73,10 +73,7 @@ type Props = {
   onCamera: () => void;
   onOpenShift: (openingCash: string) => void;
   printOn: boolean;
-  previewOn: boolean;
   onPrint: (on: boolean) => void;
-  onPreview: (on: boolean) => void;
-  slipPreview?: React.ReactNode;
   landed?: { key: string; name: string; detail?: string; at: number } | null;
 };
 
@@ -114,10 +111,7 @@ export function RetailCounter({
   onCamera,
   onOpenShift,
   printOn,
-  previewOn,
   onPrint,
-  onPreview,
-  slipPreview,
   landed,
 }: Props) {
   const [chip, setChip] = useState("");
@@ -498,8 +492,7 @@ export function RetailCounter({
           ) : null}
           {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
           {message ? <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{message}</p> : null}
-          {slipPreview ? <div className="max-h-24 overflow-y-auto">{slipPreview}</div> : null}
-          <SlipChoice printOn={printOn} previewOn={previewOn} onPrint={onPrint} onPreview={onPreview} />
+          <PrintInvoiceToggle on={printOn} onChange={onPrint} />
 
           <button
             type="button"
