@@ -505,6 +505,83 @@ th, td { overflow-wrap: break-word; }
   animation: elec-sheen 4.5s ease-in-out infinite;
 }
 
+.rest-card {
+  animation: rest-rise 0.62s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  box-shadow: 0 16px 36px -24px rgba(92, 36, 8, 0.45);
+}
+
+.rest-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 28px 50px -22px rgba(92, 36, 8, 0.55);
+}
+
+.rest-card.is-in {
+  box-shadow: 0 0 0 3px #ea580c, 0 22px 44px -20px rgba(234, 88, 12, 0.55);
+}
+
+.rest-card.is-picked {
+  box-shadow: 0 0 0 3px #fdba74, 0 22px 44px -20px rgba(234, 88, 12, 0.4);
+}
+
+.rest-photo {
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rest-card:hover .rest-photo {
+  transform: scale(1.08);
+}
+
+.rest-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 28%, rgba(255, 255, 255, 0.42) 48%, transparent 68%);
+  transform: translateX(-130%);
+  animation: rest-shine 0.9s ease backwards;
+}
+
+.rest-price {
+  animation: rest-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.rest-qty {
+  animation: rest-qty 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.35);
+}
+
+.rest-add {
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.rest-add:hover {
+  background: #c2410c;
+}
+
+.rest-add:active {
+  transform: scale(0.96);
+}
+
+@keyframes rest-rise {
+  from { opacity: 0; transform: translateY(26px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rest-shine {
+  to { transform: translateX(130%); }
+}
+
+@keyframes rest-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  60% { transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rest-qty {
+  0% { transform: scale(0.4); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
 @keyframes elec-rise {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
@@ -531,10 +608,16 @@ th, td { overflow-wrap: break-word; }
   .elec-header,
   .elec-live,
   .elec-pay,
-  .elec-header::after {
+  .elec-header::after,
+  .rest-card,
+  .rest-shine,
+  .rest-price,
+  .rest-qty {
     animation: none;
   }
-  .elec-card:hover { transform: none; }
+  .elec-card:hover,
+  .rest-card:hover,
+  .rest-card:hover .rest-photo { transform: none; }
 }
 
 @keyframes admin-rise {

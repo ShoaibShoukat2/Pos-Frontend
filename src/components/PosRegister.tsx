@@ -334,6 +334,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const officeHref = user ? homeFor(user) : "/dashboard";
   const boxWords = isElectronics(user);
   const pharmacy = isPharmacy(user);
+  const restaurant = (user?.business_type || "").toLowerCase() === "restaurant";
 
   function commitCart(next: CartLine[]) {
     cartRef.current = next;
@@ -1100,7 +1101,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
           {/* Product grid */}
           <div className="min-h-0 flex-1 overflow-y-auto pb-2 pr-1">
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={restaurant ? "grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3" : "grid gap-2 sm:grid-cols-2 xl:grid-cols-3"}>
               {items.slice(0, 80).map((item, index) => {
                 const lines = cart.filter((row) => row.item.id === item.id);
                 const inCart = lines.length > 0;
@@ -1113,6 +1114,84 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 const out     = left === 0 && !inCart;
                 const stock   = stockTone(item, boxWords);
                 const retailMeta = [item.size, garmentLabel(item.garment_type)].filter(Boolean).join(" · ");
+                const portion = !retailMeta && item.variant && item.variant !== item.product ? item.variant : "";
+                if (restaurant) {
+                  const photo = restaurantPhoto(item.product, item.image);
+                  return (
+                    <article
+                      key={item.id}
+                      style={{ animationDelay: `${Math.min(index, 14) * 55}ms` }}
+                      className={`rest-card flex flex-col overflow-hidden rounded-3xl border bg-white ${
+                        inCart ? "is-in border-amber-400" : "border-orange-100"
+                      } ${selectedId === item.id ? "is-picked" : ""} ${out ? "opacity-60" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(item.id)}
+                        className="relative block w-full text-left"
+                      >
+                        <span className="relative block aspect-[4/3] overflow-hidden bg-orange-50">
+                          {photo ? (
+                            <img src={photo} alt="" className="rest-photo h-full w-full object-cover" />
+                          ) : (
+                            <span className="grid h-full place-items-center font-display text-6xl text-orange-300">
+                              {(item.product || "?")[0].toUpperCase()}
+                            </span>
+                          )}
+                          <span className="rest-shine" />
+                          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-4 pt-16">
+                            <span className="block font-display text-2xl font-bold leading-tight text-white">{item.product}</span>
+                            {portion ? (
+                              <span className="mt-1 inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-sm font-bold text-white backdrop-blur-sm">
+                                {portion}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="rest-price absolute right-3 top-3 rounded-2xl bg-white/95 px-3 py-1.5 font-display text-2xl font-bold text-orange-950 shadow-lg">
+                            {rs(item.selling_price)}
+                          </span>
+                          {inCart ? (
+                            <span className="rest-qty absolute left-3 top-3 grid h-12 min-w-12 place-items-center rounded-2xl bg-orange-500 px-2 text-lg font-bold text-white shadow-lg">
+                              {fmtQty(inQty)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                      <div className={`px-3 py-3 ${inCart ? "bg-orange-50" : "bg-white"}`}>
+                        {out ? (
+                          <p className="py-2 text-center text-base font-bold text-red-600">Out of stock</p>
+                        ) : left === 0 ? (
+                          <p className="py-2 text-center text-base font-bold text-surface-600">All of these are on this bill</p>
+                        ) : inCart && pieceLine ? (
+                          <div className="flex items-center gap-2">
+                            <QtyControl
+                              value={pieceLine.qty}
+                              min={0}
+                              max={max ?? undefined}
+                              onChange={(qty) => setQty(item.id, qty, "piece")}
+                            />
+                            <button
+                              type="button"
+                              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-red-500 hover:bg-red-50"
+                              onClick={() => removeLine(item.id, "piece")}
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="rest-add flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-orange-950 text-base font-bold text-white"
+                            onClick={() => addItem(item)}
+                          >
+                            <Plus size={18} />
+                            Add
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                }
                 return (
                   <article
                     key={item.id}
