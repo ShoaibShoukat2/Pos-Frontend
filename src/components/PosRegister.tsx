@@ -36,7 +36,7 @@ import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { RestaurantPos } from "@/components/restaurant/RestaurantPos";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
-import { applyInvoiceChoice } from "@/lib/invoiceChoice";
+import { applyInvoiceChoice, readInvoiceChoice, saveInvoiceChoice } from "@/lib/invoiceChoice";
 import { hasFeature } from "@/lib/plan";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
 import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
@@ -51,6 +51,7 @@ import type {
   OwnerOverview,
   PosCatalogItem,
   PosCustomer,
+  InvoiceSettings,
   PosSale,
   PosSalePayload,
   PosSaleReturn,
@@ -149,6 +150,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const holdTicketSave = useRef(true);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
+  const [paperSize, setPaperSize] = useState<InvoiceSettings["paper_size"]>(() => readInvoiceChoice(true)?.paper_size || "80mm");
+  const seenSales = useRef(new Map<string, PosSale>());
   const [paperOut, setPaperOut] = useState(false);
   const [paidFlash, setPaidFlash] = useState(0);
   const paperTimer = useRef<number | null>(null);
@@ -719,6 +722,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         sale.lines && sale.lines.length
           ? sale
           : slipFromCart(sale.number, applied, money(dueTotal - applied));
+      rememberSale(preview);
       setViewSale(preview);
       setViewOpen(false);
       if (printEverySale) parkSlip(preview, tendered);
@@ -743,6 +747,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         setSnapshot(nextSnap);
         await saveSnapshot(shopKey, nextSnap);
         const localSlip = slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied));
+        rememberSale(localSlip);
         setViewSale(localSlip);
         setViewOpen(false);
         if (printEverySale) parkSlip(localSlip, tendered);
@@ -859,9 +864,21 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     setMessage(`Print is on. Invoices will print on ${chosen.name}.`);
   }
 
+  function choosePaper(size: InvoiceSettings["paper_size"]) {
+    setPaperSize(size);
+    const allowDesigns = hasFeature(user, "invoice_designs");
+    const prev = readInvoiceChoice(allowDesigns);
+    saveInvoiceChoice({ design: prev?.design || "classic", paper_size: size });
+  }
+
   function invoiceForSlip() {
-    if (!isCashier(user)) return snapshot?.invoice;
-    return applyInvoiceChoice(snapshot?.invoice, hasFeature(user, "invoice_designs")) || snapshot?.invoice;
+    const allowDesigns = hasFeature(user, "invoice_designs");
+    const chosen = (isCashier(user) ? applyInvoiceChoice(snapshot?.invoice, allowDesigns) : snapshot?.invoice) || snapshot?.invoice;
+    return {
+      ...(chosen || {}),
+      design: allowDesigns ? chosen?.design || "classic" : "classic",
+      paper_size: paperSize,
+    } as InvoiceSettings;
   }
 
   async function sendSlipToPrinter() {
@@ -906,7 +923,28 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     setMessage("Sale saved.");
   }
 
-  async function openInvoice(id?: string) {
+  function rememberSale(sale: PosSale) {
+    if (sale.id) seenSales.current.set(sale.id, sale);
+  }
+
+  function peekSale(id: string, preview?: { number?: string; total?: string; customer_name?: string; created_at?: string; payment_method?: string }): PosSale {
+    return {
+      id,
+      number: preview?.number || "Invoice",
+      client_uuid: "",
+      total: preview?.total || "0",
+      paid_amount: preview?.total || "0",
+      due_amount: "0",
+      discount_total: "0",
+      loyalty_earned: "0",
+      payment_method: preview?.payment_method,
+      customer_name: preview?.customer_name,
+      sold_at: preview?.created_at,
+      created_at: preview?.created_at,
+    };
+  }
+
+  async function openInvoice(id?: string, preview?: { number?: string; total?: string; customer_name?: string; created_at?: string; payment_method?: string }) {
     if (!id) {
       if (cartRef.current.length > 0) {
         setViewOpen(false);
@@ -915,10 +953,14 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       return;
     }
     setBillOpen(false);
+    const known = seenSales.current.get(id);
+    setViewSale(known || peekSale(id, preview));
+    setViewOpen(true);
+    if (known?.lines && known.lines.length > 0) return;
     try {
       const sale = await api<PosSale>(`/api/pos/sales/${id}/`);
+      rememberSale(sale);
       setViewSale(sale);
-      setViewOpen(true);
     } catch {
       setError("Could not open that invoice.");
     }
@@ -1135,13 +1177,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           customerId={customerId}
           setCustomerId={setCustomerId}
           recentSales={recentSales}
+          paperSize={paperSize}
+          onPaperSize={choosePaper}
           onCamera={() => setCameraOpen(true)}
           onReturn={() => openReturn()}
           officeHref={officeHref}
           onLogout={logout}
           canViewInvoice={cart.length > 0}
           onViewInvoice={() => openInvoice()}
-          onViewOrder={(id) => { openInvoice(id).catch(() => setError("Could not open that invoice.")); }}
+          onViewOrder={(sale) => { openInvoice(sale.id, sale).catch(() => setError("Could not open that invoice.")); }}
         />
         <ReceiptReview
           open={viewOpen || billOpen}
@@ -1149,6 +1193,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           shop={snapshot?.shop}
           invoice={invoiceForSlip()}
           tendered={viewOpen && viewSale ? num(viewSale.paid_amount) : liveBill ? num(liveBill.total) : null}
+          onPaperSize={choosePaper}
           onClose={() => { setViewOpen(false); setBillOpen(false); }}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>

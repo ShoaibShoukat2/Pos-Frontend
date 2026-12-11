@@ -521,6 +521,7 @@ export function ReceiptReview({
   invoice,
   tendered,
   autoPrint,
+  onPaperSize,
   onClose,
 }: {
   open: boolean;
@@ -529,19 +530,24 @@ export function ReceiptReview({
   invoice?: InvoiceSettings | null;
   tendered?: number | null;
   autoPrint?: boolean;
+  onPaperSize?: (size: InvoiceSettings["paper_size"]) => void;
   onClose: () => void;
 }) {
   const [design, setDesign] = useState<InvoiceDesign>(designOf(invoice));
+  const [paper, setPaper] = useState<InvoiceSettings["paper_size"]>(invoice?.paper_size || "80mm");
   const [urduSlip, setUrduSlip] = useState(false);
-  const printed = { ...(invoice || {}), design } as InvoiceSettings;
-  const wide = printed.paper_size === "A4" || design === "formal";
+  const printed = { ...(invoice || {}), design, paper_size: paper } as InvoiceSettings;
+  const wide = paper === "A4" || design === "formal";
 
   useEffect(() => {
-    if (open) {
-      setDesign(designOf(invoice));
-      setUrduSlip(false);
-    }
-  }, [open, invoice]);
+    if (!open) return;
+    setDesign(designOf(invoice));
+    setPaper(invoice?.paper_size || "80mm");
+  }, [open, invoice?.design, invoice?.paper_size]);
+
+  useEffect(() => {
+    if (open) setUrduSlip(false);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !sale || !autoPrint) return;
@@ -556,7 +562,7 @@ export function ReceiptReview({
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-ink-950/50 p-0 sm:items-start sm:p-4">
       <div
-        className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:mt-8 sm:rounded-2xl ${
+        className={`invoice-pop flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:mt-8 sm:rounded-2xl ${
           wide ? "sm:max-w-[min(52rem,calc(100vw-2rem))]" : "sm:max-w-[min(28rem,calc(100vw-2rem))]"
         }`}
       >
@@ -572,6 +578,21 @@ export function ReceiptReview({
 
         {/* Design + language toggles */}
         <div className="receipt-no-print flex flex-wrap items-center gap-2 border-b border-paper-200 px-4 py-3">
+          {(["58mm", "80mm", "A4"] as const).map((size) => (
+            <button
+              key={size}
+              type="button"
+              onClick={() => {
+                setPaper(size);
+                onPaperSize?.(size);
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                paper === size ? "bg-ink-950 text-paper-50" : "bg-paper-100 text-ink-800"
+              }`}
+            >
+              {size}
+            </button>
+          ))}
           {INVOICE_DESIGNS.map((item) => (
             <button
               key={item.id}
@@ -609,7 +630,11 @@ export function ReceiptReview({
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-paper-50 px-3 py-4">
           <div id="receipt-print-root" className="mx-auto">
-            <ReceiptSlip sale={sale} shop={shop} invoice={printed} tendered={tendered} urdu={urduSlip} />
+            {sale.lines ? (
+              <ReceiptSlip sale={sale} shop={shop} invoice={printed} tendered={tendered} urdu={urduSlip} />
+            ) : (
+              <p className="py-10 text-center text-sm font-semibold text-ink-700/60">Opening invoice…</p>
+            )}
           </div>
         </div>
         <div className="receipt-no-print grid grid-cols-2 gap-2 border-t border-paper-200 p-3">

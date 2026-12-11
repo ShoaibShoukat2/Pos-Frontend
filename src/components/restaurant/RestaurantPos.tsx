@@ -96,6 +96,8 @@ export function RestaurantPos({
   customerId,
   setCustomerId,
   recentSales,
+  paperSize,
+  onPaperSize,
   onCamera,
   onReturn,
   officeHref,
@@ -147,13 +149,15 @@ export function RestaurantPos({
   customerId: string;
   setCustomerId: (id: string) => void;
   recentSales: RecentSale[];
+  paperSize: "80mm" | "58mm" | "A4";
+  onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
   onCamera: () => void;
   onReturn: () => void;
   officeHref: string;
   onLogout: () => void;
   canViewInvoice: boolean;
   onViewInvoice: () => void;
-  onViewOrder: (id: string) => void;
+  onViewOrder: (sale: RecentSale) => void;
 }) {
   const [pane, setPane] = useState<"menu" | "orders">("menu");
   const [page, setPage] = useState(1);
@@ -237,6 +241,8 @@ export function RestaurantPos({
       onClose={() => setOrderOpen(false)}
       canViewInvoice={canViewInvoice}
       onViewInvoice={onViewInvoice}
+      paperSize={paperSize}
+      onPaperSize={onPaperSize}
     />
   );
 
@@ -338,7 +344,7 @@ export function RestaurantPos({
             </div>
 
             {pane === "orders" ? (
-              <OrdersPane sales={recentSales} onView={onViewOrder} />
+              <OrdersPane sales={recentSales} onView={onViewOrder} paperSize={paperSize} onPaperSize={onPaperSize} />
             ) : (
               <>
                 <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -537,6 +543,8 @@ function OrderPanel({
   onClose,
   canViewInvoice,
   onViewInvoice,
+  paperSize,
+  onPaperSize,
 }: {
   lines: Line[];
   subtotal: number;
@@ -574,6 +582,8 @@ function OrderPanel({
   onClose: () => void;
   canViewInvoice: boolean;
   onViewInvoice: () => void;
+  paperSize: "80mm" | "58mm" | "A4";
+  onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
 }) {
   const tendered = money(payAmount || 0);
   const change = money(tendered - total);
@@ -668,6 +678,7 @@ function OrderPanel({
           <span className="text-sm font-bold">Total Amount</span>
           <span className="font-display text-2xl font-bold">{rs(total)}</span>
         </div>
+        <InvoiceSize paperSize={paperSize} onPaperSize={onPaperSize} />
 
         {noteOpen ? (
           <textarea
@@ -789,33 +800,102 @@ function OrderPanel({
   );
 }
 
-function OrdersPane({ sales, onView }: { sales: RecentSale[]; onView: (id: string) => void }) {
+const PAPER_SIZES = ["58mm", "80mm", "A4"] as const;
+
+function InvoiceSize({
+  paperSize,
+  onPaperSize,
+  light = false,
+}: {
+  paperSize: "80mm" | "58mm" | "A4";
+  onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
+  light?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className={`text-xs font-bold uppercase tracking-wide ${light ? "text-white/70" : "text-slate-400"}`}>Invoice size</span>
+      <div className="flex gap-1">
+        {PAPER_SIZES.map((size) => {
+          const on = paperSize === size;
+          return (
+            <button
+              key={size}
+              type="button"
+              onClick={() => onPaperSize(size)}
+              className={`h-8 rounded-full px-3 text-xs font-bold transition ${
+                on
+                  ? "bg-[#2a1458] text-white"
+                  : light
+                    ? "bg-white/10 text-white hover:bg-white/20"
+                    : "bg-[#f6f3ee] text-[#2a1458] hover:bg-[#efe8dc]"
+              }`}
+            >
+              {size === "A4" ? "A4" : size}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function OrdersPane({
+  sales,
+  onView,
+  paperSize,
+  onPaperSize,
+}: {
+  sales: RecentSale[];
+  onView: (sale: RecentSale) => void;
+  paperSize: "80mm" | "58mm" | "A4";
+  onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
+}) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <h2 className="font-display text-2xl font-bold text-[#1c1233]">Orders</h2>
-      <p className="mt-1 text-sm text-slate-500">Sales saved on this counter.</p>
+      <div className="order-head flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-[#1c1233]">Orders</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            {sales.length === 0 ? "No bills yet on this counter." : `${sales.length} saved ${sales.length === 1 ? "bill" : "bills"}. Tap the invoice icon to open it.`}
+          </p>
+        </div>
+        <InvoiceSize paperSize={paperSize} onPaperSize={onPaperSize} />
+      </div>
       {sales.length === 0 ? (
-        <p className="py-16 text-center text-sm font-semibold text-slate-400">No orders yet.</p>
+        <div className="order-card mt-8 grid place-items-center rounded-[28px] bg-white px-6 py-16 text-center shadow-[0_16px_40px_-24px_rgba(42,20,88,0.55)]">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-[#f6f3ee] text-[#4c1d95]">
+            <ClipboardList size={28} />
+          </span>
+          <p className="mt-4 font-display text-xl font-bold">Waiting for the first order</p>
+          <p className="mt-1 max-w-sm text-sm text-slate-500">Completed payments show up here. The invoice icon opens that bill straight away.</p>
+        </div>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {sales.map((sale) => (
-            <article key={sale.id} className="rounded-[22px] bg-white p-4 shadow-[0_16px_40px_-24px_rgba(42,20,88,0.55)]">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#4c1d95]">{sale.number}</p>
-              <p className="mt-1 font-bold">{sale.customer_name || "Walk-in"}</p>
-              <p className="mt-2 font-display text-2xl font-bold">{rs(sale.total)}</p>
-              <p className="mt-1 text-xs text-slate-500">
+          {sales.map((sale, index) => (
+            <article
+              key={sale.id}
+              className="order-card group rounded-[22px] bg-white p-4 shadow-[0_16px_40px_-24px_rgba(42,20,88,0.55)]"
+              style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[#4c1d95]">{sale.number}</p>
+                  <p className="mt-1 truncate font-bold">{sale.customer_name || "Walk-in"}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onView(sale)}
+                  className="order-eye grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#2a1458] text-[#e8b931] shadow-lg"
+                  aria-label={`View invoice ${sale.number}`}
+                >
+                  <Eye size={18} />
+                </button>
+              </div>
+              <p className="mt-3 font-display text-3xl font-bold">{rs(sale.total)}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-500">
                 {sale.payment_method || "Sale"}
                 {sale.created_at ? ` · ${new Date(sale.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
               </p>
-              <button
-                type="button"
-                onClick={() => onView(sale.id)}
-                className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-[#f6f3ee] px-3 text-sm font-bold text-[#2a1458]"
-                aria-label={`View invoice ${sale.number}`}
-              >
-                <Eye size={15} />
-                Invoice
-              </button>
             </article>
           ))}
         </div>
