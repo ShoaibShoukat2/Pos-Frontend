@@ -1,17 +1,21 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ScanLine, Search, X } from "lucide-react";
 
 import { CameraScan } from "@/components/CameraScan";
 import { Modal, PageHeader } from "@/components/ui";
 import { api, asList } from "@/lib/api";
+import { isRestaurant, useAuth } from "@/lib/auth";
 import { rs } from "@/lib/money";
 import type { PosCatalogItem } from "@/lib/types";
 
 type Result = PosCatalogItem & { found: true } | { found: false; query: string };
 
 export default function PriceCheckPage() {
+  const { user } = useAuth();
+  const router = useRouter();
   const [query, setQuery]       = useState("");
   const [result, setResult]     = useState<Result | null>(null);
   const [loading, setLoading]   = useState(false);
@@ -19,7 +23,10 @@ export default function PriceCheckPage() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-focus on mount
+  useEffect(() => {
+    if (isRestaurant(user)) router.replace("/dashboard");
+  }, [user, router]);
+
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -69,6 +76,8 @@ export default function PriceCheckPage() {
     setCameraOpen(false);
     lookup(code);
   }
+
+  if (isRestaurant(user)) return null;
 
   return (
     <div className="mx-auto max-w-xl">

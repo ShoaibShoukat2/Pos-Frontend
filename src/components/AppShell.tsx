@@ -89,7 +89,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       isPharmacy(user) && item.href === "/products" ? { ...item, href: "/pharmacy" } : item
     ))
     .filter((item) => item.href !== "/services" || (!isPharmacy(user) && !isGeneralRetail(user) && !isRestaurant(user)))
-    .filter((item) => item.href !== "/promotions" || !isPharmacy(user))
+    .filter((item) => item.href !== "/promotions" || (!isPharmacy(user) && !isRestaurant(user)))
+    .filter((item) => item.href !== "/price-check" || !isRestaurant(user))
     .filter((item) => item.href !== "/pharmacy/shelves" || isPharmacy(user))
     .filter((item) => !isCashier(user) || CASHIER_LINKS.has(item.href))
     .filter((item) => !item.feature || hasFeature(user, item.feature));

@@ -28,7 +28,7 @@ import {
 import { CameraScan } from "@/components/CameraScan";
 import { HardwareSetup, HardwareStatus, HardwareToasts } from "@/components/HardwareBar";
 import { QrImage } from "@/components/QrImage";
-import { PrintInvoiceToggle, ReceiptSlip, type InvoiceDesign } from "@/components/ReceiptSlip";
+import { PrintInvoiceToggle, ReceiptReview, ReceiptSlip, type InvoiceDesign } from "@/components/ReceiptSlip";
 import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
@@ -112,6 +112,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnQuery, setReturnQuery] = useState("");
   const [slip, setSlip] = useState<PosSale | null>(null);
+  const [viewSale, setViewSale] = useState<PosSale | null>(null);
+  const [viewOpen, setViewOpen] = useState(false);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
   const [paperOut, setPaperOut] = useState(false);
@@ -637,6 +639,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         sale.lines && sale.lines.length
           ? sale
           : slipFromCart(sale.number, applied, money(dueTotal - applied));
+      setViewSale(preview);
+      setViewOpen(false);
       if (printEverySale) parkSlip(preview, tendered);
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
@@ -657,15 +661,12 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         const nextSnap = { ...snapshot, catalog: nextCatalog };
         setSnapshot(nextSnap);
         await saveSnapshot(shopKey, nextSnap);
-        if (printEverySale) {
-          parkSlip(slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied)), tendered);
-        }
+        const localSlip = slipFromCart(`LOCAL-${Date.now().toString().slice(-6)}`, applied, money(dueTotal - applied));
+        setViewSale(localSlip);
+        setViewOpen(false);
+        if (printEverySale) parkSlip(localSlip, tendered);
         setOnline(false);
-        setMessage(
-          printEverySale
-            ? "Sale saved on this counter and the invoice was sent to the printer. It will sync when the line is back."
-            : "Sale saved on this counter. It will sync when the line is back.",
-        );
+        setMessage("Sale saved on this counter. It will sync when the line is back.");
         dropSold(cart);
         setPayAmount("");
         setTicketOpen(false);
@@ -731,19 +732,26 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setPendingPrintId(null);
       return;
     }
-    document.body.classList.add("printing-receipt");
-    document.body.dataset.receiptPaper = paper;
-    window.print();
-    document.body.classList.remove("printing-receipt");
-    delete document.body.dataset.receiptPaper;
-    setMessage("Sale saved. Invoice sent to the printer.");
-    flashPaper();
+    setMessage("Sale saved.");
     setSlip(null);
     setPendingPrintId(null);
   }
 
+  async function openInvoice(id?: string) {
+    if (!id) {
+      if (viewSale) setViewOpen(true);
+      return;
+    }
+    try {
+      const sale = await api<PosSale>(`/api/pos/sales/${id}/`);
+      setViewSale(sale);
+      setViewOpen(true);
+    } catch {
+      setError("Could not open that invoice.");
+    }
+  }
+
   function saleSavedNote(number: string) {
-    if (printEverySale) return `Sale ${number} saved. Invoice sent to the printer.`;
     return `Sale ${number} saved.`;
   }
 
@@ -959,6 +967,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           onReturn={() => openReturn()}
           officeHref={officeHref}
           onLogout={logout}
+          canViewInvoice={Boolean(viewSale)}
+          onViewInvoice={() => openInvoice()}
+          onViewOrder={(id) => { openInvoice(id).catch(() => setError("Could not open that invoice.")); }}
+        />
+        <ReceiptReview
+          open={viewOpen}
+          sale={viewSale}
+          shop={snapshot?.shop}
+          invoice={snapshot?.invoice}
+          tendered={viewSale ? num(viewSale.paid_amount) : null}
+          onClose={() => setViewOpen(false)}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan

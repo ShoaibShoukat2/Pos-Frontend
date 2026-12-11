@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Badge, Button, Empty, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, asList, fieldErrors } from "@/lib/api";
-import { isPharmacy, useAuth } from "@/lib/auth";
+import { isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
 import type { Category, Promotion } from "@/lib/types";
 
 const blank = {
@@ -36,7 +36,7 @@ export default function PromotionsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isPharmacy(user)) router.replace("/dashboard");
+    if (isPharmacy(user) || isRestaurant(user)) router.replace("/dashboard");
   }, [user, router]);
 
   async function load() {
@@ -110,7 +110,7 @@ export default function PromotionsPage() {
     return `Rs ${row.value}`;
   }
 
-  if (isPharmacy(user)) return null;
+  if (isPharmacy(user) || isRestaurant(user)) return null;
 
   return (
     <div>

@@ -18,6 +18,7 @@ import {
   QrCode,
   RotateCcw,
   Salad,
+  Eye,
   Search,
   Settings,
   ShoppingCart,
@@ -99,6 +100,9 @@ export function RestaurantPos({
   onReturn,
   officeHref,
   onLogout,
+  canViewInvoice,
+  onViewInvoice,
+  onViewOrder,
 }: {
   shopName: string;
   cashierName: string;
@@ -147,6 +151,9 @@ export function RestaurantPos({
   onReturn: () => void;
   officeHref: string;
   onLogout: () => void;
+  canViewInvoice: boolean;
+  onViewInvoice: () => void;
+  onViewOrder: (id: string) => void;
 }) {
   const [pane, setPane] = useState<"menu" | "orders">("menu");
   const [page, setPage] = useState(1);
@@ -228,6 +235,8 @@ export function RestaurantPos({
       customerId={customerId}
       setCustomerId={setCustomerId}
       onClose={() => setOrderOpen(false)}
+      canViewInvoice={canViewInvoice}
+      onViewInvoice={onViewInvoice}
     />
   );
 
@@ -329,7 +338,7 @@ export function RestaurantPos({
             </div>
 
             {pane === "orders" ? (
-              <OrdersPane sales={recentSales} />
+              <OrdersPane sales={recentSales} onView={onViewOrder} />
             ) : (
               <>
                 <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -523,6 +532,8 @@ function OrderPanel({
   customerId,
   setCustomerId,
   onClose,
+  canViewInvoice,
+  onViewInvoice,
 }: {
   lines: Line[];
   subtotal: number;
@@ -558,6 +569,8 @@ function OrderPanel({
   customerId: string;
   setCustomerId: (id: string) => void;
   onClose: () => void;
+  canViewInvoice: boolean;
+  onViewInvoice: () => void;
 }) {
   const tendered = money(payAmount || 0);
   const change = money(tendered - total);
@@ -569,6 +582,11 @@ function OrderPanel({
           Current Order
         </p>
         <div className="flex items-center gap-1">
+          {canViewInvoice ? (
+            <button type="button" onClick={onViewInvoice} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10" aria-label="View invoice">
+              <Eye size={16} />
+            </button>
+          ) : null}
           <button type="button" onClick={clearCart} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Clear order">
             <Trash2 size={16} />
           </button>
@@ -767,7 +785,7 @@ function OrderPanel({
   );
 }
 
-function OrdersPane({ sales }: { sales: RecentSale[] }) {
+function OrdersPane({ sales, onView }: { sales: RecentSale[]; onView: (id: string) => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <h2 className="font-display text-2xl font-bold text-[#1c1233]">Orders</h2>
@@ -785,6 +803,15 @@ function OrdersPane({ sales }: { sales: RecentSale[] }) {
                 {sale.payment_method || "Sale"}
                 {sale.created_at ? ` · ${new Date(sale.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
               </p>
+              <button
+                type="button"
+                onClick={() => onView(sale.id)}
+                className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-[#f6f3ee] px-3 text-sm font-bold text-[#2a1458]"
+                aria-label={`View invoice ${sale.number}`}
+              >
+                <Eye size={15} />
+                Invoice
+              </button>
             </article>
           ))}
         </div>

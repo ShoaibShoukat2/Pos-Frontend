@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { Alert, Button, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ApiError, apiBase, fieldErrors, getAccessToken } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isRestaurant, useAuth } from "@/lib/auth";
 import { FEATURE_LABELS, formatCap, hasFeature } from "@/lib/plan";
 import type { Business } from "@/lib/types";
 
@@ -399,7 +399,7 @@ export default function BusinessPage() {
           </Field>
         </div>
 
-        {/* ── Price Checker ────────────────────────────────────────────────── */}
+        {isRestaurant(user) ? null : (
         <div className="card p-6">
           <h2 className="mb-1 font-medium text-surface-900">Public price checker</h2>
           <p className="mb-5 text-sm text-surface-400">
@@ -478,6 +478,7 @@ export default function BusinessPage() {
             </p>
           )}
         </div>
+        )}
 
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={pending}>
