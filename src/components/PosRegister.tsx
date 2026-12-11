@@ -111,6 +111,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slip, setSlip] = useState<PosSale | null>(null);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
+  const [paperOut, setPaperOut] = useState(false);
+  const paperTimer = useRef<number | null>(null);
   const [mobileTab, setMobileTab] = useState<"products" | "ticket" | "pay">("products");
   const [landed, setLanded] = useState<{ key: string; name: string; detail: string; at: number } | null>(null);
   const landTimer = useRef<number | null>(null);
@@ -675,6 +677,12 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     }
   }
 
+  function flashPaper() {
+    setPaperOut(true);
+    if (paperTimer.current) window.clearTimeout(paperTimer.current);
+    paperTimer.current = window.setTimeout(() => setPaperOut(false), 2400);
+  }
+
   function allowPrintEverySale(on: boolean) {
     setPrintEverySale(on);
     window.localStorage.setItem("upos_print_every_sale", on ? "1" : "0");
@@ -708,6 +716,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (result?.success) {
         rememberPrinter(result.printer || chosen.name);
         setMessage(`Invoice printed on ${result.printer || chosen.name}.`);
+        flashPaper();
       } else {
         setMessage(result?.reason || "The printer did not accept the invoice. Check that it is turned on and selected.");
       }
@@ -720,7 +729,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     window.print();
     document.body.classList.remove("printing-receipt");
     delete document.body.dataset.receiptPaper;
-    setMessage("Sale saved. If the invoice did not print, turn the printer on and try again.");
+    setMessage("Sale saved. Invoice sent to the printer.");
+    flashPaper();
     setSlip(null);
     setPendingPrintId(null);
   }
@@ -830,6 +840,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return (
       <div className="relative flex h-full min-h-0 flex-1 flex-col">
         {quietSlip}
+        <PaperOut show={paperOut} />
         <ScanFlash land={landed} />
         <RetailCounter
           landed={landed}
@@ -1711,7 +1722,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           </div>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}{register}</div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-4">{quietSlip}<PaperOut show={paperOut} />{register}</div>
     </div>
   );
 }
@@ -1751,6 +1762,27 @@ function StatPill({
       <p className="text-xs font-bold uppercase tracking-widest text-surface-500">{label}</p>
       <p className={`mt-0.5 font-display text-2xl font-bold leading-tight ${warn ? "text-amber-700" : "text-surface-900"}`}>{value}</p>
       {sub ? <p className={`mt-0.5 text-sm font-semibold ${warn ? "text-amber-700" : "text-surface-600"}`}>{sub}</p> : null}
+    </div>
+  );
+}
+
+function PaperOut({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <div className="pointer-events-none fixed bottom-8 left-1/2 z-[85] -translate-x-1/2" aria-live="polite">
+      <div className="print-scene">
+        <div className="print-paper" aria-hidden>
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="print-body" aria-hidden>
+          <span className="print-led" />
+          <span className="print-mouth" />
+        </div>
+        <p className="print-caption">Invoice out</p>
+      </div>
     </div>
   );
 }
