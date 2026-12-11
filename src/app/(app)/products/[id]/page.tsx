@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
+import { restaurantPhoto } from "@/lib/restaurantMenu";
 import { isElectronics, useAuth } from "@/lib/auth";
 import type { Brand, Category, Product } from "@/lib/types";
 
@@ -128,8 +129,8 @@ export default function ProductDetailPage() {
           </div>
         }
       />
-      {product.image ? (
-        <img src={product.image} alt="" className="mb-6 h-48 w-48 rounded-2xl object-cover" />
+      {restaurantPhoto(product.name, product.image) ? (
+        <img src={restaurantPhoto(product.name, product.image)} alt="" className="mb-6 h-48 w-48 rounded-2xl object-cover" />
       ) : null}
       <div className="mb-6 grid gap-4 md:grid-cols-4">
         {product.item_kind === "service" ? (

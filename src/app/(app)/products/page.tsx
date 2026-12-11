@@ -7,6 +7,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { ListState, Pager, SearchField } from "@/components/DataTable";
 import { Button, Field, Input, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
+import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { ElectronicsInventory } from "@/components/electronics/ElectronicsInventory";
 import { RetailInventory } from "@/components/retail/RetailInventory";
 import { isCashier, isElectronics, isGeneralRetail, useAuth } from "@/lib/auth";
@@ -103,6 +104,19 @@ function CatalogProducts() {
   useEffect(() => {
     loadLookups().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if ((user?.business_type || "").toLowerCase() !== "restaurant") return;
+    if (!user?.is_owner && !user?.permissions?.includes("product.manage")) return;
+    ensureRestaurantMenu()
+      .then((added) => {
+        if (added > 0) {
+          invalidateApiCache("/api/products");
+          products.reload().catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }, [user?.business_type, user?.is_owner]);
 
   function startCreate() {
     setEditing(null);
@@ -292,8 +306,8 @@ function CatalogProducts() {
                     <tr key={row.id} className="border-t border-surface-100 align-top">
                       <td className="px-4 py-3">
                         <Link href={`/products/${row.id}`} className="flex items-center gap-3 font-medium hover:text-brand-600">
-                          {row.image ? (
-                            <img src={row.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                          {restaurantPhoto(row.name, row.image) ? (
+                            <img src={restaurantPhoto(row.name, row.image)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                           ) : null}
                           <span>{row.name}</span>
                         </Link>

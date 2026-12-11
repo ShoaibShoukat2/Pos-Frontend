@@ -32,6 +32,7 @@ import { ReceiptSlip, SlipChoice, SlipPreview, type InvoiceDesign } from "@/comp
 import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
+import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, useAuth } from "@/lib/auth";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
@@ -200,6 +201,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   const load = useCallback(async () => {
     try {
+      if ((user?.business_type || "").toLowerCase() === "restaurant" && (user?.is_owner || user?.permissions?.includes("product.manage"))) {
+        const added = await ensureRestaurantMenu();
+        if (added > 0) setMessage("Restaurant menu added. Rates and photos are on the counter.");
+      }
       const data = await api<PosSnapshot>("/api/pos/snapshot/");
       setSnapshot(data);
       await saveSnapshot(shopKey, data);
@@ -210,7 +215,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (err instanceof NetworkError) setOnline(false);
     }
     refreshQueue();
-  }, [refreshQueue]);
+  }, [refreshQueue, user?.business_type, user?.is_owner, user?.permissions]);
 
   useEffect(() => {
     load();
@@ -1125,9 +1130,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       className="flex flex-1 items-start gap-3 p-3.5 text-left"
                     >
                       {/* Avatar */}
-                      {item.image ? (
+                      {restaurantPhoto(item.product, item.image) ? (
                         <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-100">
-                          <img src={item.image} alt="" className="h-full w-full object-cover" />
+                          <img src={restaurantPhoto(item.product, item.image)} alt="" className="h-full w-full object-cover" />
                           {inCart ? (
                             <span className="absolute bottom-1 right-1 grid h-6 min-w-6 place-items-center rounded-md bg-brand-600 px-1 text-xs font-bold text-white">
                               {fmtQty(inQty)}
