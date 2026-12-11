@@ -415,7 +415,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     catalogKind === "service" ? serviceCount : catalogKind === "product" ? productCount : snapshot?.catalog_total || productCount + serviceCount;
   const lowStock = (snapshot?.catalog || []).filter((row) => row.track_stock && num(row.qty) > 0 && num(row.qty) <= 5).length;
   const outStock = (snapshot?.catalog || []).filter((row) => row.track_stock && num(row.qty) <= 0).length;
-  const shift = snapshot?.open_shift;
   const paid = money(payAmount);
   const change = quote ? money(paid - quote.total) : 0;
   const officeHref = user ? homeFor(user) : "/dashboard";
@@ -645,27 +644,26 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return () => window.clearInterval(tick);
   }, [connectOpen, scanToken, snapshot]);
 
-  async function openDrawer(openingCash: string) {
-    if (!snapshot?.branch?.id) {
-      setError("The shop branch is not loaded yet.");
-      return;
-    }
-    setPending(true);
-    setError("");
-    try {
-      await api("/api/cash-sessions/open/", {
+  async function saveCheckout(body: PosSalePayload) {
+    const post = () =>
+      api<PosSale>("/api/pos/checkout/", {
         method: "POST",
-        body: JSON.stringify({
-          branch: snapshot.branch.id,
-          opening_cash: openingCash || "0",
-        }),
+        body: JSON.stringify(body),
       });
-      await load();
-      setMessage("Cash drawer is open. Cash sales can be saved.");
+    try {
+      return await post();
     } catch (err) {
-      setError(saleErrorText(err) || "Could not open the cash drawer.");
-    } finally {
-      setPending(false);
+      const text = saleErrorText(err).toLowerCase();
+      if (!text.includes("shift") && !text.includes("drawer")) throw err;
+      try {
+        await api("/api/cash-sessions/open/", {
+          method: "POST",
+          body: JSON.stringify({ branch: body.branch, opening_cash: "0" }),
+        });
+      } catch {
+        /* a drawer may already be open */
+      }
+      return post();
     }
   }
 
@@ -709,10 +707,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     };
     await queueSale(payload);
     try {
-      const sale = await api<PosSale>("/api/pos/checkout/", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      const sale = await saveCheckout(payload);
       await markSynced(payload.client_uuid);
       const nextCatalog = catalogAfterSale(snapshot.catalog);
       const nextSnap = { ...snapshot, catalog: nextCatalog };
@@ -1108,9 +1103,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           pending={pending}
           error={error}
           message={message}
-          shiftOpen={Boolean(shift)}
           onCamera={() => setCameraOpen(true)}
-          onOpenShift={openDrawer}
           printOn={printEverySale}
           onPrint={allowPrintEverySale}
         />
@@ -1169,8 +1162,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           pending={pending}
           error={error}
           message={message}
-          shiftOpen={Boolean(shift)}
-          onOpenShift={(opening) => { openDrawer(opening).catch(() => setError("Could not open the cash drawer.")); }}
           printOn={printEverySale}
           onPrint={allowPrintEverySale}
           customers={snapshot?.customers || []}
@@ -1258,12 +1249,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               label={boxWords ? "Sales today" : "Today"}
               value={rs(todaySales)}
               sub={boxWords ? `${todayOrders} bills` : `${todayOrders} orders`}
-            />
-            <StatPill
-              label={boxWords ? "Cash drawer" : "Cash shift"}
-              value={shift ? "Open" : "Closed"}
-              sub={shift ? rs(shift.expected_cash) : boxWords ? "Open the drawer" : "Open drawer first"}
-              warn={!shift}
             />
             <StatPill
               label={boxWords ? "Products" : "Items"}
@@ -1898,11 +1883,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 </div>
 
                 {/* Warnings / feedback */}
-                {payMethod === "cash" && !shift ? (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                    {boxWords ? "Cash drawer is closed. Open it, or use card or bank." : "No open cash shift. Open one first, or pay by card/bank."}
-                  </div>
-                ) : null}
                 {error ? (
                   <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
                     {error}
@@ -1999,13 +1979,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
             </p>
           </div>
           <div className="flex min-w-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${
-                shift ? "bg-emerald-500/20 text-emerald-200" : "bg-amber-500/20 text-amber-100"
-              }`}
-            >
-              {shift ? (boxWords ? "Drawer open" : `Shift ${shift.number}`) : boxWords ? "Drawer closed" : "No shift"}
-            </span>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${
                 online ? "bg-emerald-500/20 text-emerald-200" : "bg-amber-500/20 text-amber-100"

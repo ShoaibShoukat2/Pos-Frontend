@@ -57,7 +57,7 @@ export default function ExpensesPage() {
       <PageHeader
         eyebrow="Module 11"
         title="Expenses"
-        description="Rent, electricity, salaries and the rest. Cash expenses leave the open drawer."
+        description="Rent, electricity, salaries and the rest."
         action={<Button onClick={() => setOpen(true)}>Add expense</Button>}
       />
       <ListState loading={list.loading} count={list.count} emptyTitle="No expenses yet" cols={5}>

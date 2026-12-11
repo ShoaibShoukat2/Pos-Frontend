@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Banknote, LayoutDashboard, LogOut, Monitor, Receipt, RotateCcw, Search, UserCircle } from "lucide-react";
+import { LayoutDashboard, LogOut, Monitor, Receipt, RotateCcw, Search, UserCircle } from "lucide-react";
 
 import { ScreenLoader } from "@/components/dashboard/motion";
 import { FounderCredit } from "@/components/FounderCredit";
@@ -17,7 +17,6 @@ const NAV = [
   { href: "/cashier/returns", label: "Returns", icon: RotateCcw },
   { href: "/cashier/lookup", label: "Find to sell", icon: Search },
   { href: "/customers", label: "Customers", icon: UserCircle },
-  { href: "/cash", label: "Cash drawer", icon: Banknote },
 ];
 
 const BOTTOM = NAV.slice(0, 4);

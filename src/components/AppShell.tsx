@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  Banknote,
   Building2,
   FileText,
   LayoutDashboard,
@@ -50,7 +49,6 @@ const NAV: { href: string; label: string; icon: typeof LayoutDashboard; perm: st
   { href: "/purchases",         label: "Purchases",     icon: ShoppingBag,     perm: "purchase.view",         feature: "purchases" },
   { href: "/suppliers",         label: "Suppliers",     icon: Truck,           perm: "supplier.view",         feature: "purchases" },
   { href: "/expenses",          label: "Expenses",      icon: Receipt,         perm: "expense.view",          feature: "expenses" },
-  { href: "/cash",              label: "Cash drawer",   icon: Banknote,        perm: "cash.drawer",           feature: null },
   { href: "/settings/business", label: "Business",      icon: Building2,       perm: "business.view",         feature: null },
   { href: "/settings/invoice",  label: "Invoices",      icon: FileText,        perm: "invoice_settings.manage", feature: null },
 ];

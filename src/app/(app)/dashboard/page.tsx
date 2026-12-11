@@ -516,40 +516,6 @@ export default function DashboardPage() {
               ))}
             </ul>
           </div>
-          <div className="card p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl">Cash drawers</h2>
-              <Link href="/cash" className="text-xs text-brand-700 hover:underline">
-                Open or close
-              </Link>
-            </div>
-            {data.open_shifts.length === 0 ? (
-              <p className="mt-4 text-sm text-surface-400">No drawer is open. Open one before taking cash.</p>
-            ) : (
-              <ul className="mt-4 space-y-3 text-sm">
-                {data.open_shifts.map((row) => (
-                  <li key={row.id} className="rounded-xl border border-surface-200 px-3 py-3">
-                    <div className="flex justify-between gap-3">
-                      <span className="font-medium">
-                        {row.number}
-                        <span className="block text-xs font-normal text-surface-400">
-                          {row.opened_by}
-                        </span>
-                      </span>
-                      <Badge tone="good">Open</Badge>
-                    </div>
-                    <div className="mt-2 flex justify-between text-xs text-surface-400">
-                      <span>Sales cash {rs(row.sales_cash)}</span>
-                      <span>Expected {rs(row.expected_cash)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-4 text-xs text-surface-400">
-              Catalog: {data.products} products · {data.variants} item codes · {data.suppliers} suppliers
-            </p>
-          </div>
         </div>
       ) : null}
     </div>
@@ -577,7 +543,6 @@ function RestaurantHome({
 }) {
   const dishes = (data?.top_products || []).slice(0, 5);
   const orders = (data?.recent_sales || []).slice(0, 8);
-  const drawer = data?.open_shifts?.[0];
   return (
     <div className="dash-stage space-y-5">
       <DashRefresh active={loading && !!data} />
@@ -663,13 +628,6 @@ function RestaurantHome({
             </section>
           </div>
 
-          <p className="text-sm text-slate-500">
-            {drawer
-              ? `Cash drawer is open. Expected ${rs(drawer.expected_cash)}.`
-              : "Cash drawer is closed."}
-            {" "}
-            <Link href="/cash" className="font-semibold text-royal-800">Cash drawer</Link>
-          </p>
         </>
       ) : null}
     </div>
@@ -689,7 +647,6 @@ const PIZZA_LINKS = [
   { href: "/pos", label: "Open counter" },
   { href: "/products", label: "Menu" },
   { href: "/customers", label: "Customers" },
-  { href: "/cash", label: "Cash drawer" },
   { href: "/purchases", label: "Ingredients" },
   { href: "/expenses", label: "Expenses" },
   { href: "/reports", label: "Reports" },

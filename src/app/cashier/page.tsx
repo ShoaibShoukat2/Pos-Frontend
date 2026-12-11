@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
-  Banknote,
   CreditCard,
   Keyboard,
   Monitor,
@@ -33,7 +32,6 @@ const ACTIONS = [
   { href: "/cashier/sales", label: "My sales", hint: "Tickets and items you sold", icon: Receipt },
   { href: "/cashier/returns", label: "Returns", hint: "Customer brought an item back", icon: RotateCcw },
   { href: "/cashier/lookup", label: "Find to sell", hint: "Price and item code for the ticket", icon: Search },
-  { href: "/cash", label: "Cash drawer", hint: "Open or close shift", icon: Banknote },
 ];
 
 const MANUAL = [
@@ -68,15 +66,9 @@ const MANUAL = [
     icon: UserCircle,
   },
   {
-    href: "/cash",
-    title: "Open / close cash drawer",
-    hint: "Drawer closed, wrong float, or shift stuck? Fix it here, then go back to POS.",
-    icon: Banknote,
-  },
-  {
     href: "/pos?help=pay",
     title: "Take card or bank instead of cash",
-    hint: "If the drawer will not open, complete the sale with Card or Bank.",
+    hint: "Complete the sale with Card or Bank when the customer is not paying cash.",
     icon: CreditCard,
   },
   {
@@ -174,14 +166,6 @@ export default function CashierDashboardPage() {
           action: "Open POS",
         }
       : null,
-    data && !data.open_shift
-      ? {
-          title: "Cash drawer is closed",
-          detail: "Open a shift before taking cash. Until then, take card or bank on the POS.",
-          href: "/cash",
-          action: "Open drawer",
-        }
-      : null,
   ].filter(Boolean) as { title: string; detail: string; href: string; action: string }[];
 
   return (
@@ -238,19 +222,6 @@ export default function CashierDashboardPage() {
           <div className="card p-4">
             <p className="text-[11px] uppercase tracking-[0.16em] text-ink-700/55">My orders</p>
             <p className="stat-value mt-1.5">{data.orders}</p>
-          </div>
-          <div className="card p-4">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-ink-700/55">Cash drawer</p>
-            <p className="mt-2">
-              <Badge tone={data.open_shift ? "good" : "warn"}>{data.open_shift ? "Open" : "Closed"}</Badge>
-            </p>
-            {data.open_shift ? (
-              <p className="mt-2 text-xs text-ink-700/60">
-                {data.open_shift.number} · expected {rs(data.open_shift.expected_cash)}
-              </p>
-            ) : (
-              <p className="mt-2 text-xs text-ink-700/60">Open a drawer before taking cash.</p>
-            )}
           </div>
           <div className="card p-4">
             <p className="text-[11px] uppercase tracking-[0.16em] text-ink-700/55">Counter</p>

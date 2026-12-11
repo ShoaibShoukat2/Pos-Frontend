@@ -316,7 +316,7 @@ export function SaleReturnPanel({
                 {pending ? "Returning…" : `Return items · ${rs(refundPreview)}`}
               </Button>
               {method === "cash" && refundPreview > 0 ? (
-                <p className="text-xs text-surface-400">Cash refunds need an open drawer. Credit on the ticket is reduced first.</p>
+                <p className="text-xs text-surface-400">Credit on the ticket is reduced first.</p>
               ) : null}
             </>
           )}

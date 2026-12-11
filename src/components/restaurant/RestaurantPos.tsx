@@ -88,8 +88,6 @@ export function RestaurantPos({
   pending,
   error,
   message,
-  shiftOpen,
-  onOpenShift,
   printOn,
   onPrint,
   customers,
@@ -141,8 +139,6 @@ export function RestaurantPos({
   pending: boolean;
   error: string;
   message: string;
-  shiftOpen: boolean;
-  onOpenShift: (openingCash: string) => void;
   printOn: boolean;
   onPrint: (on: boolean) => void;
   customers: PosCustomer[];
@@ -166,8 +162,6 @@ export function RestaurantPos({
   const [noteOpen, setNoteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
-  const [openingCash, setOpeningCash] = useState("0");
-
   useEffect(() => {
     setPage(1);
   }, [category, query, pageSize]);
@@ -229,10 +223,6 @@ export function RestaurantPos({
       pending={pending}
       error={error}
       message={message}
-      shiftOpen={shiftOpen}
-      openingCash={openingCash}
-      setOpeningCash={setOpeningCash}
-      onOpenShift={onOpenShift}
       printOn={printOn}
       onPrint={onPrint}
       customers={customers}
@@ -531,10 +521,6 @@ function OrderPanel({
   pending,
   error,
   message,
-  shiftOpen,
-  openingCash,
-  setOpeningCash,
-  onOpenShift,
   printOn,
   onPrint,
   customers,
@@ -570,10 +556,6 @@ function OrderPanel({
   pending: boolean;
   error: string;
   message: string;
-  shiftOpen: boolean;
-  openingCash: string;
-  setOpeningCash: (value: string) => void;
-  onOpenShift: (openingCash: string) => void;
   printOn: boolean;
   onPrint: (on: boolean) => void;
   customers: PosCustomer[];
@@ -733,22 +715,6 @@ function OrderPanel({
               <p className={`text-sm font-bold ${change < 0 ? "text-red-600" : "text-emerald-700"}`}>
                 {change < 0 ? `Still due ${rs(Math.abs(change))}` : `Change ${rs(change)}`}
               </p>
-            ) : null}
-            {payMethod === "cash" && !shiftOpen ? (
-              <div className="rounded-2xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-                <p>Cash drawer is closed. Open it, or take card or bank.</p>
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={openingCash}
-                    onChange={(event) => setOpeningCash(event.target.value)}
-                    className="h-9 min-w-0 flex-1 rounded-full border border-amber-200 px-3"
-                    aria-label="Opening cash"
-                  />
-                  <button type="button" className="rounded-full bg-[#2a1458] px-3 text-white" onClick={() => onOpenShift(openingCash || "0")}>
-                    Open
-                  </button>
-                </div>
-              </div>
             ) : null}
             <button
               type="button"

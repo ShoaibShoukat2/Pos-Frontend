@@ -69,9 +69,7 @@ type Props = {
   pending: boolean;
   error: string;
   message: string;
-  shiftOpen: boolean;
   onCamera: () => void;
-  onOpenShift: (openingCash: string) => void;
   printOn: boolean;
   onPrint: (on: boolean) => void;
   landed?: { key: string; name: string; detail?: string; at: number } | null;
@@ -107,9 +105,7 @@ export function RetailCounter({
   pending,
   error,
   message,
-  shiftOpen,
   onCamera,
-  onOpenShift,
   printOn,
   onPrint,
   landed,
@@ -117,7 +113,6 @@ export function RetailCounter({
   const [chip, setChip] = useState("");
   const [held, setHeld] = useState<HeldSale[]>([]);
   const [holdsOpen, setHoldsOpen] = useState(false);
-  const [openingCash, setOpeningCash] = useState("0");
   const [shelves, setShelves] = useState<Category[] | null>(null);
 
   useEffect(() => {
@@ -465,28 +460,6 @@ export function RetailCounter({
             })}
           </div>
 
-          {payMethod === "cash" && !shiftOpen ? (
-            <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <p>Cash is saved on the open drawer. Card, UPI and credit do not need it.</p>
-              <div className="mt-2 flex gap-2">
-                <input
-                  value={openingCash}
-                  onChange={(event) => setOpeningCash(event.target.value)}
-                  inputMode="decimal"
-                  className="h-8 w-24 rounded-lg border border-amber-200 bg-white px-2 text-slate-800"
-                  aria-label="Opening cash"
-                />
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => onOpenShift(openingCash)}
-                  className="rounded-lg bg-amber-700 px-2.5 text-xs font-semibold text-white disabled:opacity-60"
-                >
-                  Open drawer
-                </button>
-              </div>
-            </div>
-          ) : null}
           {payMethod === "credit" && !customerId ? (
             <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Pick a customer before selling on credit.</p>
           ) : null}

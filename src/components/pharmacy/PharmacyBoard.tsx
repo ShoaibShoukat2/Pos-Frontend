@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Banknote, Package, Pill, Rows3, ShoppingBag, Users, Wallet } from "lucide-react";
+import { Package, Pill, Rows3, ShoppingBag, Users, Wallet } from "lucide-react";
 
 import { AreaChart, DashHeader, DashNotice, StatCard, StatGrid } from "@/components/dashboard/kit";
 import { DashRefresh, DashSkeleton } from "@/components/dashboard/motion";
@@ -120,7 +120,7 @@ export function PharmacyBoard({
           <StatCard icon={Wallet} tone="hero" label={`${salesWord} sales`} value={rs(data.today_sales)} hint={`${data.orders} bills`} href="/reports" />
           <StatCard icon={ShoppingBag} label="Profit" value={rs(data.today_profit)} href="/reports" />
           <StatCard icon={Users} label="Customers" value={String(data.customers)} hint={num(data.outstanding) > 0 ? `${rs(data.outstanding)} still owed` : "Nothing owed"} href="/customers" />
-          <StatCard icon={Banknote} label="Cash drawer" value={data.open_shifts.length ? "Open" : "Closed"} hint={data.open_shifts.length ? rs(data.open_shifts[0].expected_cash) : "Open it before cash sales"} href="/cash" />
+          <StatCard icon={Pill} label="Medicines" value={summary ? String(summary.medicines) : "—"} href="/pharmacy" />
         </StatGrid>
       ) : null}
 
@@ -196,7 +196,6 @@ export function PharmacyBoard({
           <WorkLink href="/pharmacy" icon={Pill} title="Medicines" detail="Add a medicine, price, batch, and expiry." />
           <WorkLink href="/purchases" icon={Package} title="Purchases" detail="Receive stock from a supplier." />
           <WorkLink href="/customers" icon={Users} title="Customers" detail="Names, credit, and what they still owe." />
-          <WorkLink href="/cash" icon={Banknote} title="Cash drawer" detail="Open the drawer before you take cash." />
         </div>
       </section>
     </div>

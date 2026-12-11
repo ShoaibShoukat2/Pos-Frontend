@@ -99,7 +99,7 @@ export default function CustomerDetailPage() {
 
         <form onSubmit={postPay} className="card grid gap-3 p-5">
           <h2 className="font-display text-xl">Receive payment</h2>
-          <p className="text-sm text-surface-400">Reduces receivable. Cash payments need an open drawer.</p>
+          <p className="text-sm text-surface-400">Reduces what this customer still owes.</p>
           <Field label="Amount"><Input value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} required /></Field>
           <Field label="Method">
             <Select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>
