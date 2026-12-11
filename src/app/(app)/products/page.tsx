@@ -112,7 +112,7 @@ function CatalogProducts() {
       .then((added) => {
         if (added > 0) {
           invalidateApiCache("/api/products");
-          products.reload().catch(() => {});
+          products.reload();
         }
       })
       .catch(() => {});
