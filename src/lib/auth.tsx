@@ -99,15 +99,12 @@ function cashierAllowed(pathname: string) {
   );
 }
 
-function applyBusinessTheme(user: User | null) {
+function applyBusinessTheme(_user: User | null) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  const primary = user?.business_primary_color || "#1b0d3d";
-  const accent  = user?.business_accent_color  || "#2a1458";
-  root.style.setProperty("--brand-primary", primary);
-  root.style.setProperty("--brand-accent", accent);
-  // derive hover shade (slightly lighter) for accent
-  root.style.setProperty("--brand-accent-hover", accent + "dd");
+  root.style.removeProperty("--brand-primary");
+  root.style.removeProperty("--brand-accent");
+  root.style.removeProperty("--brand-accent-hover");
 }
 
 function cacheUser(user: User | null) {

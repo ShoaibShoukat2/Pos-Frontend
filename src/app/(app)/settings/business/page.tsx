@@ -9,17 +9,6 @@ import { isRestaurant, useAuth } from "@/lib/auth";
 import { FEATURE_LABELS, formatCap, hasFeature } from "@/lib/plan";
 import type { Business } from "@/lib/types";
 
-const PRESET_COLORS = [
-  { label: "Indigo",   primary: "#1e293b", accent: "#6366f1" },  // default
-  { label: "Violet",   primary: "#1e1b4b", accent: "#8b5cf6" },
-  { label: "Sky",      primary: "#0c1a2e", accent: "#0ea5e9" },
-  { label: "Emerald",  primary: "#052e16", accent: "#10b981" },
-  { label: "Rose",     primary: "#1c0a0f", accent: "#f43f5e" },
-  { label: "Amber",    primary: "#1c1814", accent: "#d4892a" },  // legacy copper
-  { label: "Slate",    primary: "#0f172a", accent: "#64748b" },
-  { label: "Charcoal", primary: "#18181b", accent: "#a78bfa" },
-];
-
 const empty: Partial<Business> = {
   name: "",
   legal_name: "",
@@ -32,8 +21,6 @@ const empty: Partial<Business> = {
   country: "Pakistan",
   postal_code: "",
   tax_number: "",
-  primary_color: "#1e293b",
-  accent_color: "#6366f1",
   timezone: "Asia/Karachi",
   date_format: "DD/MM/YYYY",
   fiscal_year_start_month: 7,
@@ -82,7 +69,7 @@ export default function BusinessPage() {
       const fields: (keyof Business)[] = [
         "name", "legal_name", "email", "phone", "website", "address",
         "city", "state", "country", "postal_code", "tax_number",
-        "primary_color", "accent_color", "timezone", "date_format",
+        "timezone", "date_format",
         "fiscal_year_start_month", "business_type",
         "price_checker_enabled", "price_checker_slug",
       ];
@@ -140,7 +127,7 @@ export default function BusinessPage() {
       <PageHeader
         eyebrow="Settings"
         title="Business profile"
-        description="Name, logo, colors and contact details."
+        description="Name, logo and contact details."
       />
 
       {user?.package ? (
@@ -173,12 +160,12 @@ export default function BusinessPage() {
           <Alert>{errors.detail}</Alert>
         )}
 
-        {/* ── Logo + Colors ── */}
+        {/* ── Logo ── */}
         <div className="card p-6">
           <h2 className="mb-5 font-medium text-surface-900">Brand</h2>
 
           {/* Logo */}
-          <div className="mb-6 flex items-center gap-5">
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -193,10 +180,7 @@ export default function BusinessPage() {
                   unoptimized
                 />
               ) : (
-                <div
-                  className="flex h-full w-full items-center justify-center text-xl font-bold text-white"
-                  style={{ background: form.accent_color || "#d4892a" }}
-                >
+                <div className="flex h-full w-full items-center justify-center bg-[#2a1458] text-xl font-bold text-white">
                   {initials}
                 </div>
               )}
@@ -226,108 +210,6 @@ export default function BusinessPage() {
             </div>
           </div>
 
-          {/* Color presets */}
-          <div className="mb-4">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-surface-400">
-              Theme preset
-            </p>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {PRESET_COLORS.map((preset) => {
-                const active =
-                  form.primary_color === preset.primary &&
-                  form.accent_color === preset.accent;
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    title={preset.label}
-                    onClick={() => {
-                      set("primary_color", preset.primary);
-                      set("accent_color", preset.accent);
-                    }}
-                    className="group flex flex-col items-center gap-1.5"
-                  >
-                    {/* Color swatch — split diagonal */}
-                    <div
-                      className={`relative h-10 w-10 overflow-hidden rounded-xl border-2 transition ${
-                        active ? "border-surface-900 scale-110" : "border-transparent hover:border-surface-200"
-                      }`}
-                    >
-                      <div
-                        className="absolute inset-0"
-                        style={{ background: preset.primary }}
-                      />
-                      <div
-                        className="absolute bottom-0 right-0 h-5 w-5"
-                        style={{
-                          background: preset.accent,
-                          clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
-                        }}
-                      />
-                    </div>
-                    <span className="text-[10px] text-surface-400 group-hover:text-surface-500">
-                      {preset.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Custom color pickers */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Sidebar color">
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={form.primary_color || "#1c1814"}
-                  onChange={(e) => set("primary_color", e.target.value)}
-                  className="h-10 w-14 cursor-pointer rounded-lg border border-surface-200 p-1"
-                />
-                <code className="text-sm text-surface-400">
-                  {form.primary_color || "#1c1814"}
-                </code>
-              </div>
-            </Field>
-            <Field label="Accent color">
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={form.accent_color || "#d4892a"}
-                  onChange={(e) => set("accent_color", e.target.value)}
-                  className="h-10 w-14 cursor-pointer rounded-lg border border-surface-200 p-1"
-                />
-                <code className="text-sm text-surface-400">
-                  {form.accent_color || "#d4892a"}
-                </code>
-              </div>
-            </Field>
-          </div>
-
-          {/* Live preview strip */}
-          <div
-            className="mt-4 flex items-center gap-3 rounded-xl p-3"
-            style={{ background: form.primary_color || "#1c1814" }}
-          >
-            <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-              style={{ background: form.accent_color || "#d4892a" }}
-            >
-              {initials}
-            </div>
-            <span className="text-sm font-medium text-white/80">
-              {form.name || "Your business"}
-            </span>
-            <div
-              className="ml-auto rounded-lg px-3 py-1 text-xs font-medium"
-              style={{
-                background: form.accent_color || "#d4892a",
-                color: form.primary_color || "#1c1814",
-              }}
-            >
-              Active
-            </div>
-          </div>
         </div>
 
         {/* ── Business info ── */}
