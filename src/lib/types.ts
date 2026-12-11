@@ -396,6 +396,7 @@ export type Product = {
   id: string;
   name: string;
   description: string;
+  image?: string | null;
   category: string | null;
   category_name?: string | null;
   brand: string | null;
@@ -860,6 +861,7 @@ export type PosCatalogItem = {
   product_id: string;
   product: string;
   variant: string;
+  image?: string;
   sku: string;
   barcode: string;
   category: string;

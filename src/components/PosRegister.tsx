@@ -1125,15 +1125,26 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       className="flex flex-1 items-start gap-3 p-3.5 text-left"
                     >
                       {/* Avatar */}
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-bold ${
-                          inCart
-                            ? "bg-brand-600 text-white"
-                            : "bg-surface-100 text-surface-700"
-                        }`}
-                      >
-                        {inCart ? fmtQty(inQty) : (item.product || "?")[0].toUpperCase()}
-                      </div>
+                      {item.image ? (
+                        <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-100">
+                          <img src={item.image} alt="" className="h-full w-full object-cover" />
+                          {inCart ? (
+                            <span className="absolute bottom-1 right-1 grid h-6 min-w-6 place-items-center rounded-md bg-brand-600 px-1 text-xs font-bold text-white">
+                              {fmtQty(inQty)}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : (
+                        <div
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-bold ${
+                            inCart
+                              ? "bg-brand-600 text-white"
+                              : "bg-surface-100 text-surface-700"
+                          }`}
+                        >
+                          {inCart ? fmtQty(inQty) : (item.product || "?")[0].toUpperCase()}
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-2 text-lg font-bold leading-snug text-surface-900">
                           {item.product}

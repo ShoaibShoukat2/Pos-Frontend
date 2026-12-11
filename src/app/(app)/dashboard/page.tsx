@@ -137,7 +137,9 @@ export default function DashboardPage() {
       <DashHeader
         name={firstName}
         subtitle={
-          user?.business_type === "pizza"
+          user?.business_type === "restaurant"
+            ? "BBQ, karahi and sajji are already on the menu with photos and portion rates."
+            : user?.business_type === "pizza"
             ? "Menu, counter, today’s pizzas, cash and staff."
             : electronics
               ? "Inventory for a full box, or the pieces inside that box."
@@ -184,6 +186,7 @@ export default function DashboardPage() {
         <Link href="/settings/cashiers" className="rounded-xl border border-royal-200 bg-white px-4 py-2.5 text-sm font-semibold text-royal-900">Add cashier</Link>
       </DashHeader>
 
+      {user?.business_type === "restaurant" ? <RestaurantBoard data={data} period={data?.period || period} /> : null}
       {user?.business_type === "pizza" ? <PizzaBoard data={data} period={data?.period || period} /> : null}
       {retail ? <RetailShortcuts /> : null}
       {electronics ? <ElectronicsShortcuts /> : null}
@@ -531,6 +534,60 @@ export default function DashboardPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+const RESTAURANT_CATEGORIES = ["BBQ", "Karahi", "Specials", "Sides", "Drinks"];
+
+const RESTAURANT_LINKS = [
+  { href: "/pos", label: "Open counter" },
+  { href: "/products", label: "Menu" },
+  { href: "/customers", label: "Customers" },
+  { href: "/cash", label: "Cash drawer" },
+  { href: "/expenses", label: "Expenses" },
+  { href: "/reports", label: "Reports" },
+];
+
+function RestaurantBoard({ data, period }: { data: OwnerOverview | null; period: string }) {
+  const sales = data?.category_sales || [];
+  const byName = new Map(sales.map((row) => [row.category, row]));
+  return (
+    <section className="card mb-6 p-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">Restaurant</p>
+          <h2 className="font-display text-2xl text-surface-900">Menu is ready to sell</h2>
+          <p className="mt-1 max-w-2xl text-sm text-surface-400">
+            BBQ, karahi, sajji, sides and drinks are already loaded with photos. Portion rates match the rate card: quarter, half and full. Change a price on the menu if your shop charges differently.
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] uppercase tracking-wide text-surface-400">{salesLabel(period, data?.from)}</p>
+          <p className="font-display text-3xl text-surface-900">{data ? rs(data.today_sales) : "—"}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {RESTAURANT_LINKS.map((item) => (
+          <Link key={item.href} href={item.href} className="rounded-full border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-medium text-surface-700 hover:border-brand-400">
+            {item.label}
+          </Link>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {RESTAURANT_CATEGORIES.map((name) => {
+          const row = byName.get(name);
+          return (
+            <div key={name} className="rounded-xl bg-surface-50 px-4 py-3">
+              <p className="text-sm font-medium text-surface-900">{name}</p>
+              <p className="mt-1 font-display text-2xl">{row ? rs(row.revenue) : rs(0)}</p>
+              <p className="text-xs text-surface-400">
+                {row ? `${fmtQty(row.qty)} sold` : emptySales(period, data?.from)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

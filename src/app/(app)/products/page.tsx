@@ -231,7 +231,11 @@ function CatalogProducts() {
       <PageHeader
         eyebrow="Catalog"
         title="Products"
-        description="Add, edit or delete items in your catalog. Repair and installation jobs live in Services."
+        description={
+          user?.business_type === "restaurant"
+            ? "BBQ, karahi, sajji, sides and drinks are already on the menu with portion rates and photos. Change a price if your shop charges differently."
+            : "Add, edit or delete items in your catalog. Repair and installation jobs live in Services."
+        }
         action={can("product.manage") ? <Button onClick={startCreate}>Add product</Button> : undefined}
       />
       <div className="mb-6 flex flex-wrap gap-2">
@@ -257,7 +261,9 @@ function CatalogProducts() {
             count={products.count}
             emptyTitle="No products yet"
             emptyHint={
-              user?.business_type === "pizza"
+              user?.business_type === "restaurant"
+                ? "The BBQ menu is added automatically when the shop is a restaurant. Open POS to sell by portion."
+                : user?.business_type === "pizza"
                 ? "Add a pizza with small, medium and large, or a side, drink or deal."
                 : electronics
                   ? "Add a product with its box price and the price of one piece."
@@ -285,8 +291,11 @@ function CatalogProducts() {
                   {products.rows.map((row) => (
                     <tr key={row.id} className="border-t border-surface-100 align-top">
                       <td className="px-4 py-3">
-                        <Link href={`/products/${row.id}`} className="font-medium hover:text-brand-600">
-                          {row.name}
+                        <Link href={`/products/${row.id}`} className="flex items-center gap-3 font-medium hover:text-brand-600">
+                          {row.image ? (
+                            <img src={row.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                          ) : null}
+                          <span>{row.name}</span>
                         </Link>
                         {row.description ? (
                           <p className="mt-0.5 max-w-xs text-xs text-surface-400">{row.description}</p>

@@ -128,6 +128,9 @@ export default function ProductDetailPage() {
           </div>
         }
       />
+      {product.image ? (
+        <img src={product.image} alt="" className="mb-6 h-48 w-48 rounded-2xl object-cover" />
+      ) : null}
       <div className="mb-6 grid gap-4 md:grid-cols-4">
         {product.item_kind === "service" ? (
           <>
