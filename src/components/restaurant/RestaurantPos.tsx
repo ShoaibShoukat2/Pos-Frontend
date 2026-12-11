@@ -405,6 +405,9 @@ export function RestaurantPos({
                             <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
                               <h3 className="font-display text-lg font-bold leading-tight text-[#1c1233]">{item.product}</h3>
                               <p className="mt-1 line-clamp-1 text-sm text-slate-500">{blurb}</p>
+                              <p className={`mt-1 text-sm font-bold ${left === 0 ? "text-red-600" : left !== null && left <= 5 ? "text-amber-700" : "text-emerald-800"}`}>
+                                {left === null ? "Quantity not tracked" : left === 0 ? "0 left" : `${fmtQty(left)} left`}
+                              </p>
                               <button
                                 type="button"
                                 disabled={out || left === 0}
@@ -615,6 +618,7 @@ function OrderPanel({
                       <p className="text-xs text-slate-500">
                         {rs(row.item.selling_price)}
                         {portion ? ` · ${portion}` : ""}
+                        {row.item.track_stock ? ` · ${fmtQty(Math.max(0, num(row.item.qty) - row.qty))} left` : ""}
                       </p>
                     </div>
                     <button type="button" onClick={() => removeLine(row.item.id)} className="text-slate-400 hover:text-red-600" aria-label="Remove">
@@ -740,7 +744,7 @@ function OrderPanel({
               onClick={() => onPrint(!printOn)}
               className="flex h-10 w-full items-center justify-between rounded-full bg-[#f6f3ee] px-4 text-sm font-bold"
             >
-              Print invoice
+              Auto print invoice
               <span className={`relative h-6 w-11 rounded-full ${printOn ? "bg-[#2a1458]" : "bg-slate-300"}`}>
                 <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${printOn ? "left-5" : "left-0.5"}`} />
               </span>

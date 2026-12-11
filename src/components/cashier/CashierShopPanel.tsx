@@ -109,9 +109,9 @@ export function CashierShopPanel({ user }: { user: User | null }) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">Invoice</p>
         <h2 className="mt-1 font-display text-2xl">How you print a bill</h2>
         <ol className="mt-3 list-decimal space-y-1 pl-4 text-sm text-ink-700/75">
-          <li>Complete the payment on POS. The invoice does not open by itself.</li>
-          <li>Tap the eye icon on the order, or open Orders, when you want to see it.</li>
-          <li>Print from that screen. The format you pick here is the one that prints.</li>
+          <li>Turn Auto print on before you take payment.</li>
+          <li>When payment completes, the invoice prints on the printer. It does not stay open on the screen.</li>
+          <li>Use the eye icon only when you want to look at the bill. The format you pick here is the one that prints.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">
           {INVOICE_DESIGNS.map((item) => {

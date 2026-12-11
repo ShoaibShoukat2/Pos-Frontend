@@ -693,9 +693,25 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     paperTimer.current = window.setTimeout(() => setPaperOut(false), 2400);
   }
 
-  function allowPrintEverySale(on: boolean) {
+  async function allowPrintEverySale(on: boolean) {
     setPrintEverySale(on);
     window.localStorage.setItem("upos_print_every_sale", on ? "1" : "0");
+    if (!on) {
+      setMessage("");
+      return;
+    }
+    const printers = await listOsPrinters();
+    if (!printers) {
+      setMessage("Print is on. Each completed payment will send the invoice to the printer.");
+      return;
+    }
+    const chosen = preferPrinter(printers, savedPrinterName() || hardware.printer.name);
+    if (!chosen) {
+      setMessage("Print is on, but no receipt printer is connected yet.");
+      return;
+    }
+    rememberPrinter(chosen.name);
+    setMessage(`Print is on. Invoices will print on ${chosen.name}.`);
   }
 
   function invoiceForSlip() {
@@ -740,7 +756,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       setPendingPrintId(null);
       return;
     }
-    setMessage("Sale saved.");
+    document.body.classList.add("printing-receipt");
+    document.body.dataset.receiptPaper = paper;
+    window.print();
+    document.body.classList.remove("printing-receipt");
+    delete document.body.dataset.receiptPaper;
+    setMessage("Sale saved. Invoice sent to the printer.");
+    flashPaper();
     setSlip(null);
     setPendingPrintId(null);
   }
