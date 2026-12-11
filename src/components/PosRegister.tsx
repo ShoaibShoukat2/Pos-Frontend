@@ -67,6 +67,34 @@ const PAY_LABEL: Record<string, string> = {
 const TENDER = [500, 1000, 5000];
 const QTY_PRESETS = [1, 2, 5, 10];
 
+type OpenTicket = {
+  lines: { id: string; qty: number; unit: SaleUnit; item?: PosCatalogItem }[];
+  customerId: string;
+  manualKind: string;
+  manualValue: string;
+  note: string;
+};
+
+function ticketStorageKey(business: string, userId: string) {
+  return `upos_open_ticket:${business}:${userId}`;
+}
+
+function readTicket(business: string, userId: string): OpenTicket | null {
+  try {
+    const raw = window.localStorage.getItem(ticketStorageKey(business, userId));
+    if (!raw) return null;
+    const data = JSON.parse(raw) as OpenTicket;
+    if (!data || !Array.isArray(data.lines)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function writeTicket(business: string, userId: string, ticket: OpenTicket) {
+  window.localStorage.setItem(ticketStorageKey(business, userId), JSON.stringify(ticket));
+}
+
 const HELP_COPY: Record<string, string> = {
   type: "Scanner not needed. Type the barcode, item code or product name, then press Enter.",
   camera: "Point the computer camera at the barcode. You can still type if the camera fails.",
@@ -116,6 +144,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const [slip, setSlip] = useState<PosSale | null>(null);
   const [viewSale, setViewSale] = useState<PosSale | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
+  const [billOpen, setBillOpen] = useState(false);
+  const ticketReady = useRef(false);
+  const holdTicketSave = useRef(true);
   const [slipTendered, setSlipTendered] = useState<number | null>(null);
   const [printEverySale, setPrintEverySale] = useState(false);
   const [paperOut, setPaperOut] = useState(false);
@@ -144,6 +175,49 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   useEffect(() => {
     setPrintEverySale(window.localStorage.getItem("upos_print_every_sale") === "1");
   }, []);
+
+  useEffect(() => {
+    if (!snapshot || !user || ticketReady.current) return;
+    ticketReady.current = true;
+    const saved = readTicket(user.business_id || user.id, user.id);
+    if (!saved) return;
+    const lines: CartLine[] = [];
+    for (const row of saved.lines) {
+      const fresh = snapshot.catalog.find((entry) => entry.id === row.id);
+      const item = fresh || (row.item && row.item.id === row.id ? row.item : null);
+      if (!item || !(row.qty > 0)) continue;
+      const unit: SaleUnit = row.unit === "pack" || row.unit === "carton" ? row.unit : "piece";
+      lines.push({ item, qty: row.qty, saleUnit: unit });
+    }
+    if (lines.length) {
+      cartRef.current = lines;
+      setCart(lines);
+    }
+    if (saved.customerId) setCustomerId(saved.customerId);
+    if (saved.manualKind) setManualKind(saved.manualKind);
+    if (saved.manualValue) setManualValue(saved.manualValue);
+    if (saved.note) setOrderNote(saved.note);
+    holdTicketSave.current = true;
+  }, [snapshot, user]);
+
+  useEffect(() => {
+    if (!ticketReady.current || !user) return;
+    if (holdTicketSave.current) {
+      holdTicketSave.current = false;
+      return;
+    }
+    writeTicket(user.business_id || user.id, user.id, {
+      lines: cart.map((row) => ({ id: row.item.id, qty: row.qty, unit: row.saleUnit || "piece", item: row.item })),
+      customerId,
+      manualKind,
+      manualValue,
+      note: orderNote,
+    });
+  }, [cart, customerId, manualKind, manualValue, orderNote, user]);
+
+  useEffect(() => {
+    if (cart.length === 0) setBillOpen(false);
+  }, [cart.length]);
 
   useEffect(() => {
     if (!pendingPrintId || !slip) return;
@@ -769,9 +843,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   async function openInvoice(id?: string) {
     if (!id) {
-      if (viewSale) setViewOpen(true);
+      if (cartRef.current.length > 0) {
+        setViewOpen(false);
+        setBillOpen(true);
+      }
       return;
     }
+    setBillOpen(false);
     try {
       const sale = await api<PosSale>(`/api/pos/sales/${id}/`);
       setViewSale(sale);
@@ -854,6 +932,12 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     refreshDash();
     load();
   }
+
+  const liveBill = useMemo(() => {
+    if (cart.length === 0 || !snapshot) return null;
+    const draft = slipFromCart("Current bill", 0, 0);
+    return { ...draft, paid_amount: draft.total, due_amount: "0" };
+  }, [cart, snapshot, customerId, manualKind, manualValue, payMethod, user, boxWords]);
 
   if (loading || !user) {
     return (
@@ -997,17 +1081,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           onReturn={() => openReturn()}
           officeHref={officeHref}
           onLogout={logout}
-          canViewInvoice={Boolean(viewSale)}
+          canViewInvoice={cart.length > 0}
           onViewInvoice={() => openInvoice()}
           onViewOrder={(id) => { openInvoice(id).catch(() => setError("Could not open that invoice.")); }}
         />
         <ReceiptReview
-          open={viewOpen}
-          sale={viewSale}
+          open={viewOpen || billOpen}
+          sale={viewOpen ? viewSale : liveBill}
           shop={snapshot?.shop}
           invoice={invoiceForSlip()}
-          tendered={viewSale ? num(viewSale.paid_amount) : null}
-          onClose={() => setViewOpen(false)}
+          tendered={viewOpen && viewSale ? num(viewSale.paid_amount) : liveBill ? num(liveBill.total) : null}
+          onClose={() => { setViewOpen(false); setBillOpen(false); }}
         />
         <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
           <CameraScan
