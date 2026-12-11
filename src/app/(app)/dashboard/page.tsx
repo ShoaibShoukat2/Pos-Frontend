@@ -717,13 +717,18 @@ function downloadStockPdf(
   fileName: string,
   rows: { dish: string; portion: string; code: string; price: string; left: number }[],
 ) {
+  const left = rows.reduce((sum, row) => sum + row.left, 0);
   downloadTablePdf({
     fileName,
     title,
     shop,
     note: new Date().toLocaleString("en-PK", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+    highlights: [
+      { label: "Dishes", value: String(rows.length) },
+      { label: "Portions left", value: fmtQty(left) },
+    ],
     headers: ["Dish", "Portion", "Code", "Price", "Left"],
-    widths: [180, 90, 100, 80, 65],
+    widths: [180, 100, 90, 90, 63],
     rows: rows.map((row) => [row.dish, row.portion, row.code, row.price, fmtQty(row.left)]),
   });
 }

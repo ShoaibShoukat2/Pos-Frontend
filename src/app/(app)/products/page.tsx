@@ -11,7 +11,7 @@ import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
 import { ElectronicsInventory } from "@/components/electronics/ElectronicsInventory";
 import { RetailInventory } from "@/components/retail/RetailInventory";
 import { isCashier, isElectronics, isGeneralRetail, isRestaurant, useAuth } from "@/lib/auth";
-import { num } from "@/lib/money";
+import { num, rs } from "@/lib/money";
 import { usePagedList } from "@/lib/query";
 import type { Brand, Category, Product, Unit } from "@/lib/types";
 
@@ -360,6 +360,50 @@ function CatalogProducts() {
             }
             cols={8}
           >
+            {restaurant ? (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {products.rows.map((row) => {
+                  const qty = num(row.total_stock);
+                  const total = qty * num(row.selling_price);
+                  return (
+                    <article key={row.id} className="card flex gap-3 p-4">
+                      {restaurantPhoto(row.name, row.image) ? (
+                        <img src={restaurantPhoto(row.name, row.image)} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+                      ) : (
+                        <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-orange-50 text-xs font-bold text-orange-700">Photo</span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/products/${row.id}`} className="block truncate font-semibold text-slate-900 hover:text-brand-600">
+                          {row.name}
+                        </Link>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-500">{row.category_name || "No category"} · {row.sku || "No code"}</p>
+                        {row.description ? <p className="mt-1 line-clamp-2 text-xs text-slate-400">{row.description}</p> : null}
+                        <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <dt className="text-slate-400">Quantity</dt>
+                            <dd className="font-semibold text-slate-900">{qtyText(qty)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-400">Price</dt>
+                            <dd className="font-semibold text-slate-900">{rs(row.selling_price)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-400">Total</dt>
+                            <dd className="font-semibold text-[#2a1458]">{rs(total)}</dd>
+                          </div>
+                        </dl>
+                        {can("product.manage") ? (
+                          <div className="mt-3 flex gap-3">
+                            <button type="button" className="text-xs font-semibold text-brand-700" onClick={() => startEdit(row)}>Edit</button>
+                            <button type="button" className="text-xs font-semibold text-red-700" onClick={() => remove(row)}>Delete</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
             <div className="card overflow-x-auto">
               <table className="min-w-[64rem] w-full text-left text-sm">
                 <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
@@ -372,6 +416,7 @@ function CatalogProducts() {
                     <th className="px-4 py-3">Cost</th>
                     <th className="px-4 py-3">Sell</th>
                     <th className="px-4 py-3">Stock</th>
+                    <th className="px-4 py-3">Total</th>
                     {can("product.manage") ? <th className="px-4 py-3" /> : null}
                   </tr>
                 </thead>
@@ -396,6 +441,7 @@ function CatalogProducts() {
                       <td className="px-4 py-3">Rs {row.cost_price}</td>
                       <td className="px-4 py-3 font-medium">Rs {row.selling_price}</td>
                       <td className="px-4 py-3">{qtyText(row.total_stock)}</td>
+                      <td className="px-4 py-3 font-semibold">{rs(num(row.total_stock) * num(row.selling_price))}</td>
                       {can("product.manage") ? (
                         <td className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-2">
@@ -413,6 +459,7 @@ function CatalogProducts() {
                 </tbody>
               </table>
             </div>
+            )}
             <Pager page={products.page} pages={products.pages} count={products.count} onPage={products.setPage} />
           </ListState>
         </>

@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 
+import { api, asList } from "@/lib/api";
 import { restaurantPhoto } from "@/lib/restaurantMenu";
 import { money, num, rs } from "@/lib/money";
 import type { PosCatalogItem, PosCustomer } from "@/lib/types";
@@ -847,28 +848,87 @@ function OrdersPane({
   paperSize: "80mm" | "58mm" | "A4";
   onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
 }) {
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<RecentSale[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const term = q.trim().toLowerCase();
+
+  useEffect(() => {
+    const query = q.trim();
+    if (query.length < 2) {
+      setFound(null);
+      setBusy(false);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setBusy(true);
+      api<RecentSale[] | { results?: RecentSale[] }>(`/api/pos/sales/?search=${encodeURIComponent(query)}&page_size=40`)
+        .then((data) => {
+          if (!active) return;
+          setFound(
+            asList(data).map((sale) => ({
+              id: sale.id,
+              number: sale.number,
+              total: (sale as { net_total?: string }).net_total || sale.total,
+              customer_name: sale.customer_name || "Walk-in",
+              created_at: sale.created_at,
+              payment_method: sale.payment_method,
+            })),
+          );
+        })
+        .catch(() => {
+          if (active) setFound(null);
+        })
+        .finally(() => {
+          if (active) setBusy(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [q]);
+
+  const local = term
+    ? sales.filter((sale) => `${sale.number} ${sale.customer_name} ${sale.payment_method || ""} ${sale.total}`.toLowerCase().includes(term))
+    : sales;
+  const shown = term.length >= 2 && found ? found : local;
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="order-head flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold text-[#1c1233]">Orders</h2>
           <p className="mt-1 text-sm text-slate-500">
-            {sales.length === 0 ? "No bills yet on this counter." : `${sales.length} saved ${sales.length === 1 ? "bill" : "bills"}. Tap the invoice icon to open it.`}
+            {sales.length === 0 ? "No bills yet on this counter." : `${shown.length} ${shown.length === 1 ? "bill" : "bills"}. Tap the invoice icon to open it.`}
           </p>
         </div>
         <InvoiceSize paperSize={paperSize} onPaperSize={onPaperSize} />
       </div>
-      {sales.length === 0 ? (
+      <label className="relative mt-4 block">
+        <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+          placeholder="Search bill, customer or payment"
+          className="h-12 w-full rounded-full border border-[#e7e0d6] bg-white pl-11 pr-4 text-sm font-semibold text-[#1c1233] outline-none placeholder:text-slate-400"
+        />
+      </label>
+      {busy ? <p className="mt-3 text-sm font-semibold text-slate-400">Searching bills…</p> : null}
+      {shown.length === 0 ? (
         <div className="order-card mt-8 grid place-items-center rounded-[28px] bg-white px-6 py-16 text-center shadow-[0_16px_40px_-24px_rgba(42,20,88,0.55)]">
           <span className="grid h-16 w-16 place-items-center rounded-full bg-[#f6f3ee] text-[#4c1d95]">
             <ClipboardList size={28} />
           </span>
-          <p className="mt-4 font-display text-xl font-bold">Waiting for the first order</p>
-          <p className="mt-1 max-w-sm text-sm text-slate-500">Completed payments show up here. The invoice icon opens that bill straight away.</p>
+          <p className="mt-4 font-display text-xl font-bold">{term ? "No matching order" : "Waiting for the first order"}</p>
+          <p className="mt-1 max-w-sm text-sm text-slate-500">
+            {term ? "Try the bill number or the customer name." : "Completed payments show up here. The invoice icon opens that bill straight away."}
+          </p>
         </div>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {sales.map((sale, index) => (
+          {shown.map((sale, index) => (
             <article
               key={sale.id}
               className="order-card group rounded-[22px] bg-white p-4 shadow-[0_16px_40px_-24px_rgba(42,20,88,0.55)]"

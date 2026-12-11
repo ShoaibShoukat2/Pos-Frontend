@@ -8,7 +8,7 @@ import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/compon
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
 import { restaurantPhoto } from "@/lib/restaurantMenu";
 import { isElectronics, isRestaurant, useAuth } from "@/lib/auth";
-import { num } from "@/lib/money";
+import { num, rs } from "@/lib/money";
 import type { Brand, Category, Product } from "@/lib/types";
 
 export default function ProductDetailPage() {
@@ -138,7 +138,7 @@ export default function ProductDetailPage() {
       <PageHeader
         eyebrow="Catalog"
         title={product.name}
-        description={product.sku || "Product details"}
+        description={[product.category_name, product.sku].filter(Boolean).join(" · ") || "Product details"}
         action={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {can("product.manage") ? (
@@ -160,6 +160,7 @@ export default function ProductDetailPage() {
       {restaurantPhoto(product.name, product.image) ? (
         <img src={restaurantPhoto(product.name, product.image)} alt="" className="mb-6 h-48 w-48 rounded-2xl object-cover" />
       ) : null}
+      {product.description ? <p className="mb-4 max-w-2xl text-sm text-slate-600">{product.description}</p> : null}
       <div className="mb-6 grid gap-4 md:grid-cols-4">
         {product.item_kind === "service" ? (
           <>
@@ -170,16 +171,10 @@ export default function ProductDetailPage() {
           </>
         ) : (
           <>
-            <Stat label={electronics ? "Piece price" : "Selling"} value={`Rs ${product.selling_price}`} />
-            <Stat label="Cost" value={`Rs ${product.cost_price}`} />
-            <Stat
-              label="On hand"
-              value={
-                electronics && Number(product.pack_quantity) > 0
-                  ? `${boxStock(product.total_stock, product.pack_quantity)} (${product.total_stock ?? 0} pcs)`
-                  : String(product.total_stock ?? 0)
-              }
-            />
+            <Stat label="Category" value={product.category_name || "—"} />
+            <Stat label={electronics ? "Piece price" : "Price"} value={rs(product.selling_price)} />
+            <Stat label="Quantity" value={qtyText(product.total_stock)} />
+            <Stat label="Total" value={rs(num(product.total_stock) * num(product.selling_price))} />
             {restaurant ? null : <Stat label="Min stock" value={String(product.min_stock)} />}
             {product.size ? <Stat label="Size" value={product.size} /> : null}
             {product.garment_type ? (
@@ -204,8 +199,9 @@ export default function ProductDetailPage() {
               <th className="px-4 py-3">Variant</th>
               <th className="px-4 py-3">Item code</th>
               <th className="px-4 py-3">Barcode</th>
-              <th className="px-4 py-3">Sell</th>
-              <th className="px-4 py-3">Stock</th>
+              <th className="px-4 py-3">Price</th>
+              <th className="px-4 py-3">Quantity</th>
+              <th className="px-4 py-3">Total</th>
             </tr>
           </thead>
           <tbody>
@@ -217,20 +213,9 @@ export default function ProductDetailPage() {
                 </td>
                 <td className="px-4 py-3">{variant.sku}</td>
                 <td className="px-4 py-3">{variant.barcode || "—"}</td>
-                <td className="px-4 py-3">Rs {variant.selling_price}</td>
-                <td className="px-4 py-3">
-                  {(variant.stock_by_branch || []).length === 0 ? (
-                    <span className="text-surface-400">0</span>
-                  ) : (
-                    <div className="flex flex-wrap gap-1">
-                      {variant.stock_by_branch?.map((row) => (
-                        <Badge key={row.branch_id} tone={row.is_low ? "warn" : "good"}>
-                          {row.quantity}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </td>
+                <td className="px-4 py-3">{rs(variant.selling_price)}</td>
+                <td className="px-4 py-3">{qtyText(variant.total_stock)}</td>
+                <td className="px-4 py-3 font-semibold">{rs(num(variant.total_stock) * num(variant.selling_price))}</td>
               </tr>
             ))}
           </tbody>
@@ -316,18 +301,6 @@ export default function ProductDetailPage() {
 function qtyText(value: string | number | null | undefined) {
   const amount = num(value);
   return Number.isInteger(amount) ? String(amount) : String(amount);
-}
-
-function boxStock(total?: string | number | null, perBox?: string | number | null) {
-  const pieces = Number(total || 0);
-  const per = Number(perBox || 0);
-  if (!(per > 0) || !Number.isFinite(pieces)) return String(total ?? 0);
-  const boxes = Math.floor((pieces + 1e-9) / per);
-  const loose = Math.round((pieces - boxes * per) * 1000) / 1000;
-  const boxText = `${boxes} box${boxes === 1 ? "" : "es"}`;
-  if (loose === 0) return boxText;
-  if (boxes === 0) return `${loose} pcs`;
-  return `${boxText} + ${loose} pcs`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

@@ -169,8 +169,14 @@ export default function ReportsPage() {
       title: inProfit ? "Profit report" : even ? "Break-even report" : "Loss report",
       shop: user?.business_name || "Shop",
       note: from && to ? `${from} to ${to}` : period,
+      highlights: [
+        { label: inProfit ? "Profit" : even ? "Even" : "Loss", value: rs(net) },
+        { label: "Sales", value: rs(revenue) },
+        { label: "Expenses", value: rs(expenses) },
+      ],
+      leadRows: 7,
       headers: ["Item", "Detail", "Amount"],
-      widths: [160, 250, 105],
+      widths: [150, 250, 123],
       rows,
     });
   }
