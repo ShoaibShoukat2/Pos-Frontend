@@ -631,23 +631,98 @@ function CatalogProducts() {
             </div>
           ) : null}
           {restaurant && !editing ? (
-            <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
-              <Toggle
-                label="Sell by portion (quarter, half, full)"
-                checked={portionsOn}
-                onChange={setPortionsOn}
-              />
-              {portionsOn ? (
-                <div className="mt-3 space-y-2">
-                  {portions.map((row, index) => (
-                    <div key={row.label} className="grid grid-cols-[6rem_1fr_1fr] gap-2">
-                      <Input value={row.label} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))} />
-                      <Input placeholder="Price" value={row.price} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, price: e.target.value } : item)))} />
-                      <Input placeholder="Quantity" value={row.opening} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, opening: e.target.value } : item)))} />
+            <div className="space-y-3">
+              {/* Portions toggle */}
+              <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+                <Toggle
+                  label="Sell by portion (quarter, half, full)"
+                  checked={portionsOn}
+                  onChange={(v) => { setPortionsOn(v); if (v) setSizesOn(false); }}
+                />
+                {portionsOn ? (
+                  <div className="mt-3 space-y-2">
+                    {portions.map((row, index) => (
+                      <div key={row.label} className="grid grid-cols-[6rem_1fr_1fr] gap-2">
+                        <Input value={row.label} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))} />
+                        <Input placeholder="Price" value={row.price} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, price: e.target.value } : item)))} />
+                        <Input placeholder="Quantity" value={row.opening} onChange={(e) => setPortions((rows) => rows.map((item, i) => (i === index ? { ...item, opening: e.target.value } : item)))} />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Volume/Size toggle — for cold drinks, juices, water etc. */}
+              <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+                <Toggle
+                  label="Sell by size / volume (cold drinks, juices, water)"
+                  checked={sizesOn}
+                  onChange={(v) => { setSizesOn(v); if (v) setPortionsOn(false); }}
+                />
+                {sizesOn ? (
+                  <div className="mt-4 space-y-3">
+                    <p className="text-xs text-slate-500">
+                      Each row is a separate size. Set the price per size. Add or remove rows as needed.
+                    </p>
+                    <div className="grid grid-cols-[6rem_1fr_6rem_5rem] gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      <span>Size</span><span>Price (Rs)</span><span>Opening</span><span></span>
                     </div>
-                  ))}
-                </div>
-              ) : null}
+                    {sizeRows.map((row, index) => (
+                      <div key={index} className="grid grid-cols-[6rem_1fr_6rem_2.5rem] gap-2">
+                        <Input
+                          placeholder="e.g. 500ml"
+                          value={row.label}
+                          onChange={(e) => setSizeRows((rows) => rows.map((r, i) => i === index ? { ...r, label: e.target.value } : r))}
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Price"
+                          value={row.price}
+                          onChange={(e) => setSizeRows((rows) => rows.map((r, i) => i === index ? { ...r, price: e.target.value } : r))}
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Qty"
+                          value={row.opening}
+                          onChange={(e) => setSizeRows((rows) => rows.map((r, i) => i === index ? { ...r, opening: e.target.value } : r))}
+                        />
+                        <button
+                          type="button"
+                          className="flex h-11 w-full items-center justify-center rounded-xl border border-red-200 text-red-400 hover:bg-red-50"
+                          onClick={() => setSizeRows((rows) => rows.filter((_, i) => i !== index))}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    {/* Quick presets */}
+                    <div className="flex flex-wrap gap-1.5">
+                      <p className="w-full text-[11px] text-slate-400">Quick add:</p>
+                      {["250ml","330ml","500ml","750ml","1 Litre","1.5 Litre","2 Litre"].map((label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          className="rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs text-blue-700 hover:bg-blue-50 transition-colors"
+                          onClick={() => {
+                            if (!sizeRows.find((r) => r.label === label)) {
+                              setSizeRows((rows) => [...rows, { label, price: "", sku: "", opening: "" }]);
+                            }
+                          }}
+                        >
+                          + {label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-blue-600 hover:underline"
+                      onClick={() => setSizeRows((rows) => [...rows, { label: "", price: "", sku: "", opening: "" }])}
+                    >
+                      + Add custom size
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : null}
           {electronics || restaurant ? null : (
