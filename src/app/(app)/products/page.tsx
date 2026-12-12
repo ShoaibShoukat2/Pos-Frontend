@@ -95,6 +95,13 @@ function CatalogProducts() {
   const [photoUrl, setPhotoUrl] = useState("");
   const [portionsOn, setPortionsOn] = useState(false);
   const [portions, setPortions] = useState(emptyPortions);
+  const [sizesOn, setSizesOn] = useState(false);
+  const [sizeRows, setSizeRows] = useState<{ label: string; price: string; sku: string; opening: string }[]>([
+    { label: "250ml", price: "", sku: "", opening: "" },
+    { label: "500ml", price: "", sku: "", opening: "" },
+    { label: "1 Litre", price: "", sku: "", opening: "" },
+    { label: "1.5 Litre", price: "", sku: "", opening: "" },
+  ]);
   const [stockLines, setStockLines] = useState<StockLine[]>([]);
 
   function defaultUnit(list: Unit[] = units) {
@@ -158,6 +165,13 @@ function CatalogProducts() {
     setPhotoUrl("");
     setPortionsOn(false);
     setPortions(emptyPortions());
+    setSizesOn(false);
+    setSizeRows([
+      { label: "250ml", price: "", sku: "", opening: "" },
+      { label: "500ml", price: "", sku: "", opening: "" },
+      { label: "1 Litre", price: "", sku: "", opening: "" },
+      { label: "1.5 Litre", price: "", sku: "", opening: "" },
+    ]);
     setStockLines([]);
     setOpen(true);
   }
@@ -187,6 +201,13 @@ function CatalogProducts() {
     setPhotoUrl(restaurantPhoto(row.name, row.image) || "");
     setPortionsOn(false);
     setPortions(emptyPortions());
+    setSizesOn(false);
+    setSizeRows([
+      { label: "250ml", price: "", sku: "", opening: "" },
+      { label: "500ml", price: "", sku: "", opening: "" },
+      { label: "1 Litre", price: "", sku: "", opening: "" },
+      { label: "1.5 Litre", price: "", sku: "", opening: "" },
+    ]);
     setStockLines([]);
     setOpen(true);
     try {
@@ -233,13 +254,29 @@ function CatalogProducts() {
     };
     if (!editing) {
       const priced = restaurant && portionsOn ? portions.filter((row) => row.price.trim()) : [];
+      const sized  = restaurant && sizesOn && !portionsOn ? sizeRows.filter((row) => row.price.trim()) : [];
+
       if (priced.length) {
+        // Portion-based (quarter/half/full)
         payload.has_variants = true;
         payload.selling_price = priced[0].price;
         payload.variants = priced.map((row, index) => ({
           sku: `${form.sku}-${row.label.slice(0, 1).toUpperCase()}`,
           name: row.label,
           attributes: { portion: row.label },
+          cost_price: form.cost_price,
+          selling_price: row.price,
+          is_default: index === 0,
+          opening_stock: Number(row.opening) > 0 ? [{ quantity: row.opening }] : [],
+        }));
+      } else if (sized.length) {
+        // Volume/size-based (250ml, 500ml, 1L etc.)
+        payload.has_variants = true;
+        payload.selling_price = sized[0].price;
+        payload.variants = sized.map((row, index) => ({
+          sku: row.sku || `${form.sku}-${row.label.replace(/\s+/g, "").toLowerCase()}`,
+          name: row.label,
+          attributes: { size: row.label },
           cost_price: form.cost_price,
           selling_price: row.price,
           is_default: index === 0,
