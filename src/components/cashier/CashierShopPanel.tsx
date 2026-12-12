@@ -152,7 +152,7 @@ export function CashierShopPanel({ user }: { user: User | null }) {
             <Eye size={14} /> Eye opens the bill
           </span>
         </div>
-        <div className="mt-4 max-h-64 overflow-auto rounded-xl bg-paper-50 p-3">
+        <div className="mt-4 w-fit max-w-full">
           <ReceiptSlip
             sale={{ ...SAMPLE, number: base.preview_number || SAMPLE.number, cashier_name: user?.full_name || "Cashier" }}
             shop={{ name: user?.business_name || "Your shop" }}

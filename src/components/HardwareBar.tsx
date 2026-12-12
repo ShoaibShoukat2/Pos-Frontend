@@ -1,6 +1,6 @@
 "use client";
 
-import { Barcode, Printer } from "lucide-react";
+import { Barcode, Check, Printer, Wifi, X } from "lucide-react";
 
 import { Button, Modal } from "@/components/ui";
 import type { useHardware } from "@/lib/hardware";
@@ -10,27 +10,39 @@ type Hardware = ReturnType<typeof useHardware>;
 export function HardwareToasts({ hardware }: { hardware: Hardware }) {
   if (!hardware.toasts.length) return null;
   return (
-    <div className="pointer-events-none fixed right-3 z-[70] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2" style={{ top: "max(0.75rem, env(safe-area-inset-top))" }}>
-      {hardware.toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className={`pointer-events-auto rounded-2xl border px-4 py-3 shadow-lg ${
-            toast.tone === "good"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-950"
-              : "border-amber-200 bg-amber-50 text-amber-950"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold">{toast.title}</p>
-              <p className="mt-0.5 text-xs opacity-80">{toast.detail}</p>
+    <div className="pointer-events-none fixed right-3 z-[80] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2" style={{ top: "max(0.75rem, env(safe-area-inset-top))" }}>
+      {hardware.toasts.map((toast) => {
+        const good = toast.tone === "good";
+        const Icon = toast.kind === "scanner" ? Barcode : toast.kind === "link" ? Wifi : Printer;
+        return (
+          <div
+            key={toast.id}
+            className={`hw-toast pointer-events-auto flex items-center gap-3 rounded-2xl border bg-white px-3 py-3 shadow-xl ${
+              good ? "border-emerald-200" : "border-amber-200"
+            }`}
+            role="status"
+          >
+            <span
+              className={`hw-check relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${
+                good ? "bg-emerald-500 text-white" : "bg-amber-400 text-amber-950"
+              }`}
+            >
+              {good ? <Check size={20} strokeWidth={3} /> : <X size={18} strokeWidth={3} />}
+              <Icon size={12} className="absolute -bottom-0.5 -right-0.5 rounded-full bg-white p-0.5 text-slate-700" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-[10px] font-bold uppercase tracking-[0.16em] ${good ? "text-emerald-600" : "text-amber-700"}`}>
+                {good ? "Connected" : "Disconnected"}
+              </p>
+              <p className="truncate text-sm font-semibold text-slate-900">{toast.title}</p>
+              <p className="truncate text-xs text-slate-500">{toast.detail}</p>
             </div>
-            <button type="button" className="text-xs opacity-60 hover:opacity-100" onClick={() => hardware.dismissToast(toast.id)}>
+            <button type="button" className="shrink-0 text-xs font-semibold text-slate-400 hover:text-slate-700" onClick={() => hardware.dismissToast(toast.id)}>
               Close
             </button>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

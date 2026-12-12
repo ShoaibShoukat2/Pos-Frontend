@@ -71,11 +71,12 @@ export function buildReceiptHtml({
   const showCashier = invoice?.show_cashier_name !== false && Boolean(sale.cashier_name);
   const logo = invoice?.show_logo && shop?.logo && /^https?:|^data:/i.test(shop.logo) ? shop.logo : "";
   const narrow = paper !== "A4";
-  const lineMm = paper === "58mm" ? 12 : paper === "A4" ? 9 : 9;
+  const lineMm = paper === "58mm" ? 8 : paper === "A4" ? 8 : 7.5;
+  const baseMm = paper === "58mm" ? 72 : 78;
   const heightMm =
     paper === "A4"
       ? 297
-      : Math.min(480, Math.max(125, 98 + lines.length * lineMm + (terms ? 18 : 0) + (discount > 0 ? 6 : 0)));
+      : Math.min(480, Math.max(baseMm, baseMm + lines.length * lineMm + (terms ? 12 : 0) + (discount > 0 ? 5 : 0) + (logo ? 10 : 0)));
 
   const meta: [string, string][] = [
     ["Invoice", sale.number || ""],

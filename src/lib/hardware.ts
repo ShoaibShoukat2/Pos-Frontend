@@ -11,13 +11,17 @@ export type HardwareDevice = {
   connected: boolean;
 };
 
+type NoticeKind = DeviceKind | "link";
+
 type Toast = {
   id: number;
-  kind: DeviceKind;
+  kind: NoticeKind;
   title: string;
   detail: string;
   tone: "good" | "warn";
 };
+
+type DeviceSlot = { name: string; connected: boolean; told: boolean };
 
 const PRINTER_KEY = "upos_printer_name";
 const SCANNER_KEY = "upos_scanner_name";
@@ -70,44 +74,66 @@ export function useHardware() {
   const toastId = useRef(1);
   const lastScanKey = useRef(0);
   const burst = useRef(0);
+  const printerSlot = useRef<DeviceSlot>({ name: "", connected: false, told: false });
+  const scannerSlot = useRef<DeviceSlot>({ name: "", connected: false, told: false });
 
-  const pushToast = useCallback((kind: DeviceKind, title: string, detail: string, tone: Toast["tone"] = "good") => {
+  const pushToast = useCallback((kind: NoticeKind, title: string, detail: string, tone: Toast["tone"] = "good") => {
     const id = toastId.current++;
     setToasts((rows) => [...rows.slice(-2), { id, kind, title, detail, tone }]);
-    window.setTimeout(() => setToasts((rows) => rows.filter((row) => row.id !== id)), 4500);
+    window.setTimeout(() => setToasts((rows) => rows.filter((row) => row.id !== id)), 4200);
   }, []);
+
+  const announceDevice = useCallback(
+    (
+      slot: { current: DeviceSlot },
+      setDevice: (device: HardwareDevice) => void,
+      storageKey: string,
+      kind: DeviceKind,
+      onTitle: string,
+      offTitle: string,
+      ready: string,
+      name: string,
+      connected: boolean,
+      announce: boolean,
+    ) => {
+      const label = deviceName(name);
+      const prev = slot.current;
+      slot.current = { name: label, connected, told: prev.told };
+      setDevice({ name: label, connected });
+      if (connected) localStorage.setItem(storageKey, label);
+      if (!announce) return;
+      if (connected) {
+        if (!prev.told || !prev.connected || prev.name !== label) {
+          slot.current.told = true;
+          pushToast(kind, onTitle, `${label}. ${ready}`, "good");
+        }
+        return;
+      }
+      if (prev.connected) {
+        slot.current.told = false;
+        pushToast(kind, offTitle, `${label} is not available.`, "warn");
+      }
+    },
+    [pushToast],
+  );
 
   const markPrinter = useCallback(
     (name: string, connected: boolean, announce = true) => {
-      const label = deviceName(name);
-      setPrinter((prev) => (prev.name === label && prev.connected === connected ? prev : { name: label, connected }));
-      if (connected) localStorage.setItem(PRINTER_KEY, label);
-      if (!announce) return;
-      pushToast(
-        "printer",
-        connected ? "Printer connected" : "Printer disconnected",
-        connected ? `${label} ready for bills.` : `${label} unplugged.`,
-        connected ? "good" : "warn",
-      );
+      announceDevice(printerSlot, setPrinter, PRINTER_KEY, "printer", "Printer connected", "Printer disconnected", "Ready to print bills.", name, connected, announce);
     },
-    [pushToast],
+    [announceDevice],
   );
 
   const markScanner = useCallback(
     (name: string, connected: boolean, announce = true) => {
-      const label = deviceName(name);
-      setScanner({ name: label, connected });
-      if (connected) localStorage.setItem(SCANNER_KEY, label);
-      if (!announce) return;
-      pushToast(
-        "scanner",
-        connected ? "Barcode reader connected" : "Barcode reader disconnected",
-        connected ? `${label} is live. Scan a product.` : `${label} unplugged.`,
-        connected ? "good" : "warn",
-      );
+      announceDevice(scannerSlot, setScanner, SCANNER_KEY, "scanner", "Barcode reader connected", "Barcode reader disconnected", "Scan a product to add it.", name, connected, announce);
     },
-    [pushToast],
+    [announceDevice],
   );
+
+  const notify = useCallback((title: string, detail: string, tone: Toast["tone"] = "good") => {
+    pushToast("link", title, detail, tone);
+  }, [pushToast]);
 
   const applyUsb = useCallback(
     (name: string, classCode: number | undefined, connected: boolean) => {
@@ -123,8 +149,16 @@ export function useHardware() {
   useEffect(() => {
     const savedPrinter = readSaved(PRINTER_KEY);
     const savedScanner = readSaved(SCANNER_KEY);
-    if (savedPrinter) setPrinter({ name: savedPrinter, connected: false });
-    if (savedScanner) setScanner({ name: savedScanner, connected: false });
+    if (savedPrinter) {
+      const label = deviceName(savedPrinter);
+      printerSlot.current = { name: label, connected: false, told: false };
+      setPrinter({ name: label, connected: false });
+    }
+    if (savedScanner) {
+      const label = deviceName(savedScanner);
+      scannerSlot.current = { name: label, connected: false, told: false };
+      setScanner({ name: label, connected: false });
+    }
 
     const u = usb();
     const h = hid();
@@ -134,20 +168,20 @@ export function useHardware() {
       .then((devices) => {
         devices.forEach((device) => {
           const name = deviceName(device.productName);
-          if (looksLikePrinter(name, device.deviceClass)) markPrinter(name, true, false);
-          if (looksLikeScanner(name, device.deviceClass)) markScanner(name, true, false);
+          if (looksLikePrinter(name, device.deviceClass)) markPrinter(name, true);
+          if (looksLikeScanner(name, device.deviceClass)) markScanner(name, true);
         });
       })
       .catch(() => {});
     h?.getDevices()
       .then((devices) => {
-        if (devices[0]) markScanner(deviceName(devices[0].productName), true, false);
+        if (devices[0]) markScanner(deviceName(devices[0].productName), true);
       })
       .catch(() => {});
     s?.getPorts()
       .then((ports) => {
         const info = ports[0]?.getInfo();
-        if (ports[0]) markPrinter(savedPrinter || `Serial printer ${info?.usbProductId || ""}`.trim(), true, false);
+        if (ports[0]) markPrinter(savedPrinter || `Serial printer ${info?.usbProductId || ""}`.trim(), true);
       })
       .catch(() => {});
 
@@ -201,18 +235,18 @@ export function useHardware() {
     setOsPrinters(rows);
     const saved = readSaved(PRINTER_KEY);
     if (!rows.length) {
-      if (saved) markPrinter(saved, false, false);
+      if (saved) markPrinter(saved, false);
       return rows;
     }
     const stillThere = Boolean(saved) && rows.some((row) => row.name === saved);
     if (saved && !stillThere) {
-      markPrinter(saved, false, false);
+      markPrinter(saved, false);
       return rows;
     }
     const chosen = stillThere ? rows.find((row) => row.name === saved) || null : preferPrinter(rows, "");
     if (chosen) {
       if (!saved) rememberPrinter(chosen.name);
-      markPrinter(chosen.name, true, false);
+      markPrinter(chosen.name, true);
     }
     return rows;
   }, [markPrinter]);
@@ -320,5 +354,6 @@ export function useHardware() {
     connectScanner,
     noteScanKey,
     dismissToast,
+    notify,
   };
 }

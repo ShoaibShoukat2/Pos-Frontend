@@ -315,6 +315,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   useEffect(() => {
     function onOnline() {
       setOnline(true);
+      hardware.notify("Internet connected", "The counter is back online.", "good");
       syncPending().finally(() => {
         load();
         refreshQueue();
@@ -323,6 +324,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     }
     function onOffline() {
       setOnline(false);
+      hardware.notify("Internet disconnected", "This counter keeps working. Sales sync when the internet returns.", "warn");
     }
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -331,7 +333,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [load, refreshQueue, refreshDash]);
+  }, [hardware.notify, load, refreshQueue, refreshDash]);
 
   const customer = snapshot?.customers.find((c) => c.id === customerId) || null;
   const quote = snapshot
@@ -1081,6 +1083,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   if (restaurant) {
     return (
       <div className="relative h-dvh min-h-0">
+        <HardwareToasts hardware={hardware} />
         <PaperOut show={paperOut} />
         <PaidFlash flash={paidFlash} />
         <ScanFlash land={landed} />
@@ -1135,6 +1138,10 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           canViewInvoice={cart.length > 0}
           onViewInvoice={() => openInvoice()}
           onViewOrder={(sale) => { openInvoice(sale.id, sale).catch(() => setError("Could not open that invoice.")); }}
+          printerConnected={hardware.printer.connected}
+          printerName={hardware.printer.name}
+          scannerConnected={hardware.scanner.connected}
+          scannerName={hardware.scanner.name}
         />
         <ReceiptReview
           open={viewOpen || billOpen}

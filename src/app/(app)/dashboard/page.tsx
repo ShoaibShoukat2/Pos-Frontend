@@ -627,7 +627,15 @@ function RestaurantHome({
             aria-label="View sales for a date"
           />
         </label>
-        <Link href="/pos" className="rounded-xl bg-royal-900 px-4 py-2.5 text-sm font-semibold text-white">Open POS</Link>
+        <button
+          type="button"
+          disabled={!data}
+          onClick={() => data && downloadRestaurantPdf(shop, period, data)}
+          className="rounded-xl bg-royal-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+        >
+          Download report
+        </button>
+        <Link href="/pos" className="rounded-xl border border-royal-200 bg-white px-4 py-2.5 text-sm font-semibold text-royal-900">Open POS</Link>
       </DashHeader>
 
       {error ? <DashNotice>{error}</DashNotice> : null}
@@ -711,13 +719,70 @@ function RestaurantHome({
   );
 }
 
+function downloadRestaurantPdf(shop: string, period: string, data: OwnerOverview) {
+  const payments = (data.payments || []).filter((row) => num(row.total) > 0);
+  const dishes = (data.top_products || []).slice(0, 12);
+  const categories = (data.category_sales || []).filter((row) => num(row.revenue) > 0).slice(0, 8);
+  const sales = (data.recent_sales || []).slice(0, 20);
+  downloadTablePdf({
+    fileName: `restaurant-${period}.pdf`,
+    title: "Restaurant report",
+    shop,
+    note: periodNote(period, data.from, data.to),
+    highlights: [
+      { label: "Sales", value: rs(data.today_sales) },
+      { label: "Orders", value: String(data.orders) },
+      { label: "Profit", value: rs(data.today_profit) },
+      { label: "Dishes sold", value: String(data.products_sold ?? 0) },
+    ],
+    blocks: [
+      {
+        title: "Payments",
+        headers: ["Method", "Bills", "Amount"],
+        widths: [280, 100, 143],
+        aligns: ["left", "right", "right"],
+        rows: payments.map((row) => [row.label || payName(row.method), String(row.orders), rs(row.total)]),
+      },
+      {
+        title: "Best dishes",
+        headers: ["Dish", "Qty sold", "Amount"],
+        widths: [330, 80, 113],
+        aligns: ["left", "right", "right"],
+        rows: dishes.map((row) => [row.product, fmtQty(row.qty), rs(row.revenue)]),
+      },
+      {
+        title: "Categories",
+        headers: ["Category", "Qty sold", "Amount"],
+        widths: [330, 80, 113],
+        aligns: ["left", "right", "right"],
+        rows: categories.map((row) => [row.category, fmtQty(row.qty), rs(row.revenue)]),
+      },
+      {
+        title: "Latest sales",
+        headers: ["Bill", "When", "Customer", "Cashier", "Payment", "Amount"],
+        widths: [78, 92, 108, 90, 70, 85],
+        aligns: ["left", "left", "left", "left", "left", "right"],
+        rows: sales.map((row) => [
+          row.number,
+          row.created_at ? saleWhen(row.created_at) : "-",
+          row.customer_name || "Walk-in",
+          row.cashier_name || "-",
+          payName(row.payment_method),
+          rs(row.total),
+        ]),
+      },
+    ],
+  });
+}
+
 function downloadStockPdf(
   shop: string,
   title: string,
   fileName: string,
-  rows: { dish: string; portion: string; code: string; price: string; left: number }[],
+  rows: { dish: string; portion: string; price: string; left: number; min: number }[],
 ) {
   const left = rows.reduce((sum, row) => sum + row.left, 0);
+  const lowest = rows.length ? Math.min(...rows.map((row) => row.left)) : 0;
   downloadTablePdf({
     fileName,
     title,
@@ -726,11 +791,25 @@ function downloadStockPdf(
     highlights: [
       { label: "Dishes", value: String(rows.length) },
       { label: "Portions left", value: fmtQty(left) },
+      { label: "Lowest", value: fmtQty(lowest) },
     ],
-    headers: ["Dish", "Portion", "Code", "Price", "Left"],
-    widths: [180, 100, 90, 90, 63],
-    rows: rows.map((row) => [row.dish, row.portion, row.code, row.price, fmtQty(row.left)]),
+    headers: ["Dish", "Portion", "Price", "Left", "Minimum"],
+    widths: [200, 110, 95, 59, 59],
+    aligns: ["left", "left", "right", "right", "right"],
+    rows: rows.map((row) => [row.dish, row.portion, row.price, fmtQty(row.left), row.min > 0 ? fmtQty(row.min) : "-"]),
   });
+}
+
+function periodNote(period: string, from?: string, to?: string) {
+  const name = period === "today" ? "Today" : period === "week" ? "Last 7 days" : period === "month" ? "This month" : "Selected date";
+  const span = from && to ? (from === to ? from : `${from} to ${to}`) : "";
+  return [name, span].filter(Boolean).join(" - ");
+}
+
+function payName(value?: string) {
+  const clean = (value || "").replace(/_/g, " ").trim();
+  if (!clean) return "Sale";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
 function StockList({

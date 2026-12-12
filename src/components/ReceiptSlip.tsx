@@ -499,7 +499,7 @@ export function SlipPreview({
           </button>
         </div>
       </div>
-      <div id="receipt-print-root" className="max-h-64 overflow-y-auto bg-white px-2 pb-2">
+      <div id="receipt-print-root" className="w-fit max-w-full bg-white">
         <iframe
           title={`Invoice ${sale.number}`}
           srcDoc={buildReceiptHtml({ sale, shop, invoice, tendered }).html}
@@ -537,7 +537,12 @@ export function ReceiptReview({
   const [paper, setPaper] = useState<InvoiceSettings["paper_size"]>(invoice?.paper_size || "80mm");
   const [urduSlip, setUrduSlip] = useState(false);
   const printed = { ...(invoice || {}), design, paper_size: paper } as InvoiceSettings;
-  const wide = paper === "A4" || design === "formal";
+  const frame =
+    paper === "A4"
+      ? "min(190mm, calc(100vw - 1.5rem))"
+      : paper === "58mm"
+        ? "min(58mm, calc(100vw - 1rem))"
+        : "min(80mm, calc(100vw - 1rem))";
 
   useEffect(() => {
     if (!open) return;
@@ -560,13 +565,12 @@ export function ReceiptReview({
   const L = (k: string) => rcptLabel(k, urduSlip);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-ink-950/50 p-0 sm:items-start sm:p-4">
+    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-ink-950/45 p-3 sm:p-6">
       <div
-        className={`invoice-pop flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:mt-8 sm:rounded-2xl ${
-          wide ? "sm:max-w-[min(52rem,calc(100vw-2rem))]" : "sm:max-w-[min(28rem,calc(100vw-2rem))]"
-        }`}
+        className="invoice-pop my-auto flex max-h-[94dvh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        style={{ width: frame }}
       >
-        <div className="receipt-no-print flex items-center justify-between gap-3 border-b border-paper-200 px-4 py-3">
+        <div className="receipt-no-print flex shrink-0 items-center justify-between gap-3 border-b border-paper-200 px-3 py-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-copper-600">{L("slip")}</p>
             <p className="font-medium text-ink-950">{sale.number}</p>
@@ -577,7 +581,7 @@ export function ReceiptReview({
         </div>
 
         {/* Design + language toggles */}
-        <div className="receipt-no-print flex flex-wrap items-center gap-2 border-b border-paper-200 px-4 py-3">
+        <div className="receipt-no-print flex shrink-0 flex-wrap items-center gap-1.5 border-b border-paper-200 px-2 py-2">
           {(["58mm", "80mm", "A4"] as const).map((size) => (
             <button
               key={size}
@@ -628,8 +632,8 @@ export function ReceiptReview({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-paper-50 px-3 py-4">
-          <div id="receipt-print-root" className="mx-auto">
+        <div className="min-h-0 shrink overflow-y-auto bg-white">
+          <div id="receipt-print-root" className="receipt-fit">
             {sale.lines ? (
               <ReceiptSlip sale={sale} shop={shop} invoice={printed} tendered={tendered} urdu={urduSlip} />
             ) : (
@@ -637,7 +641,7 @@ export function ReceiptReview({
             )}
           </div>
         </div>
-        <div className="receipt-no-print grid grid-cols-2 gap-2 border-t border-paper-200 p-3">
+        <div className="receipt-no-print grid shrink-0 grid-cols-2 gap-2 border-t border-paper-200 p-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             {L("done")}
           </Button>

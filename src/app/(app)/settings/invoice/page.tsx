@@ -154,10 +154,10 @@ export default function InvoicePage() {
             {saved ? <span className="text-sm text-emerald-700">Saved</span> : null}
           </div>
         </div>
-        <div className="card bg-surface-50 p-4">
+        <div className="w-fit max-w-full justify-self-start">
           <p className="text-xs uppercase tracking-[0.16em] text-brand-600">Slip preview</p>
           <p className="mt-1 text-sm text-surface-400">This is the invoice the owner and cashier print.</p>
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 w-fit max-w-full">
             <ReceiptSlip
               sale={{ ...SAMPLE_SALE, number: form.preview_number || SAMPLE_SALE.number }}
               shop={{ name: "Your business", city: "City", phone: "03xx-xxxxxxx" }}

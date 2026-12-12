@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Banknote,
-  BarChart3,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -20,7 +19,6 @@ import {
   Salad,
   Eye,
   Search,
-  Settings,
   ShoppingCart,
   Sparkles,
   StickyNote,
@@ -104,6 +102,10 @@ export function RestaurantPos({
   canViewInvoice,
   onViewInvoice,
   onViewOrder,
+  printerConnected,
+  printerName,
+  scannerConnected,
+  scannerName,
 }: {
   shopName: string;
   cashierName: string;
@@ -155,6 +157,10 @@ export function RestaurantPos({
   canViewInvoice: boolean;
   onViewInvoice: () => void;
   onViewOrder: (sale: RecentSale) => void;
+  printerConnected?: boolean;
+  printerName?: string;
+  scannerConnected?: boolean;
+  scannerName?: string;
 }) {
   const [pane, setPane] = useState<"menu" | "orders">("menu");
   const [page, setPage] = useState(1);
@@ -246,14 +252,6 @@ export function RestaurantPos({
         <nav className="mt-6 flex w-full flex-1 flex-col items-center gap-1 px-2">
           <RailButton active={pane === "menu"} icon={UtensilsCrossed} label="Menu" onClick={() => setPane("menu")} />
           <RailButton active={pane === "orders"} icon={ClipboardList} label="Orders" onClick={() => setPane("orders")} />
-          <Link href="/reports" className="flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[11px] font-semibold text-white/75 hover:bg-white/10 hover:text-white">
-            <BarChart3 size={18} />
-            Reports
-          </Link>
-          <Link href="/settings/business" className="flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[11px] font-semibold text-white/75 hover:bg-white/10 hover:text-white">
-            <Settings size={18} />
-            Settings
-          </Link>
         </nav>
         <p className="max-w-[76px] truncate text-center text-[10px] font-bold uppercase tracking-wide text-[#e8b931]">
           {shopName}
@@ -286,11 +284,10 @@ export function RestaurantPos({
               <QrCode size={16} />
             </button>
           </div>
-          <div className="hidden items-center gap-3 text-sm font-semibold md:flex">
-            <span className="inline-flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-300"}`} />
-              {online ? "Online" : "Offline"}
-            </span>
+          <div className="hidden items-center gap-2 text-sm font-semibold lg:flex">
+            <LivePill on={online} label={online ? "Online" : "Offline"} />
+            <LivePill on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} title={printerName} />
+            <LivePill on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} title={scannerName} />
             <span className="h-4 w-px bg-white/20" />
             <span className="inline-flex items-center gap-1.5 text-white/90">
               <CalendarDays size={14} />
@@ -330,8 +327,9 @@ export function RestaurantPos({
             <div className="mb-3 flex gap-2 overflow-x-auto pb-1 lg:hidden">
               <RailChip active={pane === "menu"} label="Menu" onClick={() => setPane("menu")} />
               <RailChip active={pane === "orders"} label="Orders" onClick={() => setPane("orders")} />
-              <Link href="/reports" className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-bold text-[#2a1458]">Reports</Link>
-              <Link href="/settings/business" className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-bold text-[#2a1458]">Settings</Link>
+              <LivePill light on={online} label={online ? "Online" : "Offline"} />
+              <LivePill light on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} title={printerName} />
+              <LivePill light on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} title={scannerName} />
             </div>
 
             {pane === "orders" ? (
@@ -993,6 +991,36 @@ function RailButton({
       <Icon size={18} />
       {label}
     </button>
+  );
+}
+
+function LivePill({ on, label, title, light = false }: { on: boolean; label: string; title?: string; light?: boolean }) {
+  const prev = useRef(on);
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    if (on && !prev.current) {
+      setBurst(true);
+      const timer = window.setTimeout(() => setBurst(false), 1800);
+      prev.current = on;
+      return () => window.clearTimeout(timer);
+    }
+    prev.current = on;
+  }, [on]);
+  const tone = light
+    ? on
+      ? "bg-emerald-50 text-emerald-800"
+      : "bg-white text-slate-500"
+    : on
+      ? "bg-emerald-400/20 text-emerald-100"
+      : "bg-white/10 text-white/70";
+  return (
+    <span
+      title={title || label}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${burst ? "hw-burst" : ""} ${tone}`}
+    >
+      <span className={`h-2 w-2 rounded-full ${on ? "bg-emerald-400 hw-dot-live" : light ? "bg-slate-300" : "bg-white/40"}`} />
+      {burst ? "Connected" : label}
+    </span>
   );
 }
 
