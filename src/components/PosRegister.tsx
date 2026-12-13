@@ -722,7 +722,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       rememberSale(preview);
       setViewSale(preview);
       setViewOpen(false);
-      if (printEverySale) parkSlip(preview, tendered);
+      if (printEverySale) {
+        // Set slip first, then trigger print after a short delay
+        // so the iframe has time to render
+        setSlip(preview);
+        setSlipTendered(tendered);
+        setPendingPrintId(preview.id || preview.number);
+      }
       celebratePaid(rs(dueTotal));
       setMessage(saleSavedNote(sale.number));
       setOnline(true);
@@ -747,7 +753,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         rememberSale(localSlip);
         setViewSale(localSlip);
         setViewOpen(false);
-        if (printEverySale) parkSlip(localSlip, tendered);
+        if (printEverySale) {
+          setSlip(localSlip);
+          setSlipTendered(tendered);
+          setPendingPrintId(localSlip.id || localSlip.number);
+        }
         celebratePaid(rs(dueTotal));
         setOnline(false);
         setMessage("Sale saved on this counter. It will sync when the line is back.");
@@ -839,19 +849,20 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   async function sendSlipToPrinter() {
     if (!slip) return;
     const invoice = invoiceForSlip();
-    const paper = invoice?.paper_size || "80mm";
     const built = buildReceiptHtml({
       sale: slip,
       shop: snapshot?.shop,
       invoice,
       tendered: slipTendered,
     });
+
+    // Try OS printer API first (Electron / native)
     const printers = await listOsPrinters();
     if (printers) {
       const saved = savedPrinterName() || hardware.printer.name;
       const chosen = preferPrinter(printers, saved);
       if (!chosen) {
-        setMessage("Sale saved. No printer is connected, so the invoice did not print.");
+        setMessage("Sale saved. No printer connected — slip not printed.");
         setSlip(null);
         setPendingPrintId(null);
         return;
@@ -859,23 +870,50 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       const result = await printReceiptHtml({
         html: built.html,
         deviceName: chosen.name,
-        paper,
+        paper: built.paper,
         heightMm: built.heightMm,
       });
       if (result?.success) {
         rememberPrinter(result.printer || chosen.name);
-        setMessage(`Invoice printed on ${result.printer || chosen.name}.`);
+        setMessage(`Printed on ${result.printer || chosen.name}.`);
         flashPaper();
       } else {
-        setMessage(result?.reason || "The printer did not accept the invoice. Check that it is turned on and selected.");
+        setMessage(result?.reason || "Printer did not accept the slip. Check it is on and selected.");
       }
       setSlip(null);
       setPendingPrintId(null);
       return;
     }
+
+    // Fallback: open print dialog via hidden iframe
+    // This works for USB thermal printers set as default printer in Windows
+    try {
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;opacity:0;";
+      iframe.setAttribute("title", "print");
+      document.body.appendChild(iframe);
+      const iwin = iframe.contentWindow;
+      if (iwin) {
+        iwin.document.open();
+        iwin.document.write(built.html);
+        iwin.document.close();
+        await new Promise<void>((resolve) => {
+          iframe.onload = () => resolve();
+          setTimeout(resolve, 800);
+        });
+        iwin.focus();
+        iwin.print();
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 2000);
+        setMessage(`Sale saved. Slip sent to printer.`);
+        flashPaper();
+      }
+    } catch {
+      setMessage("Sale saved. Could not auto-print — use the print button on the slip.");
+    }
     setSlip(null);
     setPendingPrintId(null);
-    setMessage("Sale saved.");
   }
 
   function rememberSale(sale: PosSale) {
