@@ -52,6 +52,7 @@ const NAV: { href: string; label: string; icon: typeof LayoutDashboard; perm: st
   { href: "/expenses",          label: "Expenses",      icon: Receipt,         perm: "expense.view",          feature: "expenses" },
   { href: "/settings/business", label: "Business",      icon: Building2,       perm: "business.view",         feature: null },
   { href: "/settings/invoice",  label: "Invoices",      icon: FileText,        perm: "invoice_settings.manage", feature: null },
+  { href: "/settings/profile",  label: "My profile",    icon: UserCog,         perm: null,                    feature: null },
 ];
 
 /** Initials fallback when no logo */
