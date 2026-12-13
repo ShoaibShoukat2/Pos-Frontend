@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Truck,
   UserCircle,
+  UserCog,
   UserPlus,
   Wrench,
 } from "lucide-react";
