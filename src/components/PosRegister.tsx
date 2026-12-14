@@ -371,13 +371,23 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     return () => ctrl.abort();
   }, [remoteQuery, online]);
 
-  const categories = useMemo(() => {
+  const categoryStats = useMemo(() => {
     const source = (snapshot?.catalog || []).filter(
       (row) => catalogKind === "all" || (row.item_kind || "product") === catalogKind,
     );
-    const names = new Set(source.map((row) => row.category).filter(Boolean));
-    return Array.from(names).sort();
+    const counts = new Map<string, number>();
+    for (const row of source) {
+      const name = (row.category || "").trim();
+      if (!name) continue;
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return {
+      names: Array.from(counts.keys()).sort(),
+      counts: Object.fromEntries(counts) as Record<string, number>,
+      total: source.length,
+    };
   }, [snapshot, catalogKind]);
+  const categories = categoryStats.names;
 
   const items = useMemo(() => {
     const rows = remoteItems || snapshot?.catalog || [];
@@ -1131,6 +1141,8 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           setQuery={setQuery}
           searchRef={searchRef}
           categories={categories}
+          categoryCounts={categoryStats.counts}
+          catalogCount={categoryStats.total}
           category={category}
           setCategory={setCategory}
           items={items}
@@ -1332,6 +1344,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
               }`}
             >
               {boxWords ? "All" : "All categories"}
+              <span className="ml-1.5 text-[11px] font-semibold opacity-70">{categoryStats.total}</span>
             </button>
             {categories.map((name) => (
               <button
@@ -1343,6 +1356,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                 }`}
               >
                 {name}
+                <span className="ml-1.5 text-[11px] font-semibold opacity-70">{categoryStats.counts[name] || 0}</span>
               </button>
             ))}
           </div>

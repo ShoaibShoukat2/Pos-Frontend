@@ -60,6 +60,8 @@ export function RestaurantPos({
   setQuery,
   searchRef,
   categories,
+  categoryCounts,
+  catalogCount,
   category,
   setCategory,
   items,
@@ -115,6 +117,8 @@ export function RestaurantPos({
   setQuery: (value: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   categories: string[];
+  categoryCounts?: Record<string, number>;
+  catalogCount?: number;
   category: string;
   setCategory: (value: string) => void;
   items: PosCatalogItem[];
@@ -342,6 +346,7 @@ export function RestaurantPos({
                   <CategoryChip
                     active={category === ""}
                     label="All Items"
+                    count={catalogCount ?? items.length}
                     icon={LayoutGrid}
                     onClick={() => setCategory("")}
                   />
@@ -352,6 +357,7 @@ export function RestaurantPos({
                         key={name}
                         active={category === name}
                         label={name}
+                        count={categoryCounts?.[name] || 0}
                         icon={Icon}
                         onClick={() => setCategory(name === category ? "" : name)}
                       />
@@ -1064,11 +1070,13 @@ function RailChip({ active, label, onClick }: { active: boolean; label: string; 
 function CategoryChip({
   active,
   label,
+  count,
   icon: Icon,
   onClick,
 }: {
   active: boolean;
   label: string;
+  count: number;
   icon: typeof LayoutGrid;
   onClick: () => void;
 }) {
@@ -1084,6 +1092,13 @@ function CategoryChip({
     >
       <Icon size={15} />
       {label}
+      <span
+        className={`min-w-5 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums ${
+          active ? "bg-white/15 text-white" : "bg-[#f3efe8] text-[#6b5c48]"
+        }`}
+      >
+        {count}
+      </span>
     </button>
   );
 }
