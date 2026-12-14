@@ -132,15 +132,15 @@ export function buildReceiptHtml({
     .join("");
 
   const width = paper === "A4" ? "210mm" : paper === "58mm" ? "58mm" : "80mm";
-  const inner = paper === "A4" ? "186mm" : paper === "58mm" ? "48mm" : "68mm";
-  const nameChars = paper === "58mm" ? 16 : 24;
+  const padX = paper === "A4" ? "12mm" : paper === "58mm" ? "2mm" : "3mm";
+  const nameChars = paper === "58mm" ? 18 : 26;
   const lineMm = lines.reduce((sum, line) => {
     const nameRows = Math.max(1, Math.ceil(String(line.product_name || " ").length / nameChars));
     const variant = line.variant_name && line.variant_name !== line.product_name ? line.variant_name : "";
     const variantRows = variant ? Math.max(1, Math.ceil(variant.length / nameChars)) : 0;
-    return sum + 6 + nameRows * 4.4 + variantRows * 3.8;
+    return sum + 5.2 + nameRows * 4 + variantRows * 3.4;
   }, 0);
-  const shopTitleRows = Math.max(1, Math.ceil(shopName.length / (paper === "58mm" ? 14 : 20)));
+  const shopTitleRows = Math.max(1, Math.ceil(shopName.length / (paper === "58mm" ? 16 : 22)));
   const infoRows = (address ? 1 : 0) + (shop?.phone ? 1 : 0) + (shop?.tax_number ? 1 : 0);
   const heightMm =
     paper === "A4"
@@ -148,18 +148,18 @@ export function buildReceiptHtml({
       : Math.min(
           900,
           Math.max(
-            80,
+            70,
             Math.ceil(
-              22 +
-                (logo ? 16 : 0) +
-                shopTitleRows * 6.5 +
-                infoRows * 4.8 +
-                meta.filter((row) => row[1]).length * 5.4 +
+              14 +
+                (logo ? 14 : 0) +
+                shopTitleRows * 6 +
+                infoRows * 4.4 +
+                meta.filter((row) => row[1]).length * 5 +
                 lineMm +
-                totals.length * 6 +
-                16 +
-                (terms ? Math.ceil(terms.length / (paper === "58mm" ? 26 : 34)) * 4.2 + 4 : 0) +
-                18,
+                totals.length * 5.4 +
+                12 +
+                (terms ? Math.ceil(terms.length / (paper === "58mm" ? 26 : 34)) * 4 + 3 : 0) +
+                8,
             ),
           ),
         );
@@ -189,23 +189,29 @@ export function buildReceiptHtml({
   html, body {
     margin: 0;
     padding: 0;
+    width: ${width};
+    max-width: ${width};
     background: #fff;
     color: #000;
-    ${narrow ? `width: ${inner}; height: ${heightMm}mm; max-height: ${heightMm}mm; overflow: hidden;` : `width: ${width};`}
   }
   body {
     font-family: Arial, Helvetica, sans-serif;
-    font-size: ${paper === "58mm" ? "11px" : narrow ? "13px" : "14px"};
-    line-height: 1.45;
+    font-size: ${paper === "58mm" ? "11px" : narrow ? "12.5px" : "14px"};
+    line-height: 1.4;
     color: #000;
   }
   .sheet {
-    width: ${narrow ? "100%" : inner};
-    margin: ${narrow ? "0" : "0 auto"};
-    padding: ${paper === "A4" ? "12mm 0" : "3mm 0 8mm"};
+    width: ${width};
+    max-width: ${width};
+    margin: 0;
+    padding: ${paper === "A4" ? "12mm" : `2.5mm ${padX} 4mm`};
+  }
+  @media print {
+    html, body, .sheet { width: 100% !important; max-width: none !important; margin: 0 !important; }
+    .sheet { padding: ${paper === "A4" ? "12mm" : `2.5mm ${padX} 4mm`} !important; }
   }
   /* ── Header ── */
-  .head { text-align: center; ${boldHead ? `background:#000;color:#fff;padding:5mm 3mm 4mm;${narrow ? "" : "margin:0 -4mm;"}` : ""} }
+  .head { text-align: center; ${boldHead ? "background:#000;color:#fff;padding:4mm 2mm 3.5mm;" : ""} }
   .logo { display:block; height:${paper === "A4" ? "48px" : "36px"}; margin:0 auto 5px; object-fit:contain; }
   .kicker {
     letter-spacing:.18em; font-size:9px; font-weight:700;
@@ -283,7 +289,7 @@ export function buildReceiptHtml({
   td { border-bottom:1px solid #aaa; padding:5px 5px; vertical-align:top; color:#000; }
   .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .empty { text-align:center; color:#000; padding:12px 0; }
-  .totals { width:${paper === "58mm" ? "52mm" : "72mm"}; margin-left:auto; margin-top:8px; }
+  .totals { width: 100%; margin-top: 8px; }
   ${formal && paper === "A4" ? `
   .top { display:flex; justify-content:space-between; align-items:flex-start;
          gap:16px; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:8px; }

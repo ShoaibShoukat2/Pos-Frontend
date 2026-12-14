@@ -788,7 +788,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     const at = Date.now();
     setPaidFlash({ at, amount });
     if (paidTimer.current) window.clearTimeout(paidTimer.current);
-    paidTimer.current = window.setTimeout(() => setPaidFlash(null), 1600);
+    paidTimer.current = window.setTimeout(() => setPaidFlash(null), 2400);
     try {
       const ctx = paidAudio.current;
       if (ctx) playTing(ctx);
@@ -2058,10 +2058,18 @@ function PaidFlash({ flash }: { flash: { at: number; amount: string } | null }) 
   if (!flash) return null;
   return (
     <div key={flash.at} className="paid-flash" role="status" aria-live="assertive">
-      <div className="paid-card">
-        <div className="paid-coin" aria-hidden />
-        <p className="paid-kicker">Paid</p>
-        <p className="paid-amount">{flash.amount}</p>
+      <div className="paid-banner">
+        <span className="paid-check" aria-hidden>
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle className="paid-check-ring" cx="18" cy="18" r="15" />
+            <path className="paid-check-tick" d="M11 18.4 15.6 23 25 12.5" />
+          </svg>
+        </span>
+        <div className="paid-copy">
+          <p className="paid-kicker">Payment successful</p>
+          <p className="paid-amount">{flash.amount}</p>
+        </div>
+        <span className="paid-timer" aria-hidden />
       </div>
     </div>
   );
@@ -2069,37 +2077,22 @@ function PaidFlash({ flash }: { flash: { at: number; amount: string } | null }) 
 
 function playTing(ctx: AudioContext) {
   const now = ctx.currentTime;
-  const length = Math.floor(ctx.sampleRate * 0.04);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  const noise = ctx.createBufferSource();
-  const noiseGain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  noise.buffer = buffer;
-  filter.type = "highpass";
-  filter.frequency.value = 1800;
-  noiseGain.gain.setValueAtTime(0.22, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-  noise.connect(filter);
-  filter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
-  noise.start(now);
-  noise.stop(now + 0.05);
-  [2093, 3136, 4186].forEach((freq, index) => {
+  [
+    { freq: 880, at: 0, hold: 0.09 },
+    { freq: 1174, at: 0.08, hold: 0.14 },
+  ].forEach((tone) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    const peak = index === 0 ? 0.2 : index === 1 ? 0.08 : 0.04;
-    const decay = index === 0 ? 0.7 : 0.38;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peak, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+    osc.type = "triangle";
+    osc.frequency.value = tone.freq;
+    const start = now + tone.at;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.16, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.hold);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + decay + 0.02);
+    osc.start(start);
+    osc.stop(start + tone.hold + 0.02);
   });
 }
 
