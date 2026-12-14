@@ -60,9 +60,6 @@ function timeAgo(value: string) {
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
-  if (authLoading || isCarShowroom(user)) {
-    return <ScreenLoader fill={false} label={isCarShowroom(user) ? "Opening car showroom" : "Loading workspace"} />;
-  }
   const [period, setPeriod] = useState<PeriodId>("today");
   const [onDate, setOnDate] = useState("");
   const [data, setData] = useState<OwnerOverview | null>(null);
@@ -72,6 +69,7 @@ export default function DashboardPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading || !user || isCarShowroom(user)) return;
     let active = true;
     function load(silent = false) {
       if (!silent) setLoading(true);
@@ -100,7 +98,7 @@ export default function DashboardPage() {
       active = false;
       window.clearInterval(tick);
     };
-  }, [period, onDate]);
+  }, [authLoading, user, period, onDate]);
 
   const products = data?.live_products || [];
   const visible = useMemo(
@@ -116,6 +114,10 @@ export default function DashboardPage() {
   const restaurant = isRestaurant(user);
   const firstName = user?.first_name || user?.full_name?.split(" ")[0] || "";
   const trend = (data?.daily || []).slice(-8).map((row) => ({ label: shortDate(row.date), value: num(row.total) }));
+
+  if (authLoading || isCarShowroom(user)) {
+    return <ScreenLoader fill={false} label={isCarShowroom(user) ? "Opening car showroom" : "Loading workspace"} />;
+  }
 
   if (pharmacy) {
     return (
@@ -231,7 +233,7 @@ export default function DashboardPage() {
 
       {loading && !data ? <DashSkeleton /> : null}
 
-      {data?.alerts.length ? (
+      {data?.alerts?.length ? (
         <div className="mb-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.alerts.map((alert) => (
             <Link key={alert.title} href={alert.href} className="card p-4 hover:border-brand-400">
@@ -667,7 +669,11 @@ function RestaurantHome({
             <Panel title="Best dishes">
               <BarList
                 empty="Dish totals show after a sale."
-                rows={dishes.map((row) => ({ label: row.product, value: num(row.revenue), hint: rs(row.revenue) }))}
+                rows={dishes.map((row, index) => ({
+                  label: row.product || `Dish ${index + 1}`,
+                  value: num(row.revenue),
+                  hint: rs(row.revenue),
+                }))}
               />
             </Panel>
             <Panel title="Categories">
@@ -1031,9 +1037,10 @@ function saleWhen(iso: string) {
   return at.toLocaleString("en-PK", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-function shortDate(iso: string) {
+function shortDate(iso?: string) {
+  if (!iso) return "";
   const at = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(at.getTime())) return iso.slice(5);
+  if (Number.isNaN(at.getTime())) return iso.length > 5 ? iso.slice(5) : iso;
   return at.toLocaleDateString("en-PK", { day: "2-digit", month: "short" });
 }
 

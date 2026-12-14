@@ -146,8 +146,8 @@ export function AreaChart({ points }: { points: { label: string; value: number }
       </defs>
       <polygon points={area} fill="url(#dash-area)" />
       <polyline points={line} fill="none" stroke="#e2ae22" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-      {coords.map((point) => (
-        <text key={`${point.label}-${point.x}`} x={point.x} y={height - 4} textAnchor="middle" fontSize="11" fill="#94a3b8">
+        {coords.map((point, index) => (
+        <text key={`${point.label}-${index}`} x={point.x} y={height - 4} textAnchor="middle" fontSize="11" fill="#94a3b8">
           {point.label}
         </text>
       ))}
@@ -204,7 +204,7 @@ export function Donut({
       </svg>
       <ul className="w-full space-y-2 text-sm">
         {(rows.length ? rows : parts).map((part, index) => (
-          <li key={part.label} className="flex items-center justify-between gap-3">
+          <li key={`${part.label}-${index}`} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2 text-slate-600">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DONUT_COLORS[index % DONUT_COLORS.length] }} />
               <span className="truncate">{part.label}</span>
@@ -277,7 +277,7 @@ export function BarList({
   return (
     <ul className="space-y-3.5">
       {rows.map((row, index) => (
-        <li key={row.label}>
+        <li key={`${row.label}-${index}`}>
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate font-medium text-slate-800">{row.label}</span>
             <span className="shrink-0 font-semibold tabular-nums text-slate-900">{row.hint}</span>

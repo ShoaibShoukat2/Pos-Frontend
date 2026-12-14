@@ -72,14 +72,6 @@ export function buildReceiptHtml({
   const logo = invoice?.show_logo && shop?.logo && /^https?:|^data:/i.test(shop.logo) ? shop.logo : "";
   const narrow = paper !== "A4";
 
-  // Height calculation
-  const lineMm = paper === "58mm" ? 8 : paper === "A4" ? 8 : 7.5;
-  const baseMm = paper === "58mm" ? 72 : 78;
-  const heightMm =
-    paper === "A4"
-      ? 297
-      : Math.min(480, Math.max(baseMm, baseMm + lines.length * lineMm + (terms ? 12 : 0) + (discount > 0 ? 5 : 0) + (logo ? 10 : 0)));
-
   // Meta rows
   const meta: [string, string][] = [
     ["Invoice", sale.number || ""],
@@ -140,7 +132,37 @@ export function buildReceiptHtml({
     .join("");
 
   const width = paper === "A4" ? "210mm" : paper === "58mm" ? "58mm" : "80mm";
-  const inner = paper === "A4" ? "186mm" : paper === "58mm" ? "52mm" : "72mm";
+  const inner = paper === "A4" ? "186mm" : paper === "58mm" ? "48mm" : "68mm";
+  const nameChars = paper === "58mm" ? 16 : 24;
+  const lineMm = lines.reduce((sum, line) => {
+    const nameRows = Math.max(1, Math.ceil(String(line.product_name || " ").length / nameChars));
+    const variant = line.variant_name && line.variant_name !== line.product_name ? line.variant_name : "";
+    const variantRows = variant ? Math.max(1, Math.ceil(variant.length / nameChars)) : 0;
+    return sum + 6 + nameRows * 4.4 + variantRows * 3.8;
+  }, 0);
+  const shopTitleRows = Math.max(1, Math.ceil(shopName.length / (paper === "58mm" ? 14 : 20)));
+  const infoRows = (address ? 1 : 0) + (shop?.phone ? 1 : 0) + (shop?.tax_number ? 1 : 0);
+  const heightMm =
+    paper === "A4"
+      ? 297
+      : Math.min(
+          900,
+          Math.max(
+            80,
+            Math.ceil(
+              22 +
+                (logo ? 16 : 0) +
+                shopTitleRows * 6.5 +
+                infoRows * 4.8 +
+                meta.filter((row) => row[1]).length * 5.4 +
+                lineMm +
+                totals.length * 6 +
+                16 +
+                (terms ? Math.ceil(terms.length / (paper === "58mm" ? 26 : 34)) * 4.2 + 4 : 0) +
+                18,
+            ),
+          ),
+        );
   const boldHead = design === "bold";
   const formal = design === "formal" || paper === "A4";
 
@@ -164,21 +186,26 @@ export function buildReceiptHtml({
   const css = `
   @page { size: ${width} ${heightMm}mm; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    ${narrow ? `width: ${inner}; height: ${heightMm}mm; max-height: ${heightMm}mm; overflow: hidden;` : `width: ${width};`}
+  }
   body {
-    width: ${width};
     font-family: Arial, Helvetica, sans-serif;
     font-size: ${paper === "58mm" ? "11px" : narrow ? "13px" : "14px"};
     line-height: 1.45;
     color: #000;
   }
   .sheet {
-    width: ${inner};
-    margin: 0 auto;
-    padding: ${paper === "A4" ? "12mm 0" : "4mm 0 6mm"};
+    width: ${narrow ? "100%" : inner};
+    margin: ${narrow ? "0" : "0 auto"};
+    padding: ${paper === "A4" ? "12mm 0" : "3mm 0 8mm"};
   }
   /* ── Header ── */
-  .head { text-align: center; ${boldHead ? "background:#000;color:#fff;margin:0 -4mm;padding:5mm 4mm 4mm;" : ""} }
+  .head { text-align: center; ${boldHead ? `background:#000;color:#fff;padding:5mm 3mm 4mm;${narrow ? "" : "margin:0 -4mm;"}` : ""} }
   .logo { display:block; height:${paper === "A4" ? "48px" : "36px"}; margin:0 auto 5px; object-fit:contain; }
   .kicker {
     letter-spacing:.18em; font-size:9px; font-weight:700;

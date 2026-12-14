@@ -162,6 +162,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const landTimer = useRef<number | null>(null);
   const [slipDesign, setSlipDesign] = useState<InvoiceDesign | null>(null);
   const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
+  const printedSlip = useRef("");
   const [orderNote, setOrderNote] = useState("");
   const helpOnce = useRef(false);
   const skuOnce = useRef(false);
@@ -227,17 +228,15 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
 
   useEffect(() => {
     if (!pendingPrintId || !slip) return;
-    if ((slip.id || slip.number) !== pendingPrintId) return;
-    let cancel = false;
+    const id = slip.id || slip.number;
+    if (id !== pendingPrintId) return;
+    if (printedSlip.current === id) return;
     const tick = window.setTimeout(() => {
-      void sendSlipToPrinter().finally(() => {
-        if (!cancel) setPendingPrintId(null);
-      });
+      if (printedSlip.current === id) return;
+      printedSlip.current = id;
+      void sendSlipToPrinter();
     }, 300);
-    return () => {
-      cancel = true;
-      window.clearTimeout(tick);
-    };
+    return () => window.clearTimeout(tick);
   }, [pendingPrintId, slip]);
 
   function matchSale(code: string, rows: PosCatalogItem[] | null | undefined) {
@@ -246,7 +245,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     for (const row of rows) {
       if ((row.carton_barcode || "").toLowerCase() === key) return { item: row, unit: "carton" as SaleUnit };
       if ((row.pack_barcode || "").toLowerCase() === key) return { item: row, unit: "pack" as SaleUnit };
-      if ((row.barcode || "").toLowerCase() === key || row.sku.toLowerCase() === key) return { item: row, unit: "piece" as SaleUnit };
+      if ((row.barcode || "").toLowerCase() === key || (row.sku || "").toLowerCase() === key) return { item: row, unit: "piece" as SaleUnit };
     }
     return null;
   }
@@ -289,8 +288,12 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
   const load = useCallback(async () => {
     try {
       if (isRestaurant(user) && (user?.is_owner || user?.permissions?.includes("product.manage"))) {
-        const added = await ensureRestaurantMenu();
-        if (added > 0) setMessage("Restaurant menu added. Rates and photos are on the counter.");
+        try {
+          const added = await ensureRestaurantMenu();
+          if (added > 0) setMessage("Restaurant menu added. Rates and photos are on the counter.");
+        } catch {
+          /* Snapshot still loads if the sample menu cannot be written. */
+        }
       }
       const data = await api<PosSnapshot>("/api/pos/snapshot/");
       setSnapshot(data);
@@ -383,17 +386,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       if (catalogKind !== "all" && (row.item_kind || "product") !== catalogKind) return false;
       if (category && row.category !== category) return false;
       if (!q || remoteItems) return true;
-      return (
-        row.product.toLowerCase().includes(q) ||
-        row.sku.toLowerCase().includes(q) ||
-        row.barcode.toLowerCase().includes(q) ||
-        row.variant.toLowerCase().includes(q) ||
-        row.category.toLowerCase().includes(q) ||
-        (row.size || "").toLowerCase().includes(q) ||
-        (row.garment_type || "").toLowerCase().includes(q) ||
-        (row.pack_barcode || "").toLowerCase().includes(q) ||
-        (row.carton_barcode || "").toLowerCase().includes(q)
-      );
+      const hay = [row.product, row.sku, row.barcode, row.variant, row.category, row.size, row.garment_type, row.pack_barcode, row.carton_barcode]
+        .map((value) => String(value || "").toLowerCase());
+      return hay.some((value) => value.includes(q));
     });
   }, [snapshot, query, remoteItems, category, catalogKind]);
 
@@ -889,7 +884,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     // This works for USB thermal printers set as default printer in Windows
     try {
       const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;opacity:0;";
+      iframe.style.cssText = "position:fixed;left:-12000px;top:0;width:90mm;height:120mm;border:0;";
       iframe.setAttribute("title", "print");
       document.body.appendChild(iframe);
       const iwin = iframe.contentWindow;
@@ -903,9 +898,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         });
         iwin.focus();
         iwin.print();
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-        }, 2000);
+        const drop = () => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        };
+        iwin.onafterprint = () => window.setTimeout(drop, 800);
+        window.setTimeout(drop, 20000);
         setMessage(`Sale saved. Slip sent to printer.`);
         flashPaper();
       }

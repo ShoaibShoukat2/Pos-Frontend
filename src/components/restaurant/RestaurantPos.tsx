@@ -385,7 +385,7 @@ export function RestaurantPos({
                                 <img src={photo} alt="" className="h-full w-full object-cover transition duration-500 hover:scale-105" />
                               ) : (
                                 <div className="grid h-full place-items-center font-display text-5xl text-[#c4b49a]">
-                                  {(item.product || "?")[0]}
+                                  {(item.product || item.sku || "?")[0]}
                                 </div>
                               )}
                               <span className="absolute right-3 top-3 rounded-full bg-[#3b2170] px-3 py-1 text-sm font-bold text-white shadow">
