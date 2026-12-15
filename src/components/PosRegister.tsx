@@ -33,6 +33,7 @@ import { SaleReturnPanel } from "@/components/SaleReturnPanel";
 import { Badge, Button, Field, Input, Modal, Select } from "@/components/ui";
 import { ApiError, NetworkError, api, asList } from "@/lib/api";
 import { ensureRestaurantMenu, restaurantPhoto } from "@/lib/restaurantMenu";
+import { PharmacyPos } from "@/components/pharmacy/PharmacyPos";
 import { RestaurantPos } from "@/components/restaurant/RestaurantPos";
 import { RetailCounter } from "@/components/retail/RetailCounter";
 import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isRestaurant, useAuth } from "@/lib/auth";
@@ -1151,6 +1152,99 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           addItem={addItem}
           setQty={(id, qty) => setQty(id, qty, "piece")}
           removeLine={(id) => removeLine(id, "piece")}
+          clearCart={() => commitCart([])}
+          subtotal={quote?.subtotal || 0}
+          discount={quote?.discountTotal || 0}
+          total={quote?.total || 0}
+          manualKind={manualKind}
+          manualValue={manualValue}
+          setManualKind={setManualKind}
+          setManualValue={setManualValue}
+          canDiscount={can("sale.discount")}
+          note={orderNote}
+          setNote={setOrderNote}
+          payMethod={payMethod}
+          setPayMethod={setPayMethod}
+          payAmount={payAmount}
+          setPayAmount={setPayAmount}
+          onCheckout={() => { checkout().catch(() => setError("Could not complete the sale.")); }}
+          pending={pending}
+          error={error}
+          message={message}
+          printOn={printEverySale}
+          onPrint={allowPrintEverySale}
+          customers={snapshot?.customers || []}
+          customerId={customerId}
+          setCustomerId={setCustomerId}
+          recentSales={recentSales}
+          paperSize={paperSize}
+          onPaperSize={choosePaper}
+          onCamera={() => setCameraOpen(true)}
+          onReturn={() => openReturn()}
+          officeHref={officeHref}
+          onLogout={logout}
+          canViewInvoice={cart.length > 0}
+          onViewInvoice={() => openInvoice()}
+          onViewOrder={(sale) => { openInvoice(sale.id, sale).catch(() => setError("Could not open that invoice.")); }}
+          printerConnected={hardware.printer.connected}
+          printerName={hardware.printer.name}
+          scannerConnected={hardware.scanner.connected}
+          scannerName={hardware.scanner.name}
+        />
+        <ReceiptReview
+          open={viewOpen || billOpen}
+          sale={viewOpen ? viewSale : liveBill}
+          shop={snapshot?.shop}
+          invoice={invoiceForSlip()}
+          tendered={viewOpen && viewSale ? num(viewSale.paid_amount) : liveBill ? num(liveBill.total) : null}
+          onPaperSize={choosePaper}
+          onClose={() => { setViewOpen(false); setBillOpen(false); }}
+        />
+        <Modal open={cameraOpen} title="Scan product" onClose={() => setCameraOpen(false)}>
+          <CameraScan
+            onCode={(code) => { acceptScan(code); setCameraOpen(false); }}
+            onClose={() => setCameraOpen(false)}
+          />
+        </Modal>
+        <Modal open={returnOpen} title="Customer return" onClose={() => setReturnOpen(false)}>
+          {returnOpen ? <SaleReturnPanel initialQuery={returnQuery} onDone={onReturned} /> : null}
+        </Modal>
+      </div>
+    );
+  }
+
+  if (pharmacy) {
+    return (
+      <div className="relative h-dvh min-h-0">
+        <HardwareToasts hardware={hardware} />
+        <PaperOut show={paperOut} />
+        <PaidFlash flash={paidFlash} />
+        <ScanFlash land={landed} />
+        <PharmacyPos
+          shopName={user?.business_name || "Pharmacy"}
+          cashierName={user?.full_name || user?.first_name || "Cashier"}
+          online={online}
+          now={now}
+          query={query}
+          setQuery={setQuery}
+          searchRef={searchRef}
+          categories={categories}
+          categoryCounts={categoryStats.counts}
+          catalogCount={categoryStats.total}
+          category={category}
+          setCategory={setCategory}
+          items={items}
+          lines={(quote?.priced || []).map((row) => ({
+            item: row.item,
+            qty: row.qty,
+            lineTotal: row.lineTotal,
+            saleUnit: row.saleUnit,
+          }))}
+          catalogReady={Boolean(snapshot)}
+          addPiece={(item) => addBundle(item, "piece")}
+          addPack={(item) => addBundle(item, "pack")}
+          setQty={setQty}
+          removeLine={removeLine}
           clearCart={() => commitCart([])}
           subtotal={quote?.subtotal || 0}
           discount={quote?.discountTotal || 0}

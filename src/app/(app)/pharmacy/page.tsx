@@ -93,6 +93,8 @@ export default function PharmacyPage() {
   const [stockNote, setStockNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
   const manage = can("product.manage");
   const adjust = can("stock.adjust");
 
@@ -142,6 +144,8 @@ export default function PharmacyPage() {
   function openCreate() {
     setEditing(null);
     setForm(emptyForm());
+    setPhoto(null);
+    setPhotoUrl("");
     setError("");
     setFormOpen(true);
   }
@@ -153,6 +157,8 @@ export default function PharmacyPage() {
       const full = await api<Product>(`/api/products/${row.id}/`);
       const variant = defaultVariant(full);
       setEditing(full);
+      setPhoto(null);
+      setPhotoUrl(full.image || "");
       setForm({
         name: full.name,
         generic_name: full.generic_name || "",
@@ -220,10 +226,13 @@ export default function PharmacyPage() {
         pack_price: form.pack_price || "0",
         ...(editing ? {} : { opening_stock: Number(form.opening) > 0 ? [{ quantity: form.opening }] : [] }),
       };
-      if (editing) {
-        await api(`/api/products/${editing.id}/`, { method: "PATCH", body: JSON.stringify(payload) });
-      } else {
-        await api("/api/products/", { method: "POST", body: JSON.stringify(payload) });
+      const saved = editing
+        ? await api<Product>(`/api/products/${editing.id}/`, { method: "PATCH", body: JSON.stringify(payload) })
+        : await api<Product>("/api/products/", { method: "POST", body: JSON.stringify(payload) });
+      if (photo && saved?.id) {
+        const body = new FormData();
+        body.append("image", photo);
+        await api(`/api/products/${saved.id}/`, { method: "PATCH", body });
       }
       setFormOpen(false);
       refresh();
@@ -349,10 +358,13 @@ export default function PharmacyPage() {
               {list.rows.map((row) => (
                 <article key={row.id} className="rounded-2xl border border-slate-200 p-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <MedicinePhoto image={row.image} name={row.name} />
+                      <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-950">{row.name}</p>
                       <p className="truncate text-xs text-slate-500">{subtitle(row)}</p>
                       <p className="truncate text-[11px] font-semibold text-royal-800">{row.category_name ? `Shelf · ${row.category_name}` : "Not on a shelf"}</p>
+                      </div>
                     </div>
                     <StockBadge row={row} />
                   </div>
@@ -379,9 +391,14 @@ export default function PharmacyPage() {
                   {list.rows.map((row) => (
                     <tr key={row.id} className="align-top">
                       <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <MedicinePhoto image={row.image} name={row.name} />
+                          <div className="min-w-0">
                         <p className="font-semibold text-slate-950">{row.name}</p>
                         <p className="text-xs text-slate-500">{subtitle(row)}</p>
                         <p className="text-[11px] font-semibold text-royal-800">{row.category_name ? `Shelf · ${row.category_name}` : "Not on a shelf"}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{row.brand_name || "—"}</td>
                       <td className="px-4 py-3 text-slate-600">
@@ -417,6 +434,24 @@ export default function PharmacyPage() {
       <Modal open={formOpen} title={editing ? "Edit medicine" : "Add medicine"} onClose={() => { setFormOpen(false); setError(""); }}>
         <form onSubmit={onSave} className="space-y-3">
           {error ? <Alert>{error}</Alert> : null}
+          <Field label="Photo">
+            <div className="flex items-center gap-3">
+              {photoUrl ? (
+                <img src={photoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
+              ) : (
+                <span className="grid h-16 w-16 place-items-center rounded-xl bg-emerald-50 text-xs font-bold text-emerald-800">Photo</span>
+              )}
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null;
+                  setPhoto(file);
+                  setPhotoUrl(file ? URL.createObjectURL(file) : photoUrl);
+                }}
+              />
+            </div>
+          </Field>
           <Field label="Medicine name">
             <Input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           </Field>
@@ -508,6 +543,15 @@ export default function PharmacyPage() {
         </form>
       </Modal>
     </div>
+  );
+}
+
+function MedicinePhoto({ image, name }: { image?: string | null; name: string }) {
+  if (image) return <img src={image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />;
+  return (
+    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-800">
+      {(name || "?")[0]}
+    </span>
   );
 }
 
