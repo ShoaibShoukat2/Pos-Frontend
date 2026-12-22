@@ -505,6 +505,48 @@ th, td { overflow-wrap: break-word; }
   animation: elec-sheen 4.5s ease-in-out infinite;
 }
 
+.pharm-pos {
+  background:
+    radial-gradient(820px 380px at -6% -10%, rgba(91, 53, 168, 0.16), transparent 58%),
+    radial-gradient(620px 340px at 108% -6%, rgba(240, 193, 75, 0.14), transparent 52%),
+    #f6f3fb;
+}
+
+.pharm-pos-card {
+  animation: pharm-rise 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.pharm-pos-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px -18px rgba(42, 20, 88, 0.42);
+}
+
+.pharm-pos-card.is-in {
+  box-shadow: 0 0 0 2px #f0c14b, 0 16px 34px -18px rgba(42, 20, 88, 0.38);
+}
+
+.pharm-pos-photo {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pharm-pos-card:hover .pharm-pos-photo {
+  transform: scale(1.06);
+}
+
+.pharm-line {
+  animation: pharm-rise 0.28s ease backwards;
+}
+
+.pharm-device {
+  animation: hw-toast-in 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pharm-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
 .rest-card {
   animation: rest-rise 0.62s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
@@ -904,6 +946,9 @@ th, td { overflow-wrap: break-word; }
   .elec-live,
   .elec-pay,
   .elec-header::after,
+  .pharm-pos-card,
+  .pharm-line,
+  .pharm-device,
   .rest-card,
   .rest-shine,
   .rest-price,
@@ -926,6 +971,8 @@ th, td { overflow-wrap: break-word; }
     animation: none;
   }
   .elec-card:hover,
+  .pharm-pos-card:hover,
+  .pharm-pos-card:hover .pharm-pos-photo,
   .rest-card:hover,
   .rest-card:hover .rest-photo { transform: none; }
 }

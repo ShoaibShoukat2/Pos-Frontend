@@ -505,7 +505,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     const raw = code.trim();
     if (!raw) return;
     const local = matchSale(raw, snapshot?.catalog) || matchSale(raw, remoteItems);
-      if (local) {
+    if (local) {
       addBundle(local.item, local.unit, true);
       setQuery("");
       searchRef.current?.focus();
@@ -514,32 +514,12 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     try {
       const found = asList(
         await api<PosCatalogItem[] | { results: PosCatalogItem[] }>(
-          `/api/pos/catalog/?search=${encodeURIComponent(raw)}&page_size=5`,
+          `/api/pos/catalog/?search=${encodeURIComponent(raw)}&page_size=20`,
         ),
       );
-      const item = matchSale(raw, found);
+      const item = matchSale(raw, found) || (found.length === 1 ? { item: found[0], unit: "piece" as SaleUnit } : null);
       if (item) {
         addBundle(item.item, item.unit, true);
-        setQuery("");
-        searchRef.current?.focus();
-        return;
-      }
-      const variant = await api<ProductVariant>(`/api/variants/lookup/?barcode=${encodeURIComponent(raw)}`);
-      const bySku = asList(
-        await api<PosCatalogItem[] | { results: PosCatalogItem[] }>(
-          `/api/pos/catalog/?search=${encodeURIComponent(variant.sku)}&page_size=5`,
-        ),
-      );
-      const fromLookup = bySku.find((row) => row.id === variant.id) || matchSale(variant.sku, bySku)?.item;
-      if (fromLookup) {
-        const key = raw.toLowerCase();
-        const unit: SaleUnit =
-          (fromLookup.carton_barcode || "").toLowerCase() === key
-            ? "carton"
-            : (fromLookup.pack_barcode || "").toLowerCase() === key
-              ? "pack"
-              : "piece";
-        addBundle(fromLookup, unit, true);
         setQuery("");
         searchRef.current?.focus();
         return;
@@ -1283,6 +1263,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
           printerName={hardware.printer.name}
           scannerConnected={hardware.scanner.connected}
           scannerName={hardware.scanner.name}
+          landed={landed}
         />
         <ReceiptReview
           open={viewOpen || billOpen}

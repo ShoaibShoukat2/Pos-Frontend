@@ -76,6 +76,7 @@ export function useHardware() {
   const burst = useRef(0);
   const printerSlot = useRef<DeviceSlot>({ name: "", connected: false, told: false });
   const scannerSlot = useRef<DeviceSlot>({ name: "", connected: false, told: false });
+  const scannerLive = useRef(false);
 
   const pushToast = useCallback((kind: NoticeKind, title: string, detail: string, tone: Toast["tone"] = "good") => {
     const id = toastId.current++;
@@ -126,7 +127,8 @@ export function useHardware() {
 
   const markScanner = useCallback(
     (name: string, connected: boolean, announce = true) => {
-      announceDevice(scannerSlot, setScanner, SCANNER_KEY, "scanner", "Barcode reader connected", "Barcode reader disconnected", "Scan a product to add it.", name, connected, announce);
+      scannerLive.current = connected;
+      announceDevice(scannerSlot, setScanner, SCANNER_KEY, "scanner", "Scanner connected", "Scanner disconnected", "Scan a medicine to add it to the bill.", name, connected, announce);
     },
     [announceDevice],
   );
@@ -331,10 +333,10 @@ export function useHardware() {
     if (now - lastScanKey.current < 50) burst.current += 1;
     else burst.current = 1;
     lastScanKey.current = now;
-    if (burst.current >= 6 && !scanner.connected) {
+    if (burst.current >= 6 && !scannerLive.current) {
       markScanner(readSaved(SCANNER_KEY) || "USB barcode reader", true);
     }
-  }, [markScanner, scanner.connected]);
+  }, [markScanner]);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((rows) => rows.filter((row) => row.id !== id));

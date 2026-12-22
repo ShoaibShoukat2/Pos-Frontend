@@ -34,7 +34,9 @@ export function HardwareToasts({ hardware }: { hardware: Hardware }) {
               <p className={`text-[10px] font-bold uppercase tracking-[0.16em] ${good ? "text-emerald-600" : "text-amber-700"}`}>
                 {good ? "Connected" : "Disconnected"}
               </p>
-              <p className="truncate text-sm font-semibold text-slate-900">{toast.title}</p>
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {toast.kind === "scanner" && good ? "Scanner connected" : toast.kind === "printer" && good ? "Printer connected" : toast.title}
+              </p>
               <p className="truncate text-xs text-slate-500">{toast.detail}</p>
             </div>
             <button type="button" className="shrink-0 text-xs font-semibold text-slate-400 hover:text-slate-700" onClick={() => hardware.dismissToast(toast.id)}>
