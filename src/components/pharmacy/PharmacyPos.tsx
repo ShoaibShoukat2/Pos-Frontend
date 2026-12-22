@@ -107,6 +107,7 @@ export function PharmacyPos({
   printerName,
   scannerConnected,
   scannerName,
+  landed,
 }: {
   shopName: string;
   cashierName: string;
@@ -165,6 +166,7 @@ export function PharmacyPos({
   printerName?: string;
   scannerConnected?: boolean;
   scannerName?: string;
+  landed?: { key: string; name: string; detail: string; at: number } | null;
 }) {
   const [pane, setPane] = useState<"shelf" | "bills">("shelf");
   const [page, setPage] = useState(1);
@@ -177,6 +179,15 @@ export function PharmacyPos({
   useEffect(() => {
     setPage(1);
   }, [category, query, pageSize]);
+
+  useEffect(() => {
+    searchRef.current?.focus();
+  }, [searchRef]);
+
+  useEffect(() => {
+    if (!landed) return;
+    if (window.matchMedia("(max-width: 1023px)").matches) setBillOpen(true);
+  }, [landed]);
 
   useEffect(() => {
     if (lines.length === 0) setPaying(false);
@@ -245,11 +256,18 @@ export function PharmacyPos({
       onViewInvoice={onViewInvoice}
       paperSize={paperSize}
       onPaperSize={onPaperSize}
+      landed={landed}
     />
   );
 
   return (
-    <div className="flex h-dvh min-h-0 overflow-hidden bg-[#f6f3fb] text-[#1b0d3d]">
+    <div className="pharm-pos flex h-dvh min-h-0 overflow-hidden text-[#1b0d3d]">
+      <DeviceFlash
+        printerConnected={!!printerConnected}
+        printerName={printerName}
+        scannerConnected={!!scannerConnected}
+        scannerName={scannerName}
+      />
       <aside className="hidden w-[88px] shrink-0 flex-col items-center border-r border-white/10 py-4 text-white lg:flex" style={{ background: INK }}>
         <div className="grid h-11 w-11 place-items-center rounded-xl text-[#1b0d3d]" style={{ background: MINT }}>
           <Pill size={20} />
@@ -277,7 +295,7 @@ export function PharmacyPos({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search medicine, shelf or barcode"
-              className="h-10 w-full rounded-xl border border-white/10 bg-white pl-10 pr-11 text-sm font-medium text-[#1b0d3d] outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#f0c14b]/70"
+              className={`h-10 w-full rounded-xl border border-white/10 bg-white pl-10 pr-11 text-sm font-medium text-[#1b0d3d] outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#f0c14b]/70 ${landed ? "pos-scan" : ""}`}
               autoComplete="off"
             />
             <button
@@ -291,8 +309,8 @@ export function PharmacyPos({
           </div>
           <div className="hidden items-center gap-1.5 text-sm font-medium lg:flex">
             <LivePill on={online} label={online ? "Online" : "Offline"} />
-            <LivePill on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} title={printerName} />
-            <LivePill on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} title={scannerName} />
+            <LivePill on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} connectedLabel="Printer connected" title={printerName} />
+            <LivePill on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} connectedLabel="Scanner connected" title={scannerName} />
             <span className="mx-1 h-4 w-px bg-white/15" />
             <span className="inline-flex items-center gap-1.5 tabular-nums text-white/80">
               <CalendarDays size={13} />
@@ -335,8 +353,8 @@ export function PharmacyPos({
               <RailChip active={pane === "shelf"} label="Shelf" onClick={() => setPane("shelf")} />
               <RailChip active={pane === "bills"} label="Bills" onClick={() => setPane("bills")} />
               <LivePill light on={online} label={online ? "Online" : "Offline"} />
-              <LivePill light on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} title={printerName} />
-              <LivePill light on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} title={scannerName} />
+              <LivePill light on={!!printerConnected} label={printerConnected ? "Printer" : "Printer off"} connectedLabel="Printer connected" title={printerName} />
+              <LivePill light on={!!scannerConnected} label={scannerConnected ? "Scanner" : "Scanner off"} connectedLabel="Scanner connected" title={scannerName} />
             </div>
 
             {pane === "bills" ? (
@@ -372,7 +390,7 @@ export function PharmacyPos({
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                      {visible.map((item) => {
+                      {visible.map((item, index) => {
                         const taken = reserved(item.id);
                         const left = stockLeft(item);
                         const out = left === 0;
@@ -383,10 +401,10 @@ export function PharmacyPos({
                         return (
                           <article
                             key={item.id}
-                            className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
-                              taken > 0 ? "shadow-[0_0_0_1px_#f0c14b]" : "border-[#d9ceee] hover:border-[#c4b5e0]"
+                            style={{ animationDelay: `${Math.min(index, 12) * 40}ms`, ...(taken > 0 ? { borderColor: MINT } : {}) }}
+                            className={`pharm-pos-card flex flex-col overflow-hidden rounded-2xl border bg-white ${
+                              taken > 0 ? "is-in shadow-[0_0_0_1px_#f0c14b]" : "border-[#d9ceee] hover:border-[#c4b5e0]"
                             } ${out ? "opacity-55" : ""}`}
-                            style={taken > 0 ? { borderColor: MINT } : undefined}
                           >
                             <button
                               type="button"
@@ -396,7 +414,7 @@ export function PharmacyPos({
                             >
                               <div className="relative aspect-[16/10] overflow-hidden bg-[#ece6f7]">
                                 {photo ? (
-                                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                                  <img src={photo} alt="" className="pharm-pos-photo h-full w-full object-cover" />
                                 ) : (
                                   <div className="grid h-full place-items-center text-4xl font-semibold text-[#c4b5e0]">
                                     {(item.product || item.sku || "?")[0]}
@@ -573,6 +591,7 @@ function BillPanel({
   onViewInvoice,
   paperSize,
   onPaperSize,
+  landed,
 }: {
   lines: Line[];
   subtotal: number;
@@ -608,6 +627,7 @@ function BillPanel({
   onViewInvoice: () => void;
   paperSize: "80mm" | "58mm" | "A4";
   onPaperSize: (size: "80mm" | "58mm" | "A4") => void;
+  landed?: { key: string; name: string; detail: string; at: number } | null;
 }) {
   const tendered = money(payAmount || 0);
   const change = money(tendered - total);
@@ -670,8 +690,14 @@ function BillPanel({
               const step = unitStep(row.item, unit);
               const shown = step > 1 ? row.qty / step : row.qty;
               const photo = row.item.image || "";
+              const hot = landed?.key === `${row.item.id}:${unit}`;
               return (
-                <div key={`${row.item.id}:${unit}`} data-pos-line={`${row.item.id}:${unit}`} className={`flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#ece6f7]" : ""}`}>
+                <div
+                  key={`${row.item.id}:${unit}`}
+                  data-pos-line={`${row.item.id}:${unit}`}
+                  className={`pharm-line relative flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#ece6f7]" : ""} ${hot ? "pos-land" : ""}`}
+                >
+                  {hot ? <span key={landed.at} className="pos-sheen" aria-hidden /> : null}
                   <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
                     {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
                   </div>
@@ -690,7 +716,7 @@ function BillPanel({
                         <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#ece6f7]" onClick={() => bump(row, -1)} aria-label="Decrease">
                           <Minus size={12} />
                         </button>
-                        <span className="w-7 text-center text-xs font-semibold tabular-nums">{fmtQty(shown)}</span>
+                        <span key={hot ? landed.at : "qty"} className={`w-7 text-center text-xs font-semibold tabular-nums ${hot ? "pos-qty inline-flex justify-center" : ""}`}>{fmtQty(shown)}</span>
                         <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#ece6f7]" onClick={() => bump(row, 1)} aria-label="Increase">
                           <Plus size={12} />
                         </button>
@@ -725,7 +751,7 @@ function BillPanel({
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-[#ece6f7] pt-3">
             <span className="text-sm font-semibold text-[#1b0d3d]">Total</span>
-            <span className="text-xl font-semibold tabular-nums text-[#1b0d3d]">{rs(total)}</span>
+            <span key={landed?.at || "total"} className={`text-xl font-semibold tabular-nums text-[#1b0d3d] ${landed ? "pos-total" : ""}`}>{rs(total)}</span>
           </div>
         </div>
         <InvoiceSize paperSize={paperSize} onPaperSize={onPaperSize} />
@@ -1051,13 +1077,25 @@ function RailButton({
   );
 }
 
-function LivePill({ on, label, title, light = false }: { on: boolean; label: string; title?: string; light?: boolean }) {
+function LivePill({
+  on,
+  label,
+  title,
+  light = false,
+  connectedLabel,
+}: {
+  on: boolean;
+  label: string;
+  title?: string;
+  light?: boolean;
+  connectedLabel?: string;
+}) {
   const prev = useRef(on);
   const [burst, setBurst] = useState(false);
   useEffect(() => {
     if (on && !prev.current) {
       setBurst(true);
-      const timer = window.setTimeout(() => setBurst(false), 1800);
+      const timer = window.setTimeout(() => setBurst(false), 2200);
       prev.current = on;
       return () => window.clearTimeout(timer);
     }
@@ -1076,8 +1114,71 @@ function LivePill({ on, label, title, light = false }: { on: boolean; label: str
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold ${burst ? "hw-burst" : ""} ${tone}`}
     >
       <span className={`h-2 w-2 rounded-full ${on ? "bg-emerald-400 hw-dot-live" : light ? "bg-slate-300" : "bg-white/40"}`} />
-      {burst ? "Connected" : label}
+      {burst ? connectedLabel || "Connected" : label}
     </span>
+  );
+}
+
+function DeviceFlash({
+  printerConnected,
+  printerName,
+  scannerConnected,
+  scannerName,
+}: {
+  printerConnected: boolean;
+  printerName?: string;
+  scannerConnected: boolean;
+  scannerName?: string;
+}) {
+  const printerPrev = useRef(false);
+  const scannerPrev = useRef(false);
+  const [flash, setFlash] = useState<{ kind: "printer" | "scanner"; title: string; detail: string; at: number } | null>(null);
+
+  useEffect(() => {
+    if (scannerConnected && !scannerPrev.current) {
+      setFlash({
+        kind: "scanner",
+        title: "Scanner connected",
+        detail: scannerName || "Scan a medicine to add it to the bill.",
+        at: Date.now(),
+      });
+    }
+    scannerPrev.current = scannerConnected;
+  }, [scannerConnected, scannerName]);
+
+  useEffect(() => {
+    if (printerConnected && !printerPrev.current) {
+      setFlash({
+        kind: "printer",
+        title: "Printer connected",
+        detail: printerName || "Ready to print bills.",
+        at: Date.now(),
+      });
+    }
+    printerPrev.current = printerConnected;
+  }, [printerConnected, printerName]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash((cur) => (cur && cur.at === flash.at ? null : cur)), 2800);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+
+  if (!flash) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-[85] flex justify-center px-4">
+      <div key={flash.at} className="pharm-device flex min-w-[min(22rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 shadow-2xl">
+        <span className="hw-check grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M5 12.5 9.2 17 19 7" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-[#1b0d3d]">{flash.title}</span>
+          <span className="block truncate text-xs text-slate-500">{flash.detail}</span>
+        </span>
+      </div>
+    </div>
   );
 }
 

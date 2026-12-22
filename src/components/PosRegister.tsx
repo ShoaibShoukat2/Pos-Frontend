@@ -57,7 +57,6 @@ import type {
   PosSalePayload,
   PosSaleReturn,
   PosSnapshot,
-  ProductVariant,
 } from "@/lib/types";
 
 const PAY_LABEL: Record<string, string> = {
