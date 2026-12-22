@@ -1500,7 +1500,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       key={item.id}
                       style={{ animationDelay: `${Math.min(index, 14) * 55}ms` }}
                       className={`rest-card flex flex-col overflow-hidden rounded-3xl border bg-white ${
-                        inCart ? "is-in border-amber-400" : "border-orange-100"
+                        inCart ? "is-in border-gold-400" : "border-royal-100"
                       } ${selectedId === item.id ? "is-picked" : ""} ${out ? "opacity-60" : ""}`}
                     >
                       <button
@@ -1508,11 +1508,11 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         onClick={() => setSelectedId(item.id)}
                         className="relative block w-full text-left"
                       >
-                        <span className="relative block aspect-[4/3] overflow-hidden bg-orange-50">
+                        <span className="relative block aspect-[4/3] overflow-hidden bg-royal-50">
                           {photo ? (
                             <img src={photo} alt="" className="rest-photo h-full w-full object-cover" />
                           ) : (
-                            <span className="grid h-full place-items-center font-display text-6xl text-orange-300">
+                            <span className="grid h-full place-items-center font-display text-6xl text-royal-200">
                               {(item.product || "?")[0].toUpperCase()}
                             </span>
                           )}
@@ -1525,17 +1525,17 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                               </span>
                             ) : null}
                           </span>
-                          <span className="rest-price absolute right-3 top-3 rounded-2xl bg-white/95 px-3 py-1.5 font-display text-2xl font-bold text-orange-950 shadow-lg">
+                          <span className="rest-price absolute right-3 top-3 rounded-2xl bg-white/95 px-3 py-1.5 font-display text-2xl font-bold text-royal-950 shadow-lg">
                             {rs(item.selling_price)}
                           </span>
                           {inCart ? (
-                            <span className="rest-qty absolute left-3 top-3 grid h-12 min-w-12 place-items-center rounded-2xl bg-orange-500 px-2 text-lg font-bold text-white shadow-lg">
+                            <span className="rest-qty absolute left-3 top-3 grid h-12 min-w-12 place-items-center rounded-2xl bg-gold-400 px-2 text-lg font-bold text-royal-950 shadow-lg">
                               {fmtQty(inQty)}
                             </span>
                           ) : null}
                         </span>
                       </button>
-                      <div className={`px-3 py-3 ${inCart ? "bg-orange-50" : "bg-white"}`}>
+                      <div className={`px-3 py-3 ${inCart ? "bg-royal-50" : "bg-white"}`}>
                         {out ? (
                           <p className="py-2 text-center text-base font-bold text-red-600">Out of stock</p>
                         ) : left === 0 ? (
@@ -1559,7 +1559,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         ) : (
                           <button
                             type="button"
-                            className="rest-add flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-orange-950 text-base font-bold text-white"
+                            className="rest-add flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-royal-950 text-base font-bold text-white"
                             onClick={() => addItem(item)}
                           >
                             <Plus size={18} />

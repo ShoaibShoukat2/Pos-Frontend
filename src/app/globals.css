@@ -508,20 +508,20 @@ th, td { overflow-wrap: break-word; }
 .rest-card {
   animation: rest-rise 0.62s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-  box-shadow: 0 16px 36px -24px rgba(92, 36, 8, 0.45);
+  box-shadow: 0 16px 36px -24px rgba(27, 13, 61, 0.45);
 }
 
 .rest-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 28px 50px -22px rgba(92, 36, 8, 0.55);
+  box-shadow: 0 28px 50px -22px rgba(42, 20, 88, 0.55);
 }
 
 .rest-card.is-in {
-  box-shadow: 0 0 0 3px #ea580c, 0 22px 44px -20px rgba(234, 88, 12, 0.55);
+  box-shadow: 0 0 0 3px #f0c14b, 0 22px 44px -20px rgba(240, 193, 75, 0.55);
 }
 
 .rest-card.is-picked {
-  box-shadow: 0 0 0 3px #fdba74, 0 22px 44px -20px rgba(234, 88, 12, 0.4);
+  box-shadow: 0 0 0 3px #d9ceee, 0 22px 44px -20px rgba(91, 53, 168, 0.4);
 }
 
 .rest-photo {
@@ -554,7 +554,7 @@ th, td { overflow-wrap: break-word; }
 }
 
 .rest-add:hover {
-  background: #c2410c;
+  background: #2a1458;
 }
 
 .rest-add:active {
@@ -594,7 +594,7 @@ th, td { overflow-wrap: break-word; }
 .print-paper span:first-child {
   width: 46%;
   margin-top: 18px;
-  background: #fdba74;
+  background: #f0c14b;
 }
 
 .print-body {

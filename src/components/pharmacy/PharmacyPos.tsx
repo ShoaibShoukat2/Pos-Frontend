@@ -46,8 +46,8 @@ type RecentSale = {
   payment_method?: string;
 };
 
-const INK = "#0c3d3a";
-const MINT = "#3dbea6";
+const INK = "#1b0d3d";
+const MINT = "#f0c14b";
 
 export function PharmacyPos({
   shopName,
@@ -249,9 +249,9 @@ export function PharmacyPos({
   );
 
   return (
-    <div className="flex h-dvh min-h-0 overflow-hidden bg-[#f2f7f6] text-[#10211f]">
+    <div className="flex h-dvh min-h-0 overflow-hidden bg-[#f6f3fb] text-[#1b0d3d]">
       <aside className="hidden w-[88px] shrink-0 flex-col items-center border-r border-white/10 py-4 text-white lg:flex" style={{ background: INK }}>
-        <div className="grid h-11 w-11 place-items-center rounded-xl text-[#0c3d3a]" style={{ background: MINT }}>
+        <div className="grid h-11 w-11 place-items-center rounded-xl text-[#1b0d3d]" style={{ background: MINT }}>
           <Pill size={20} />
         </div>
         <nav className="mt-8 flex w-full flex-1 flex-col items-center gap-2 px-2">
@@ -277,13 +277,13 @@ export function PharmacyPos({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search medicine, shelf or barcode"
-              className="h-10 w-full rounded-xl border border-white/10 bg-white pl-10 pr-11 text-sm font-medium text-[#10211f] outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#3dbea6]/70"
+              className="h-10 w-full rounded-xl border border-white/10 bg-white pl-10 pr-11 text-sm font-medium text-[#1b0d3d] outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#f0c14b]/70"
               autoComplete="off"
             />
             <button
               type="button"
               onClick={onCamera}
-              className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#0c3d3a] hover:bg-[#f2f7f6]"
+              className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#1b0d3d] hover:bg-[#f6f3fb]"
               aria-label="Scan with camera"
             >
               <QrCode size={16} />
@@ -314,11 +314,11 @@ export function PharmacyPos({
               <span className="hidden max-w-[7rem] truncate sm:inline">{cashierName}</span>
             </button>
             {menuOpen ? (
-              <div className="absolute right-0 z-30 mt-2 w-44 overflow-hidden rounded-xl border border-[#d7e4e1] bg-white py-1 text-sm font-medium text-[#10211f] shadow-lg">
-                <Link href={officeHref} className="block px-3 py-2 hover:bg-[#f2f7f6]" onClick={() => setMenuOpen(false)}>
+              <div className="absolute right-0 z-30 mt-2 w-44 overflow-hidden rounded-xl border border-[#d9ceee] bg-white py-1 text-sm font-medium text-[#1b0d3d] shadow-lg">
+                <Link href={officeHref} className="block px-3 py-2 hover:bg-[#f6f3fb]" onClick={() => setMenuOpen(false)}>
                   Back office
                 </Link>
-                <button type="button" className="block w-full px-3 py-2 text-left hover:bg-[#f2f7f6]" onClick={onReturn}>
+                <button type="button" className="block w-full px-3 py-2 text-left hover:bg-[#f6f3fb]" onClick={onReturn}>
                   <span className="inline-flex items-center gap-2"><RotateCcw size={14} /> Return</span>
                 </button>
                 <button type="button" className="block w-full px-3 py-2 text-left text-red-700 hover:bg-red-50" onClick={onLogout}>
@@ -384,7 +384,7 @@ export function PharmacyPos({
                           <article
                             key={item.id}
                             className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
-                              taken > 0 ? "shadow-[0_0_0_1px_#3dbea6]" : "border-[#d7e4e1] hover:border-[#b7cdc8]"
+                              taken > 0 ? "shadow-[0_0_0_1px_#f0c14b]" : "border-[#d9ceee] hover:border-[#c4b5e0]"
                             } ${out ? "opacity-55" : ""}`}
                             style={taken > 0 ? { borderColor: MINT } : undefined}
                           >
@@ -394,11 +394,11 @@ export function PharmacyPos({
                               onClick={() => addPiece(item)}
                               className="text-left disabled:cursor-not-allowed"
                             >
-                              <div className="relative aspect-[16/10] overflow-hidden bg-[#e7f3f0]">
+                              <div className="relative aspect-[16/10] overflow-hidden bg-[#ece6f7]">
                                 {photo ? (
                                   <img src={photo} alt="" className="h-full w-full object-cover" />
                                 ) : (
-                                  <div className="grid h-full place-items-center text-4xl font-semibold text-[#8aaba5]">
+                                  <div className="grid h-full place-items-center text-4xl font-semibold text-[#c4b5e0]">
                                     {(item.product || item.sku || "?")[0]}
                                   </div>
                                 )}
@@ -406,13 +406,13 @@ export function PharmacyPos({
                                   {rs(item.selling_price)}
                                 </span>
                                 {taken > 0 ? (
-                                  <span className="absolute left-2.5 top-2.5 grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-xs font-bold text-[#0c3d3a]" style={{ background: MINT }}>
+                                  <span className="absolute left-2.5 top-2.5 grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-xs font-bold text-[#1b0d3d]" style={{ background: MINT }}>
                                     {fmtQty(taken)}
                                   </span>
                                 ) : null}
                               </div>
                               <div className="px-3 pb-3 pt-2.5">
-                                <h3 className="line-clamp-1 text-[15px] font-semibold leading-snug text-[#10211f]">{item.product}</h3>
+                                <h3 className="line-clamp-1 text-[15px] font-semibold leading-snug text-[#1b0d3d]">{item.product}</h3>
                                 <div className="mt-1 flex items-center justify-between gap-2">
                                   <p className="truncate text-xs text-slate-500">{blurb}</p>
                                   <p className={`shrink-0 text-[11px] font-semibold ${left === 0 ? "text-red-600" : left !== null && left <= 5 ? "text-amber-700" : "text-slate-400"}`}>
@@ -420,13 +420,13 @@ export function PharmacyPos({
                                   </p>
                                 </div>
                                 {hasPack ? (
-                                  <p className="mt-1 text-[11px] font-semibold text-[#0c3d3a]">
+                                  <p className="mt-1 text-[11px] font-semibold text-[#1b0d3d]">
                                     Box of {fmtQty(packSize)} · {rs(item.pack_price)}
                                   </p>
                                 ) : null}
                               </div>
                             </button>
-                            <div className={`grid gap-2 border-t border-[#e6f0ee] px-3 py-2 ${!out && hasPack ? "grid-cols-2" : "grid-cols-1"}`}>
+                            <div className={`grid gap-2 border-t border-[#ece6f7] px-3 py-2 ${!out && hasPack ? "grid-cols-2" : "grid-cols-1"}`}>
                               {out ? (
                                 <p className="py-2 text-center text-sm font-semibold text-red-600">Out of stock</p>
                               ) : (
@@ -445,7 +445,7 @@ export function PharmacyPos({
                                       type="button"
                                       disabled={left !== null && left + 0.0001 < packSize}
                                       onClick={() => addPack(item)}
-                                      className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#d7e4e1] text-[13px] font-semibold text-[#0c3d3a] disabled:text-slate-400"
+                                      className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#d9ceee] text-[13px] font-semibold text-[#1b0d3d] disabled:text-slate-400"
                                     >
                                       <Plus size={14} />
                                       Box
@@ -461,7 +461,7 @@ export function PharmacyPos({
                   )}
                 </div>
 
-                <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#d7e4e1] pt-3 text-[13px] font-medium text-slate-500">
+                <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#d9ceee] pt-3 text-[13px] font-medium text-slate-500">
                   <p>
                     {items.length === 0 ? 0 : start + 1}–{Math.min(start + pageSize, items.length)} of {items.length}
                   </p>
@@ -478,7 +478,7 @@ export function PharmacyPos({
                           type="button"
                           onClick={() => setPage(entry)}
                           className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-[13px] font-semibold ${
-                            entry === safePage ? "text-white" : "border border-[#d7e4e1] bg-white text-[#0c3d3a] hover:bg-[#e7f3f0]"
+                            entry === safePage ? "text-white" : "border border-[#d9ceee] bg-white text-[#1b0d3d] hover:bg-[#ece6f7]"
                           }`}
                           style={entry === safePage ? { background: INK } : undefined}
                         >
@@ -495,7 +495,7 @@ export function PharmacyPos({
                     <select
                       value={pageSize}
                       onChange={(event) => setPageSize(Number(event.target.value))}
-                      className="h-8 rounded-lg border border-[#d7e4e1] bg-white px-2 text-[#0c3d3a]"
+                      className="h-8 rounded-lg border border-[#d9ceee] bg-white px-2 text-[#1b0d3d]"
                     >
                       {[12, 24, 48].map((size) => (
                         <option key={size} value={size}>{size}</option>
@@ -507,7 +507,7 @@ export function PharmacyPos({
             )}
           </section>
 
-          <div className="hidden h-full min-h-0 w-[380px] shrink-0 border-l border-[#d7e4e1] bg-[#f8fbfa] lg:flex lg:flex-col">
+          <div className="hidden h-full min-h-0 w-[380px] shrink-0 border-l border-[#d9ceee] bg-[#f6f3fb] lg:flex lg:flex-col">
             {billPanel}
           </div>
         </div>
@@ -522,7 +522,7 @@ export function PharmacyPos({
         <ShoppingCart size={16} />
         Bill
         {cartQty > 0 ? (
-          <span className="grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs text-[#0c3d3a]" style={{ background: MINT }}>
+          <span className="grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs text-[#1b0d3d]" style={{ background: MINT }}>
             {fmtQty(cartQty)}
           </span>
         ) : null}
@@ -630,11 +630,11 @@ function BillPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f8fbfa]" style={{ paddingBottom: keyboard }}>
-      <div className="flex items-center justify-between border-b border-[#d7e4e1] bg-white px-4 py-3">
+    <div className="flex h-full min-h-0 flex-col bg-[#f6f3fb]" style={{ paddingBottom: keyboard }}>
+      <div className="flex items-center justify-between border-b border-[#d9ceee] bg-white px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5d7a76]">Ticket</p>
-          <p className="mt-0.5 inline-flex items-center gap-2 text-base font-semibold text-[#10211f]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6b6280]">Ticket</p>
+          <p className="mt-0.5 inline-flex items-center gap-2 text-base font-semibold text-[#1b0d3d]">
             <ShoppingCart size={16} />
             Current bill
             {lines.length > 0 ? (
@@ -644,14 +644,14 @@ function BillPanel({
         </div>
         <div className="flex items-center gap-0.5">
           {canViewInvoice ? (
-            <button type="button" onClick={onViewInvoice} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-[#e7f3f0] hover:text-[#0c3d3a]" aria-label="View invoice">
+            <button type="button" onClick={onViewInvoice} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-[#ece6f7] hover:text-[#1b0d3d]" aria-label="View invoice">
               <Eye size={16} />
             </button>
           ) : null}
           <button type="button" onClick={clearCart} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label="Clear bill">
             <Trash2 size={16} />
           </button>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-[#e7f3f0] lg:hidden" aria-label="Close bill">
+          <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-[#ece6f7] lg:hidden" aria-label="Close bill">
             <X size={16} />
           </button>
         </div>
@@ -659,20 +659,20 @@ function BillPanel({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {lines.length === 0 ? (
-          <div className="grid place-items-center rounded-xl border border-dashed border-[#d7e4e1] bg-white px-4 py-10 text-center">
-            <Pill size={22} className="text-[#8aaba5]" />
+          <div className="grid place-items-center rounded-xl border border-dashed border-[#d9ceee] bg-white px-4 py-10 text-center">
+            <Pill size={22} className="text-[#c4b5e0]" />
             <p className="mt-2 text-sm font-medium text-slate-500">Tap a medicine to start the bill.</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[#d7e4e1] bg-white">
+          <div className="overflow-hidden rounded-xl border border-[#d9ceee] bg-white">
             {lines.map((row, index) => {
               const unit = row.saleUnit || "piece";
               const step = unitStep(row.item, unit);
               const shown = step > 1 ? row.qty / step : row.qty;
               const photo = row.item.image || "";
               return (
-                <div key={`${row.item.id}:${unit}`} data-pos-line={`${row.item.id}:${unit}`} className={`flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#e6f0ee]" : ""}`}>
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#e7f3f0]">
+                <div key={`${row.item.id}:${unit}`} data-pos-line={`${row.item.id}:${unit}`} className={`flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#ece6f7]" : ""}`}>
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
                     {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -686,12 +686,12 @@ function BillPanel({
                       </button>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between">
-                      <div className="inline-flex items-center overflow-hidden rounded-md border border-[#d7e4e1]">
-                        <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#e7f3f0]" onClick={() => bump(row, -1)} aria-label="Decrease">
+                      <div className="inline-flex items-center overflow-hidden rounded-md border border-[#d9ceee]">
+                        <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#ece6f7]" onClick={() => bump(row, -1)} aria-label="Decrease">
                           <Minus size={12} />
                         </button>
                         <span className="w-7 text-center text-xs font-semibold tabular-nums">{fmtQty(shown)}</span>
-                        <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#e7f3f0]" onClick={() => bump(row, 1)} aria-label="Increase">
+                        <button type="button" className="grid h-7 w-7 place-items-center text-slate-600 hover:bg-[#ece6f7]" onClick={() => bump(row, 1)} aria-label="Increase">
                           <Plus size={12} />
                         </button>
                       </div>
@@ -703,7 +703,7 @@ function BillPanel({
             })}
           </div>
         )}
-        <div className="rounded-xl border border-[#d7e4e1] bg-white px-3 py-3">
+        <div className="rounded-xl border border-[#d9ceee] bg-white px-3 py-3">
           <Row label="Subtotal" value={rs(subtotal)} />
           <div className="mt-2 flex items-center justify-between text-sm font-medium">
             <span className="inline-flex items-center gap-2 text-slate-500">
@@ -716,16 +716,16 @@ function BillPanel({
                 value={discountPercent}
                 placeholder="0"
                 onChange={(event) => setDiscount(event.target.value)}
-                className="h-7 w-12 rounded-md border border-[#d7e4e1] bg-[#f8fbfa] px-1 text-center text-xs font-semibold text-[#0c3d3a] outline-none disabled:opacity-50"
+                className="h-7 w-12 rounded-md border border-[#d9ceee] bg-[#f6f3fb] px-1 text-center text-xs font-semibold text-[#1b0d3d] outline-none disabled:opacity-50"
                 aria-label="Discount percent"
               />
               <span className="text-xs">%</span>
             </span>
             <span className="tabular-nums text-red-600">− {rs(discount)}</span>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[#e6f0ee] pt-3">
-            <span className="text-sm font-semibold text-[#10211f]">Total</span>
-            <span className="text-xl font-semibold tabular-nums text-[#0c3d3a]">{rs(total)}</span>
+          <div className="mt-3 flex items-center justify-between border-t border-[#ece6f7] pt-3">
+            <span className="text-sm font-semibold text-[#1b0d3d]">Total</span>
+            <span className="text-xl font-semibold tabular-nums text-[#1b0d3d]">{rs(total)}</span>
           </div>
         </div>
         <InvoiceSize paperSize={paperSize} onPaperSize={onPaperSize} />
@@ -737,12 +737,12 @@ function BillPanel({
             onChange={(event) => setNote(event.target.value.slice(0, 255))}
             placeholder="Note for this bill"
             rows={3}
-            className="w-full resize-none rounded-xl border border-[#d7e4e1] bg-white px-3 py-2 text-sm outline-none focus:border-[#0c3d3a]"
+            className="w-full resize-none rounded-xl border border-[#d9ceee] bg-white px-3 py-2 text-sm outline-none focus:border-[#1b0d3d]"
           />
         ) : null}
 
         {paying ? (
-          <div className="space-y-2 rounded-xl border border-[#d7e4e1] bg-white p-3">
+          <div className="space-y-2 rounded-xl border border-[#d9ceee] bg-white p-3">
             <div className="grid grid-cols-3 gap-1.5">
               {[
                 { id: "cash", label: "Cash", icon: Banknote },
@@ -754,7 +754,7 @@ function BillPanel({
                   type="button"
                   onClick={() => setPayMethod(method.id)}
                   className={`flex h-9 items-center justify-center gap-1 rounded-lg text-xs font-semibold ${
-                    payMethod === method.id ? "text-white" : "bg-[#e7f3f0] text-[#0c3d3a]"
+                    payMethod === method.id ? "text-white" : "bg-[#ece6f7] text-[#1b0d3d]"
                   }`}
                   style={payMethod === method.id ? { background: INK } : undefined}
                 >
@@ -766,7 +766,7 @@ function BillPanel({
             <select
               value={customerId}
               onChange={(event) => setCustomerId(event.target.value)}
-              className="h-9 w-full rounded-lg border border-[#d7e4e1] bg-white px-3 text-sm font-medium"
+              className="h-9 w-full rounded-lg border border-[#d9ceee] bg-white px-3 text-sm font-medium"
             >
               <option value="">Walk-in</option>
               {customers.map((row) => (
@@ -779,7 +779,7 @@ function BillPanel({
                 value={payAmount}
                 onChange={(event) => setPayAmount(event.target.value)}
                 inputMode="decimal"
-                className="mt-1 h-10 w-full rounded-lg border border-[#d7e4e1] px-3 text-base font-semibold tabular-nums text-[#10211f] outline-none focus:border-[#0c3d3a]"
+                className="mt-1 h-10 w-full rounded-lg border border-[#d9ceee] px-3 text-base font-semibold tabular-nums text-[#1b0d3d] outline-none focus:border-[#1b0d3d]"
               />
             </label>
             {payMethod === "cash" && tendered > 0 ? (
@@ -790,10 +790,10 @@ function BillPanel({
             <button
               type="button"
               onClick={() => onPrint(!printOn)}
-              className="flex h-9 w-full items-center justify-between rounded-lg bg-[#e7f3f0] px-3 text-sm font-medium"
+              className="flex h-9 w-full items-center justify-between rounded-lg bg-[#ece6f7] px-3 text-sm font-medium"
             >
               Auto print invoice
-              <span className={`relative h-5 w-9 rounded-full ${printOn ? "bg-[#0c3d3a]" : "bg-slate-300"}`}>
+              <span className={`relative h-5 w-9 rounded-full ${printOn ? "bg-[#1b0d3d]" : "bg-slate-300"}`}>
                 <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${printOn ? "left-4" : "left-0.5"}`} />
               </span>
             </button>
@@ -804,12 +804,12 @@ function BillPanel({
         {message ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">{message}</p> : null}
       </div>
 
-      <div className="shrink-0 space-y-2 border-t border-[#d7e4e1] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 space-y-2 border-t border-[#d9ceee] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={clearCart} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#d7e4e1] text-sm font-semibold text-slate-600 hover:bg-[#f8fbfa]">
+          <button type="button" onClick={clearCart} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#d9ceee] text-sm font-semibold text-slate-600 hover:bg-[#f6f3fb]">
             <Trash2 size={14} /> Clear
           </button>
-          <button type="button" onClick={() => setNoteOpen(!noteOpen)} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#d7e4e1] text-sm font-semibold text-slate-600 hover:bg-[#f8fbfa]">
+          <button type="button" onClick={() => setNoteOpen(!noteOpen)} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#d9ceee] text-sm font-semibold text-slate-600 hover:bg-[#f6f3fb]">
             <StickyNote size={14} /> {note.trim() ? "Edit note" : "Add note"}
           </button>
         </div>
@@ -881,7 +881,7 @@ function InvoiceSize({
               type="button"
               onClick={() => onPaperSize(size)}
               className={`h-7 rounded-md px-2.5 text-[11px] font-semibold transition ${
-                on ? "text-white" : "border border-[#d7e4e1] bg-white text-[#0c3d3a] hover:bg-[#e7f3f0]"
+                on ? "text-white" : "border border-[#d9ceee] bg-white text-[#1b0d3d] hover:bg-[#ece6f7]"
               }`}
               style={on ? { background: INK } : undefined}
             >
@@ -956,7 +956,7 @@ function BillsPane({
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#10211f]">Bills</h2>
+          <h2 className="text-lg font-semibold text-[#1b0d3d]">Bills</h2>
           <p className="mt-0.5 text-sm text-slate-500">
             {sales.length === 0 ? "No bills yet on this counter." : `${shown.length} ${shown.length === 1 ? "bill" : "bills"}. Open the invoice icon to reprint.`}
           </p>
@@ -969,13 +969,13 @@ function BillsPane({
           value={q}
           onChange={(event) => setQ(event.target.value)}
           placeholder="Search bill, customer or payment"
-          className="h-10 w-full rounded-xl border border-[#d7e4e1] bg-white pl-11 pr-4 text-sm font-medium text-[#10211f] outline-none placeholder:text-slate-400 focus:border-[#0c3d3a]"
+          className="h-10 w-full rounded-xl border border-[#d9ceee] bg-white pl-11 pr-4 text-sm font-medium text-[#1b0d3d] outline-none placeholder:text-slate-400 focus:border-[#1b0d3d]"
         />
       </label>
       {busy ? <p className="mt-3 text-sm font-medium text-slate-400">Searching bills…</p> : null}
       {shown.length === 0 ? (
-        <div className="mt-6 grid place-items-center rounded-2xl border border-dashed border-[#d7e4e1] bg-white px-6 py-14 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#e7f3f0] text-[#0c3d3a]">
+        <div className="mt-6 grid place-items-center rounded-2xl border border-dashed border-[#d9ceee] bg-white px-6 py-14 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#ece6f7] text-[#1b0d3d]">
             <ClipboardList size={22} />
           </span>
           <p className="mt-3 text-base font-semibold">{term ? "No matching bill" : "No bills yet"}</p>
@@ -986,10 +986,10 @@ function BillsPane({
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((sale) => (
-            <article key={sale.id} className="rounded-2xl border border-[#d7e4e1] bg-white p-4">
+            <article key={sale.id} className="rounded-2xl border border-[#d9ceee] bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5d7a76]">{sale.number}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6b6280]">{sale.number}</p>
                   <p className="mt-0.5 truncate font-semibold">{sale.customer_name || "Walk-in"}</p>
                 </div>
                 <button
@@ -1019,7 +1019,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between text-sm font-medium text-slate-500">
       <span>{label}</span>
-      <span className="tabular-nums text-[#10211f]">{value}</span>
+      <span className="tabular-nums text-[#1b0d3d]">{value}</span>
     </div>
   );
 }
@@ -1087,7 +1087,7 @@ function RailChip({ active, label, onClick }: { active: boolean; label: string; 
       type="button"
       onClick={onClick}
       className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${
-        active ? "text-white" : "border border-[#d7e4e1] bg-white text-[#0c3d3a]"
+        active ? "text-white" : "border border-[#d9ceee] bg-white text-[#1b0d3d]"
       }`}
       style={active ? { background: INK } : undefined}
     >
@@ -1114,13 +1114,13 @@ function CategoryChip({
       type="button"
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-[13px] font-semibold ${
-        active ? "border-[#0c3d3a] text-white" : "border-[#d7e4e1] bg-white text-[#23403d] hover:border-[#b7cdc8]"
+        active ? "border-[#1b0d3d] text-white" : "border-[#d9ceee] bg-white text-[#3d2278] hover:border-[#c4b5e0]"
       }`}
       style={active ? { background: INK } : undefined}
     >
       <Icon size={15} />
       {label}
-      <span className={`min-w-5 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums ${active ? "bg-white/15 text-white" : "bg-[#e7f3f0] text-[#5d7a76]"}`}>
+      <span className={`min-w-5 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums ${active ? "bg-white/15 text-white" : "bg-[#ece6f7] text-[#6b6280]"}`}>
         {count}
       </span>
     </button>
@@ -1144,7 +1144,7 @@ function PagerButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={label}
-      className="grid h-8 w-8 place-items-center rounded-lg border border-[#d7e4e1] bg-white text-[#0c3d3a] disabled:opacity-40"
+      className="grid h-8 w-8 place-items-center rounded-lg border border-[#d9ceee] bg-white text-[#1b0d3d] disabled:opacity-40"
     >
       {children}
     </button>
