@@ -691,4 +691,42 @@ export function ReceiptReview({
   );
 }
 
+// ── ReceiptIframe — renders receipt HTML in a self-sizing iframe ──────────────
+function ReceiptIframe({
+  built,
+  paper,
+}: {
+  built: { html: string; heightMm: number; paper: string };
+  paper: string;
+}) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [h, setH] = useState(`${built.heightMm}mm`);
+
+  function onLoad() {
+    try {
+      const doc = ref.current?.contentDocument;
+      if (!doc) return;
+      const body = doc.body;
+      const docEl = doc.documentElement;
+      const measured = Math.max(
+        body.scrollHeight, body.offsetHeight,
+        docEl.scrollHeight, docEl.offsetHeight,
+      );
+      if (measured > 20) setH(`${measured + 8}px`);
+    } catch { /* cross-origin */ }
+  }
+
+  const w = paper === "A4" ? "100%" : paper === "58mm" ? "58mm" : "80mm";
+
+  return (
+    <iframe
+      ref={ref}
+      title="receipt-preview"
+      srcDoc={built.html}
+      onLoad={onLoad}
+      sandbox="allow-same-origin"
+      className="mx-auto block border-0 bg-white"
+      style={{ width: w, height: h, minHeight: "80px", display: "block" }}
+    />
+  );
 }
