@@ -402,7 +402,7 @@ export function PharmacyPos({
                           <article
                             key={item.id}
                             style={{ animationDelay: `${Math.min(index, 12) * 40}ms`, ...(taken > 0 ? { borderColor: MINT } : {}) }}
-                            className={`pharm-pos-card flex flex-col overflow-hidden rounded-2xl border bg-white ${
+                            className={`pharm-pos-card flex h-full flex-col overflow-hidden rounded-2xl border bg-white ${
                               taken > 0 ? "is-in shadow-[0_0_0_1px_#f0c14b]" : "border-[#d9ceee] hover:border-[#c4b5e0]"
                             } ${out ? "opacity-55" : ""}`}
                           >
@@ -410,11 +410,11 @@ export function PharmacyPos({
                               type="button"
                               disabled={out}
                               onClick={() => addPiece(item)}
-                              className="text-left disabled:cursor-not-allowed"
+                              className="w-full text-left disabled:cursor-not-allowed"
                             >
-                              <div className="relative aspect-[16/10] overflow-hidden bg-[#ece6f7]">
+                              <div className="pharm-pos-photo-well relative h-[132px] w-full overflow-hidden bg-[#ece6f7]">
                                 {photo ? (
-                                  <img src={photo} alt="" className="pharm-pos-photo h-full w-full object-cover" />
+                                  <img src={photo} alt="" className="pharm-pos-photo" />
                                 ) : (
                                   <div className="grid h-full place-items-center text-4xl font-semibold text-[#c4b5e0]">
                                     {(item.product || item.sku || "?")[0]}
@@ -437,11 +437,9 @@ export function PharmacyPos({
                                     {left === null ? "" : left === 0 ? "Out" : `${fmtQty(left)} left`}
                                   </p>
                                 </div>
-                                {hasPack ? (
-                                  <p className="mt-1 text-[11px] font-semibold text-[#1b0d3d]">
-                                    Box of {fmtQty(packSize)} · {rs(item.pack_price)}
-                                  </p>
-                                ) : null}
+                                <p className="mt-1 min-h-[16px] text-[11px] font-semibold text-[#1b0d3d]">
+                                  {hasPack ? `Box of ${fmtQty(packSize)} · ${rs(item.pack_price)}` : "\u00a0"}
+                                </p>
                               </div>
                             </button>
                             <div className={`grid gap-2 border-t border-[#ece6f7] px-3 py-2 ${!out && hasPack ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -698,8 +696,8 @@ function BillPanel({
                   className={`pharm-line relative flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#ece6f7]" : ""} ${hot ? "pos-land" : ""}`}
                 >
                   {hot ? <span key={landed.at} className="pos-sheen" aria-hidden /> : null}
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
-                    {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
+                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
+                    {photo ? <img src={photo} alt="" className="pos-thumb" /> : null}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">

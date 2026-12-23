@@ -61,3 +61,98 @@ export async function printReceiptHtml(options: {
     heightMm: options.heightMm,
   });
 }
+
+function paperKind(paper: ReceiptPaper): "a4" | "80mm" | "58mm" {
+  if (paper === "A4" || paper === "a4") return "a4";
+  if (paper === "58mm") return "58mm";
+  return "80mm";
+}
+
+function waitForFrame(iframe: HTMLIFrameElement) {
+  return new Promise<void>((resolve) => {
+    const done = () => resolve();
+    iframe.onload = done;
+    window.setTimeout(done, 900);
+  });
+}
+
+async function waitForImages(doc: Document) {
+  const images = Array.from(doc.images);
+  await Promise.all(
+    images.map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }),
+    ),
+  );
+}
+
+async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: number): Promise<PrintResult> {
+  const kind = paperKind(paper);
+  const widthMm = kind === "a4" ? 210 : kind === "58mm" ? 58 : 80;
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("title", "invoice-print");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.cssText = `position:fixed;left:-12000px;top:0;width:${widthMm}mm;height:${Math.max(heightMm, 80)}mm;border:0;`;
+  document.body.appendChild(iframe);
+  const win = iframe.contentWindow;
+  const doc = iframe.contentDocument;
+  if (!win || !doc) {
+    iframe.remove();
+    return { success: false, printer: "", reason: "Could not open the invoice for printing." };
+  }
+  doc.open();
+  doc.write(html);
+  doc.close();
+  await waitForFrame(iframe);
+  await waitForImages(doc);
+  if (kind !== "a4") {
+    const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
+    const heightPx = Math.ceil(Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height, doc.body.scrollHeight));
+    const tall = Math.max(60, Math.min(Math.ceil((heightPx * 25.4) / 96) + 8, 600));
+    const style = doc.createElement("style");
+    style.textContent = `@page{size:${widthMm}mm ${tall}mm;margin:0;} html,body,.sheet{width:${widthMm}mm!important;height:${tall}mm!important;min-height:0!important;overflow:hidden!important;margin:0!important;page-break-after:avoid!important;}`;
+    doc.head.appendChild(style);
+    iframe.style.height = `${tall}mm`;
+  }
+  try {
+    win.focus();
+    win.print();
+    return { success: true, printer: "", reason: "" };
+  } catch {
+    return { success: false, printer: "", reason: "Could not send the invoice to the printer." };
+  } finally {
+    window.setTimeout(() => iframe.remove(), 20000);
+  }
+}
+
+export async function printBuiltReceipt(options: {
+  html: string;
+  paper: ReceiptPaper;
+  heightMm: number;
+  deviceName?: string;
+}): Promise<PrintResult> {
+  const printers = await listOsPrinters();
+  if (printers) {
+    const chosen = preferPrinter(printers, options.deviceName || savedPrinterName());
+    if (!chosen) {
+      return {
+        success: false,
+        printer: "",
+        reason: "No printer is connected. Plug it in, turn it on, then print again.",
+      };
+    }
+    const result = await printReceiptHtml({
+      html: options.html,
+      deviceName: chosen.name,
+      paper: options.paper,
+      heightMm: options.heightMm,
+    });
+    if (result?.success) rememberPrinter(result.printer || chosen.name);
+    return result || { success: false, printer: chosen.name, reason: "The printer did not accept the invoice." };
+  }
+  return printHtmlInBrowser(options.html, options.paper, options.heightMm);
+}

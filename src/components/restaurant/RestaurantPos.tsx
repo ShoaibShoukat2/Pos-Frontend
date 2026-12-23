@@ -384,7 +384,7 @@ export function RestaurantPos({
                         return (
                           <article
                             key={item.id}
-                            className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
+                            className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition ${
                               qty > 0 ? "border-[#f0c14b] shadow-[0_0_0_1px_#f0c14b]" : "border-[#d9ceee] hover:border-[#c4b5e0]"
                             } ${out ? "opacity-55" : ""}`}
                           >
@@ -392,11 +392,11 @@ export function RestaurantPos({
                               type="button"
                               disabled={out || left === 0}
                               onClick={() => addItem(item)}
-                              className="text-left disabled:cursor-not-allowed"
+                              className="w-full text-left disabled:cursor-not-allowed"
                             >
-                              <div className="relative aspect-[16/10] overflow-hidden bg-[#ece6f7]">
+                              <div className="relative h-[132px] w-full overflow-hidden bg-[#ece6f7]">
                                 {photo ? (
-                                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                                  <img src={photo} alt="" className="pos-thumb" />
                                 ) : (
                                   <div className="grid h-full place-items-center text-4xl font-semibold text-[#c4b5e0]">
                                     {(item.product || item.sku || "?")[0]}
@@ -638,8 +638,8 @@ function OrderPanel({
               const portion = row.item.variant && row.item.variant !== row.item.product ? row.item.variant : "";
               return (
                 <div key={row.item.id} data-pos-line={`${row.item.id}:piece`} className={`flex gap-3 px-3 py-2.5 ${index > 0 ? "border-t border-[#ece6f7]" : ""}`}>
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
-                    {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
+                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#ece6f7]">
+                    {photo ? <img src={photo} alt="" className="pos-thumb" /> : null}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">

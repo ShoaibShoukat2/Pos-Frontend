@@ -45,6 +45,16 @@ body {
 }
 
 img, video { max-width: 100%; height: auto; }
+.pos-thumb,
+.pharm-pos-photo {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover;
+}
+.pharm-pos-photo-well { height: 132px; }
 
 .grid > * { min-width: 0; }
 
@@ -192,6 +202,7 @@ th, td { overflow-wrap: break-word; }
   body.printing-receipt[data-receipt-paper="A4"] #receipt-print-root { page: receipt-a4; width: 100% !important; }
   html, body {
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: white !important;
   }
@@ -206,6 +217,7 @@ th, td { overflow-wrap: break-word; }
     box-shadow: none !important;
     background: white !important;
   }
+  #receipt-print-root .receipt-slip { page-break-after: avoid; break-after: avoid; }
   .receipt-slip         { box-shadow: none !important; padding: 2mm !important; }
   .receipt-design-bold  { padding: 0 !important; }
   .receipt-design-formal{ padding: 6mm !important; }
@@ -567,6 +579,12 @@ th, td { overflow-wrap: break-word; }
 }
 
 .rest-photo {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

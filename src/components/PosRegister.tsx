@@ -40,7 +40,7 @@ import { homeFor, isCashier, isElectronics, isGeneralRetail, isPharmacy, isResta
 import { applyInvoiceChoice, readInvoiceChoice, saveInvoiceChoice } from "@/lib/invoiceChoice";
 import { hasFeature } from "@/lib/plan";
 import { useBarcodeWedge } from "@/lib/barcodeWedge";
-import { listOsPrinters, preferPrinter, printReceiptHtml, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
+import { listOsPrinters, preferPrinter, printBuiltReceipt, rememberPrinter, savedPrinterName } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
 import { useHardware } from "@/lib/hardware";
 import { money, num, rs } from "@/lib/money";
@@ -233,7 +233,6 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     if (printedSlip.current === id) return;
     const tick = window.setTimeout(() => {
       if (printedSlip.current === id) return;
-      printedSlip.current = id;
       void sendSlipToPrinter();
     }, 300);
     return () => window.clearTimeout(tick);
@@ -707,15 +706,13 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
       rememberSale(preview);
       setViewSale(preview);
       setViewOpen(false);
-      if (printEverySale) {
-        // Set slip first, then trigger print after a short delay
-        // so the iframe has time to render
-        setSlip(preview);
-        setSlipTendered(tendered);
-        setPendingPrintId(preview.id || preview.number);
-      }
       celebratePaid(rs(dueTotal));
       setMessage(saleSavedNote(sale.number));
+      if (printEverySale) {
+        setSlip(preview);
+        setSlipTendered(tendered);
+        void printSaleSlip(preview, tendered);
+      }
       setOnline(true);
       dropSold(cart);
       setPayAmount("");
@@ -741,7 +738,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
         if (printEverySale) {
           setSlip(localSlip);
           setSlipTendered(tendered);
-          setPendingPrintId(localSlip.id || localSlip.number);
+          void printSaleSlip(localSlip, tendered);
         }
         celebratePaid(rs(dueTotal));
         setOnline(false);
@@ -831,76 +828,38 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     } as InvoiceSettings;
   }
 
-  async function sendSlipToPrinter() {
-    if (!slip) return;
+  async function printSaleSlip(sale: PosSale, tendered: number | null) {
+    const id = sale.id || sale.number;
+    if (printedSlip.current === id) return;
+    printedSlip.current = id;
     const invoice = invoiceForSlip();
     const built = buildReceiptHtml({
-      sale: slip,
+      sale,
       shop: snapshot?.shop,
       invoice,
-      tendered: slipTendered,
+      tendered,
     });
-
-    // Try OS printer API first (Electron / native)
-    const printers = await listOsPrinters();
-    if (printers) {
-      const saved = savedPrinterName() || hardware.printer.name;
-      const chosen = preferPrinter(printers, saved);
-      if (!chosen) {
-        setMessage("Sale saved. No printer connected — slip not printed.");
-        setSlip(null);
-        setPendingPrintId(null);
-        return;
-      }
-      const result = await printReceiptHtml({
-        html: built.html,
-        deviceName: chosen.name,
-        paper: built.paper,
-        heightMm: built.heightMm,
-      });
-      if (result?.success) {
-        rememberPrinter(result.printer || chosen.name);
-        setMessage(`Printed on ${result.printer || chosen.name}.`);
-        flashPaper();
-      } else {
-        setMessage(result?.reason || "Printer did not accept the slip. Check it is on and selected.");
-      }
-      setSlip(null);
-      setPendingPrintId(null);
-      return;
-    }
-
-    // Fallback: open print dialog via hidden iframe
-    // This works for USB thermal printers set as default printer in Windows
-    try {
-      const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:fixed;left:-12000px;top:0;width:90mm;height:120mm;border:0;";
-      iframe.setAttribute("title", "print");
-      document.body.appendChild(iframe);
-      const iwin = iframe.contentWindow;
-      if (iwin) {
-        iwin.document.open();
-        iwin.document.write(built.html);
-        iwin.document.close();
-        await new Promise<void>((resolve) => {
-          iframe.onload = () => resolve();
-          setTimeout(resolve, 800);
-        });
-        iwin.focus();
-        iwin.print();
-        const drop = () => {
-          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        };
-        iwin.onafterprint = () => window.setTimeout(drop, 800);
-        window.setTimeout(drop, 20000);
-        setMessage(`Sale saved. Slip sent to printer.`);
-        flashPaper();
-      }
-    } catch {
-      setMessage("Sale saved. Could not auto-print — use the print button on the slip.");
+    const result = await printBuiltReceipt({
+      html: built.html,
+      paper: built.paper,
+      heightMm: built.heightMm,
+      deviceName: savedPrinterName() || hardware.printer.name,
+    });
+    if (result.success) {
+      if (result.printer) rememberPrinter(result.printer);
+      setMessage(result.printer ? `Printed on ${result.printer}.` : "Sale saved. Slip sent to printer.");
+      flashPaper();
+    } else {
+      printedSlip.current = "";
+      setMessage(result.reason || "Sale saved. Could not auto-print — open the invoice and print it.");
     }
     setSlip(null);
     setPendingPrintId(null);
+  }
+
+  async function sendSlipToPrinter() {
+    if (!slip) return;
+    await printSaleSlip(slip, slipTendered);
   }
 
   function rememberSale(sale: PosSale) {
@@ -1488,9 +1447,9 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                         onClick={() => setSelectedId(item.id)}
                         className="relative block w-full text-left"
                       >
-                        <span className="relative block aspect-[4/3] overflow-hidden bg-royal-50">
+                        <span className="relative block h-[168px] w-full overflow-hidden bg-royal-50">
                           {photo ? (
-                            <img src={photo} alt="" className="rest-photo h-full w-full object-cover" />
+                            <img src={photo} alt="" className="rest-photo pos-thumb" />
                           ) : (
                             <span className="grid h-full place-items-center font-display text-6xl text-royal-200">
                               {(item.product || "?")[0].toUpperCase()}
@@ -1569,7 +1528,7 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
                       {/* Avatar */}
                       {restaurantPhoto(item.product, item.image) ? (
                         <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-100">
-                          <img src={restaurantPhoto(item.product, item.image)} alt="" className="h-full w-full object-cover" />
+                          <img src={restaurantPhoto(item.product, item.image)} alt="" className="pos-thumb" />
                           {inCart ? (
                             <span className="absolute bottom-1 right-1 grid h-6 min-w-6 place-items-center rounded-md bg-brand-600 px-1 text-xs font-bold text-white">
                               {fmtQty(inQty)}

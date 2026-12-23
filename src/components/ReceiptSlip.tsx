@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 
 import { Button } from "@/components/ui";
 import { num, rs } from "@/lib/money";
+import { printBuiltReceipt } from "@/lib/desktopPrint";
 import { buildReceiptHtml } from "@/lib/receiptHtml";
 import type { InvoiceSettings, PosSale, ReceiptShop } from "@/lib/types";
 
@@ -544,6 +545,12 @@ export function ReceiptReview({
         ? "min(58mm, calc(100vw - 1rem))"
         : "min(80mm, calc(100vw - 1rem))";
 
+  async function sendSlip() {
+    if (!sale) return;
+    const built = buildReceiptHtml({ sale, shop, invoice: printed, tendered });
+    await printBuiltReceipt({ html: built.html, paper: built.paper, heightMm: built.heightMm });
+  }
+
   useEffect(() => {
     if (!open) return;
     setDesign(designOf(invoice));
@@ -556,7 +563,9 @@ export function ReceiptReview({
 
   useEffect(() => {
     if (!open || !sale || !autoPrint) return;
-    const tick = window.setTimeout(() => window.print(), 400);
+    const tick = window.setTimeout(() => {
+      void sendSlip();
+    }, 400);
     return () => window.clearTimeout(tick);
   }, [open, sale, autoPrint]);
 
@@ -645,7 +654,7 @@ export function ReceiptReview({
           <Button type="button" variant="ghost" onClick={onClose}>
             {L("done")}
           </Button>
-          <Button type="button" variant="copper" onClick={() => window.print()}>
+          <Button type="button" variant="copper" onClick={() => { void sendSlip(); }}>
             <Printer size={16} />
             {L("print")}
           </Button>

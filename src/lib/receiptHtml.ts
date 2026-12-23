@@ -177,6 +177,9 @@ export function buildReceiptHtml({
     margin: 0;
     padding: 0;
     width: ${widthMm}mm;
+    height: auto;
+    min-height: 0;
+    overflow: ${paper === "A4" ? "visible" : "hidden"};
     background: #fff;
     color: #000;
   }
@@ -189,8 +192,6 @@ export function buildReceiptHtml({
     width: ${widthMm}mm;
     margin: 0;
     padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`};
-    page-break-inside: avoid;
-    break-inside: avoid;
   }
   .head { text-align: center; ${boldHead ? "background:#000;color:#fff;padding:3mm 2mm;" : ""} }
   .logo { display:block; height:${paper === "A4" ? "42px" : "28px"}; width:auto; max-width:70%; margin:0 auto 3px; object-fit:contain; }
@@ -225,8 +226,9 @@ export function buildReceiptHtml({
   .badge p { margin:4px 0 0; font-size:12px; }
   ` : ""}
   @media print {
-    html, body, .sheet { width: 100% !important; margin: 0 !important; }
-    .sheet { padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`} !important; page-break-inside: avoid; break-inside: avoid; }
+    html, body, .sheet { width: ${widthMm}mm !important; margin: 0 !important; min-height: 0 !important; }
+    html, body { height: auto !important; overflow: ${paper === "A4" ? "visible" : "hidden"} !important; }
+    .sheet { padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`} !important; }
     .item, .sum, .head, .foot { page-break-inside: avoid; break-inside: avoid; }
   }
   `;
