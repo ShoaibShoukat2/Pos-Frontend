@@ -246,11 +246,27 @@ export function buildReceiptHtml({
   .badge p { margin:4px 0 0; font-size:12px; }
   ` : ""}
   @media print {
-    html, body, .sheet { width: ${widthMm}mm !important; margin: 0 !important; min-height: 0 !important; }
-    html, body { height: auto !important; overflow: ${paper === "A4" ? "visible" : "hidden"} !important; color: #000 !important; background: #fff !important; }
+    @page {
+      size: ${paper === "A4" ? "A4 portrait" : `${widthMm}mm auto`};
+      margin: ${paper === "A4" ? "10mm" : "0"};
+    }
+    html, body {
+      width: ${paper === "A4" ? "auto" : `${widthMm}mm`} !important;
+      max-width: ${paper === "A4" ? "none" : `${widthMm}mm`} !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+      color: #000 !important;
+      background: #fff !important;
+    }
+    .sheet {
+      width: ${paper === "A4" ? "auto" : `${widthMm}mm`} !important;
+      padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`} !important;
+      page-break-inside: avoid;
+    }
     body, body * { color: #000 !important; opacity: 1 !important; -webkit-font-smoothing: none !important; }
     ${boldHead ? ".head-dark, .head-dark * { color: #fff !important; background: #000 !important; }" : ""}
-    .sheet { padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`} !important; }
     .item, .sum, .head, .foot { page-break-inside: avoid; break-inside: avoid; }
   }
   `;
