@@ -93,6 +93,14 @@ async function waitForImages(doc: Document) {
 async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: number): Promise<PrintResult> {
   const kind = paperKind(paper);
   const widthMm = kind === "a4" ? 210 : kind === "58mm" ? 58 : 80;
+
+  // Guard: prevent double-print if called twice
+  const printKey = `receipt_print_${Date.now()}`;
+  if ((window as any).__activePrint) {
+    return { success: false, printer: "", reason: "A print job is already in progress." };
+  }
+  (window as any).__activePrint = printKey;
+
   const iframe = document.createElement("iframe");
   iframe.setAttribute("title", "invoice-print");
   iframe.setAttribute("aria-hidden", "true");
@@ -102,6 +110,7 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   const doc = iframe.contentDocument;
   if (!win || !doc) {
     iframe.remove();
+    delete (window as any).__activePrint;
     return { success: false, printer: "", reason: "Could not open the invoice for printing." };
   }
   doc.open();
@@ -109,15 +118,24 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   doc.close();
   await waitForFrame(iframe);
   await waitForImages(doc);
+
   if (kind !== "a4") {
     const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
     const heightPx = Math.ceil(Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height));
-    const tall = Math.max(40, Math.min(Math.ceil((heightPx * 25.4) / 96) + 3, 2000));
+    // Add small buffer — prevent cutting last line
+    const tall = Math.max(40, Math.min(Math.ceil((heightPx * 25.4) / 96) + 6, 2000));
     const style = doc.createElement("style");
-    style.textContent = `@page{size:${widthMm}mm ${tall}mm;margin:0;} html,body,.sheet{width:${widthMm}mm!important;height:auto!important;min-height:0!important;overflow:hidden!important;margin:0!important;page-break-after:avoid!important;background:#fff!important;color:#000!important;-webkit-font-smoothing:none!important;} body,body *{color:#000!important;opacity:1!important;} .head-dark,.head-dark *{color:#fff!important;background:#000!important;}`;
+    style.textContent = [
+      `@page{size:${widthMm}mm ${tall}mm;margin:0;}`,
+      `html,body,.sheet{width:${widthMm}mm!important;height:auto!important;min-height:0!important;}`,
+      `html,body{overflow:hidden!important;margin:0!important;page-break-after:avoid!important;}`,
+      `body,body *{color:#000!important;opacity:1!important;}`,
+      `.head-dark,.head-dark *{color:#fff!important;background:#000!important;}`,
+    ].join(" ");
     doc.head.appendChild(style);
     iframe.style.height = `${tall}mm`;
   }
+
   try {
     win.focus();
     win.print();
@@ -125,7 +143,14 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   } catch {
     return { success: false, printer: "", reason: "Could not send the invoice to the printer." };
   } finally {
-    window.setTimeout(() => iframe.remove(), 20000);
+    // Remove iframe after print dialog closes — not before
+    const cleanup = () => {
+      delete (window as any).__activePrint;
+      try { iframe.remove(); } catch {}
+    };
+    win.addEventListener("afterprint", cleanup, { once: true });
+    // Safety fallback — remove after 30s regardless
+    window.setTimeout(cleanup, 30000);
   }
 }
 

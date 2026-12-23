@@ -230,12 +230,18 @@ export function PosRegister({ mode = "standalone" }: { mode?: "standalone" | "ow
     if (!pendingPrintId || !slip) return;
     const id = slip.id || slip.number;
     if (id !== pendingPrintId) return;
-    if (printedSlip.current === id) return;
+    // printedSlip guard prevents duplicate prints
+    if (printedSlip.current === id) {
+      setPendingPrintId(null);
+      return;
+    }
     const tick = window.setTimeout(() => {
       if (printedSlip.current === id) return;
       void sendSlipToPrinter();
     }, 300);
     return () => window.clearTimeout(tick);
+    // ⚠️ Do NOT add hardware.printer to deps — printer reconnect must NOT retrigger print
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPrintId, slip]);
 
   function matchSale(code: string, rows: PosCatalogItem[] | null | undefined) {
