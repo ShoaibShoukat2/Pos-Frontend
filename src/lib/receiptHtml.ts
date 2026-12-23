@@ -172,17 +172,30 @@ export function buildReceiptHtml({
 
   const css = `
   @page {
-    size: ${widthMm}mm auto;
-    margin: 0;
+    size: ${paper === "A4" ? "A4 portrait" : `${widthMm}mm auto`};
+    margin: ${paper === "A4" ? "10mm" : "0"};
   }
-  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body {
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html {
     margin: 0;
     padding: 0;
-    width: ${widthMm}mm;
-    height: auto;
-    min-height: 0;
-    overflow: ${paper === "A4" ? "visible" : "hidden"};
+    /* Force exact width — prevents Windows from scaling to A4 */
+    width: ${paper === "A4" ? "auto" : `${widthMm}mm`} !important;
+    max-width: ${paper === "A4" ? "none" : `${widthMm}mm`} !important;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    width: ${paper === "A4" ? "auto" : `${widthMm}mm`} !important;
+    max-width: ${paper === "A4" ? "none" : `${widthMm}mm`} !important;
+    height: auto !important;
+    min-height: 0 !important;
+    /* overflow: visible — let content define height, NO clipping */
+    overflow: visible !important;
     background: #fff;
     color: #000;
     -webkit-font-smoothing: none;
