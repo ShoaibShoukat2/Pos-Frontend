@@ -171,7 +171,10 @@ export function buildReceiptHtml({
       : `<div class="cols"><span>Item</span><span>Amount</span></div>${itemRows}<div class="rule"></div>${totalsHtml}`;
 
   const css = `
-  @page { size: ${widthMm}mm ${paper === "A4" ? "297mm" : "auto"}; margin: 0; }
+  @page {
+    size: ${widthMm}mm auto;
+    margin: 0;
+  }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body {
     margin: 0;

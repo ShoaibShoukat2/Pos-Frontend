@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Printer } from "lucide-react";
 
 import { Button } from "@/components/ui";
@@ -487,6 +487,27 @@ export function SlipPreview({
   onClose: () => void;
   onPrint: () => void;
 }) {
+  const built = buildReceiptHtml({ sale, shop, invoice, tendered });
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [iframeH, setIframeH] = useState(`${built.heightMm}mm`);
+
+  function onIframeLoad() {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return;
+      // Measure actual content height and resize to fit
+      const body = doc.body;
+      const html = doc.documentElement;
+      const h = Math.max(
+        body.scrollHeight, body.offsetHeight,
+        html.scrollHeight, html.offsetHeight,
+      );
+      if (h > 20) setIframeH(`${h}px`);
+    } catch {
+      // cross-origin guard — keep calculated height
+    }
+  }
+
   return (
     <div className="rounded-xl border border-surface-200 bg-surface-50">
       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
@@ -502,12 +523,15 @@ export function SlipPreview({
       </div>
       <div id="receipt-print-root" className="w-fit max-w-full bg-white">
         <iframe
+          ref={iframeRef}
           title={`Invoice ${sale.number}`}
-          srcDoc={buildReceiptHtml({ sale, shop, invoice, tendered }).html}
+          srcDoc={built.html}
+          onLoad={onIframeLoad}
           className="mx-auto block border-0 bg-white"
           style={{
             width: invoice?.paper_size === "A4" ? "100%" : invoice?.paper_size === "58mm" ? "58mm" : "80mm",
-            height: `${buildReceiptHtml({ sale, shop, invoice, tendered }).heightMm}mm`,
+            height: iframeH,
+            minHeight: "60px",
           }}
         />
       </div>
