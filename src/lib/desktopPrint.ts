@@ -133,29 +133,27 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   await waitForFrame(iframe);
   await waitForImages(doc);
 
-  // For thermal: measure ACTUAL rendered height then override @page
+  // For thermal: page height is the slip only. Never "auto" — roll drivers
+  // treat that as the full paper length and feed the entire roll.
   if (kind !== "a4") {
-    // Let browser render at correct width first
     iframe.style.visibility = "visible";
     await new Promise<void>((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => r())));
 
     const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
-    const rawPx = Math.max(
-      sheet.scrollHeight,
-      sheet.offsetHeight,
-      doc.body.scrollHeight,
-      doc.documentElement.scrollHeight,
-    );
-
-    // px → mm (96dpi screen → mm)
+    const rawPx = Math.ceil(sheet.getBoundingClientRect().height || sheet.offsetHeight || 0);
     const contentMm = Math.ceil((rawPx / 96) * 25.4);
-    // Add 4mm bottom margin so last line doesn't get cut
-    const finalMm = Math.max(40, Math.min(contentMm + 4, 2000));
+    const guessed = Number.isFinite(heightMm) ? heightMm : 120;
+    const finalMm = rawPx > 20 && contentMm <= 600 ? Math.max(40, contentMm + 4) : Math.max(40, Math.min(guessed, 600));
 
+    doc.querySelectorAll("style").forEach((node) => {
+      node.textContent = (node.textContent || "").replace(/@page\s*\{[^}]*\}/gi, "");
+    });
     const style = doc.createElement("style");
     style.textContent = [
       `@page { size: ${widthMm}mm ${finalMm}mm; margin: 0; }`,
-      `html, body { width: ${widthMm}mm !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }`,
+      `@media print { @page { size: ${widthMm}mm ${finalMm}mm; margin: 0; } }`,
+      `html, body, .sheet { width: ${widthMm}mm !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }`,
+      `.sheet { padding: 2mm 2.5mm 3mm !important; }`,
       `body, body * { color: #000 !important; opacity: 1 !important; }`,
       `.head-dark, .head-dark * { color: #fff !important; background: #000 !important; }`,
     ].join(" ");

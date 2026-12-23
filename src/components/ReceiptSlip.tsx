@@ -496,13 +496,9 @@ export function SlipPreview({
       const doc = iframeRef.current?.contentDocument;
       if (!doc) return;
       // Measure actual content height and resize to fit
-      const body = doc.body;
-      const html = doc.documentElement;
-      const h = Math.max(
-        body.scrollHeight, body.offsetHeight,
-        html.scrollHeight, html.offsetHeight,
-      );
-      if (h > 20) setIframeH(`${h}px`);
+      const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
+      const h = Math.ceil(sheet.getBoundingClientRect().height || sheet.offsetHeight || 0);
+      if (h > 20 && h < 4000) setIframeH(`${h + 8}px`);
     } catch {
       // cross-origin guard — keep calculated height
     }
@@ -706,13 +702,9 @@ function ReceiptIframe({
     try {
       const doc = ref.current?.contentDocument;
       if (!doc) return;
-      const body = doc.body;
-      const docEl = doc.documentElement;
-      const measured = Math.max(
-        body.scrollHeight, body.offsetHeight,
-        docEl.scrollHeight, docEl.offsetHeight,
-      );
-      if (measured > 20) setH(`${measured + 8}px`);
+      const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
+      const measured = Math.ceil(sheet.getBoundingClientRect().height || sheet.offsetHeight || 0);
+      if (measured > 20 && measured < 4000) setH(`${measured + 8}px`);
     } catch { /* cross-origin */ }
   }
 

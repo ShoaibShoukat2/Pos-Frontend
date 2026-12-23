@@ -130,11 +130,13 @@ export function buildReceiptHtml({
   const widthMm = paper === "A4" ? 210 : tiny ? 58 : 80;
   const padX = paper === "A4" ? "14mm" : tiny ? "2mm" : "2.5mm";
   const lineMm = Math.max(1, lines.length) * (tiny ? 8 : 9);
+  // Thermal page must be the slip itself. "auto" makes roll drivers use the
+  // whole paper length, so the printer feeds until the roll is empty.
   const heightMm =
     paper === "A4"
       ? 297
       : Math.min(
-          2000,
+          600,
           Math.max(
             50,
             24 +
@@ -170,9 +172,10 @@ export function buildReceiptHtml({
       <div class="totals">${totalsHtml}</div>`
       : `<div class="cols"><span>Item</span><span>Amount</span></div>${itemRows}<div class="rule"></div>${totalsHtml}`;
 
+  const pageSize = paper === "A4" ? "A4 portrait" : `${widthMm}mm ${heightMm}mm`;
   const css = `
   @page {
-    size: ${paper === "A4" ? "A4 portrait" : `${widthMm}mm auto`};
+    size: ${pageSize};
     margin: ${paper === "A4" ? "10mm" : "0"};
   }
   * {
@@ -247,7 +250,7 @@ export function buildReceiptHtml({
   ` : ""}
   @media print {
     @page {
-      size: ${paper === "A4" ? "A4 portrait" : `${widthMm}mm auto`};
+      size: ${pageSize};
       margin: ${paper === "A4" ? "10mm" : "0"};
     }
     html, body {
@@ -275,7 +278,7 @@ export function buildReceiptHtml({
 <html>
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=${widthMm}" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(sale.number || "Invoice")}</title>
 <style>${css}</style>
 </head>
