@@ -94,18 +94,28 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   const kind = paperKind(paper);
   const widthMm = kind === "a4" ? 210 : kind === "58mm" ? 58 : 80;
 
-  // Guard: prevent double-print if called twice
-  const printKey = `receipt_print_${Date.now()}`;
+  // Guard: prevent double-print
   if ((window as any).__activePrint) {
     return { success: false, printer: "", reason: "A print job is already in progress." };
   }
+  const printKey = `receipt_${Date.now()}`;
   (window as any).__activePrint = printKey;
 
   const iframe = document.createElement("iframe");
   iframe.setAttribute("title", "invoice-print");
   iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText = `position:fixed;left:-12000px;top:0;width:${widthMm}mm;height:${Math.max(heightMm, 80)}mm;border:0;`;
+  // Off-screen but NOT display:none — browser must render it to measure height
+  iframe.style.cssText = [
+    "position:fixed",
+    "left:-9999px",
+    "top:0",
+    `width:${widthMm}mm`,
+    `height:${Math.max(heightMm, 60)}mm`,
+    "border:0",
+    "visibility:hidden",
+  ].join(";");
   document.body.appendChild(iframe);
+
   const win = iframe.contentWindow;
   const doc = iframe.contentDocument;
   if (!win || !doc) {
@@ -113,27 +123,44 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
     delete (window as any).__activePrint;
     return { success: false, printer: "", reason: "Could not open the invoice for printing." };
   }
+
+  // Write HTML
   doc.open();
   doc.write(html);
   doc.close();
+
+  // Wait for load + images
   await waitForFrame(iframe);
   await waitForImages(doc);
 
+  // For thermal: measure ACTUAL rendered height then override @page
   if (kind !== "a4") {
+    // Let browser render at correct width first
+    iframe.style.visibility = "visible";
+    await new Promise<void>((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => r())));
+
     const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
-    const heightPx = Math.ceil(Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height));
-    // Add small buffer — prevent cutting last line
-    const tall = Math.max(40, Math.min(Math.ceil((heightPx * 25.4) / 96) + 6, 2000));
+    const rawPx = Math.max(
+      sheet.scrollHeight,
+      sheet.offsetHeight,
+      doc.body.scrollHeight,
+      doc.documentElement.scrollHeight,
+    );
+
+    // px → mm (96dpi screen → mm)
+    const contentMm = Math.ceil((rawPx / 96) * 25.4);
+    // Add 4mm bottom margin so last line doesn't get cut
+    const finalMm = Math.max(40, Math.min(contentMm + 4, 2000));
+
     const style = doc.createElement("style");
     style.textContent = [
-      `@page{size:${widthMm}mm ${tall}mm;margin:0;}`,
-      `html,body,.sheet{width:${widthMm}mm!important;height:auto!important;min-height:0!important;}`,
-      `html,body{overflow:hidden!important;margin:0!important;page-break-after:avoid!important;}`,
-      `body,body *{color:#000!important;opacity:1!important;}`,
-      `.head-dark,.head-dark *{color:#fff!important;background:#000!important;}`,
+      `@page { size: ${widthMm}mm ${finalMm}mm; margin: 0; }`,
+      `html, body { width: ${widthMm}mm !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }`,
+      `body, body * { color: #000 !important; opacity: 1 !important; }`,
+      `.head-dark, .head-dark * { color: #fff !important; background: #000 !important; }`,
     ].join(" ");
     doc.head.appendChild(style);
-    iframe.style.height = `${tall}mm`;
+    iframe.style.height = `${finalMm}mm`;
   }
 
   try {
@@ -141,15 +168,13 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
     win.print();
     return { success: true, printer: "", reason: "" };
   } catch {
-    return { success: false, printer: "", reason: "Could not send the invoice to the printer." };
+    return { success: false, printer: "", reason: "Could not send to printer." };
   } finally {
-    // Remove iframe after print dialog closes — not before
     const cleanup = () => {
       delete (window as any).__activePrint;
-      try { iframe.remove(); } catch {}
+      try { document.body.removeChild(iframe); } catch {}
     };
     win.addEventListener("afterprint", cleanup, { once: true });
-    // Safety fallback — remove after 30s regardless
     window.setTimeout(cleanup, 30000);
   }
 }
