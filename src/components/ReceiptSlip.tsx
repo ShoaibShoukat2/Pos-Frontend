@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { Printer } from "lucide-react";
@@ -596,35 +596,40 @@ export function ReceiptReview({
   if (!open || !sale) return null;
 
   const L = (k: string) => rcptLabel(k, urduSlip);
+  const built = buildReceiptHtml({ sale, shop, invoice: printed, tendered });
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-ink-950/45 p-3 sm:p-6">
+    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-3 sm:p-6">
       <div
-        className="invoice-pop my-auto flex max-h-[94dvh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-        style={{ width: frame }}
+        className="receipt-no-print my-4 w-full rounded-2xl bg-white shadow-2xl"
+        style={{ maxWidth: paper === "A4" ? "210mm" : paper === "58mm" ? "360px" : "400px" }}
       >
-        <div className="receipt-no-print flex shrink-0 items-center justify-between gap-3 border-b border-paper-200 px-3 py-2">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-copper-600">{L("slip")}</p>
-            <p className="font-medium text-ink-950">{sale.number}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">{L("slip")}</p>
+            <p className="font-semibold text-slate-900">{sale.number}</p>
           </div>
-          <button type="button" onClick={onClose} className="min-h-11 px-1 text-sm text-ink-700/70 hover:text-ink-950">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          >
             {L("done")}
           </button>
         </div>
 
-        {/* Design + language toggles */}
-        <div className="receipt-no-print flex shrink-0 flex-wrap items-center gap-1.5 border-b border-paper-200 px-2 py-2">
+        {/* Size + Design + Language toggles */}
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-2.5">
           {(["58mm", "80mm", "A4"] as const).map((size) => (
             <button
               key={size}
               type="button"
-              onClick={() => {
-                setPaper(size);
-                onPaperSize?.(size);
-              }}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                paper === size ? "bg-ink-950 text-paper-50" : "bg-paper-100 text-ink-800"
+              onClick={() => { setPaper(size); onPaperSize?.(size); }}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                paper === size
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
               {size}
@@ -635,55 +640,55 @@ export function ReceiptReview({
               key={item.id}
               type="button"
               onClick={() => setDesign(item.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                design === item.id ? "bg-ink-950 text-paper-50" : "bg-paper-100 text-ink-800"
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                design === item.id
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
               {item.label}
             </button>
           ))}
-          {/* Language toggle on receipt */}
-          <div className="ml-auto flex items-center gap-1 rounded-full border border-paper-200 p-0.5">
+          <div className="ml-auto flex items-center gap-1 rounded-full border border-slate-200 p-0.5">
             <button
               type="button"
               onClick={() => setUrduSlip(false)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                !urduSlip ? "bg-ink-950 text-paper-50" : "text-ink-700/60 hover:text-ink-950"
-              }`}
-            >
-              EN
-            </button>
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${!urduSlip ? "bg-slate-900 text-white" : "text-slate-500"}`}
+            >EN</button>
             <button
               type="button"
               onClick={() => setUrduSlip(true)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                urduSlip ? "bg-ink-950 text-paper-50" : "text-ink-700/60 hover:text-ink-950"
-              }`}
-            >
-              اردو
-            </button>
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${urduSlip ? "bg-slate-900 text-white" : "text-slate-500"}`}
+            >اردو</button>
           </div>
         </div>
 
-        <div className="min-h-0 shrink overflow-y-auto bg-white">
-          <div id="receipt-print-root" className="receipt-fit">
-            {sale.lines ? (
-              <ReceiptSlip sale={sale} shop={shop} invoice={printed} tendered={tendered} urdu={urduSlip} />
-            ) : (
-              <p className="py-10 text-center text-sm font-semibold text-ink-700/60">Opening invoice…</p>
-            )}
-          </div>
+        {/* Receipt preview — iframe so it renders exactly as it will print */}
+        <div id="receipt-print-root" className="bg-white px-3 py-3">
+          <ReceiptIframe built={built} paper={paper} />
         </div>
-        <div className="receipt-no-print grid shrink-0 grid-cols-2 gap-2 border-t border-paper-200 p-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
+
+        {/* Footer */}
+        <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          >
             {L("done")}
-          </Button>
-          <Button type="button" variant="copper" onClick={() => { void sendSlip(); }}>
-            <Printer size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => { void sendSlip(); }}
+            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            <Printer size={15} />
             {L("print")}
-          </Button>
+          </button>
         </div>
       </div>
     </div>
   );
+}
+
 }
