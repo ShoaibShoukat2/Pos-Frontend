@@ -111,10 +111,10 @@ async function printHtmlInBrowser(html: string, paper: ReceiptPaper, heightMm: n
   await waitForImages(doc);
   if (kind !== "a4") {
     const sheet = (doc.querySelector(".sheet") as HTMLElement | null) || doc.body;
-    const heightPx = Math.ceil(Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height, doc.body.scrollHeight));
-    const tall = Math.max(60, Math.min(Math.ceil((heightPx * 25.4) / 96) + 8, 600));
+    const heightPx = Math.ceil(Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height));
+    const tall = Math.max(40, Math.min(Math.ceil((heightPx * 25.4) / 96) + 3, 2000));
     const style = doc.createElement("style");
-    style.textContent = `@page{size:${widthMm}mm ${tall}mm;margin:0;} html,body,.sheet{width:${widthMm}mm!important;height:${tall}mm!important;min-height:0!important;overflow:hidden!important;margin:0!important;page-break-after:avoid!important;}`;
+    style.textContent = `@page{size:${widthMm}mm ${tall}mm;margin:0;} html,body,.sheet{width:${widthMm}mm!important;height:auto!important;min-height:0!important;overflow:hidden!important;margin:0!important;page-break-after:avoid!important;background:#fff!important;color:#000!important;-webkit-font-smoothing:none!important;} body,body *{color:#000!important;opacity:1!important;} .head-dark,.head-dark *{color:#fff!important;background:#000!important;}`;
     doc.head.appendChild(style);
     iframe.style.height = `${tall}mm`;
   }

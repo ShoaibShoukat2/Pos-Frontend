@@ -124,10 +124,10 @@ export function ReceiptSlip({
       <article className={`receipt-slip receipt-design-bold ${paperClass(invoice?.paper_size)}`} dir={dir}>
         <header className="bg-ink-950 px-3 py-4 text-center text-paper-50">
           {logo ? <img src={logo} alt="" className="mx-auto mb-2 h-10 object-contain" /> : null}
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-copper-400">{L("invoice")}</p>
-          <h1 className="mt-1 font-display text-2xl leading-tight">{shopName}</h1>
-          {address ? <p className="mt-1 text-[11px] text-paper-50/70">{address}</p> : null}
-          {shop?.phone ? <p className="text-[11px] text-paper-50/70">{shop.phone}</p> : null}
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-white">{L("invoice")}</p>
+          <h1 className="mt-1 font-display text-2xl leading-tight text-white">{shopName}</h1>
+          {address ? <p className="mt-1 text-[11px] font-semibold text-white">{address}</p> : null}
+          {shop?.phone ? <p className="text-[11px] font-semibold text-white">{shop.phone}</p> : null}
         </header>
         <div className="space-y-2 px-3 py-3">
           <Meta sale={sale} invoice={invoice} method={method} L={L} />
@@ -146,18 +146,18 @@ export function ReceiptSlip({
   if (design === "formal") {
     return (
       <article className={`receipt-slip receipt-design-formal ${paperClass(invoice?.paper_size)} ${wide ? "receipt-slip-a4" : ""}`} dir={dir}>
-        <header className="flex items-start justify-between gap-4 border-b-2 border-ink-950 pb-3">
+        <header className="flex items-start justify-between gap-4 border-b-2 border-black pb-3">
           <div>
             {logo ? <img src={logo} alt="" className="mb-2 h-12 object-contain" /> : null}
-            <h1 className="font-display text-xl leading-tight text-ink-950">{shopName}</h1>
-            {address ? <p className="mt-1 text-[11px] text-ink-700/75">{address}</p> : null}
-            {shop?.phone ? <p className="text-[11px] text-ink-700/75">{L("tel")} {shop.phone}</p> : null}
-            {shop?.tax_number ? <p className="text-[11px] text-ink-700/75">{L("ntn")} {shop.tax_number}</p> : null}
+            <h1 className="font-display text-xl font-extrabold leading-tight text-black">{shopName}</h1>
+            {address ? <p className="mt-1 text-[11px] font-semibold text-black">{address}</p> : null}
+            {shop?.phone ? <p className="text-[11px] font-semibold text-black">{L("tel")} {shop.phone}</p> : null}
+            {shop?.tax_number ? <p className="text-[11px] font-semibold text-black">{L("ntn")} {shop.tax_number}</p> : null}
           </div>
           <div className="text-right">
-            <p className="font-display text-3xl leading-none text-ink-950">{L("invoice")}</p>
-            <p className="mt-2 text-xs font-medium">{sale.number}</p>
-            {when(sale) ? <p className="text-[11px] text-ink-700/70">{when(sale)}</p> : null}
+            <p className="font-display text-3xl font-extrabold leading-none text-black">{L("invoice")}</p>
+            <p className="mt-2 text-xs font-bold text-black">{sale.number}</p>
+            {when(sale) ? <p className="text-[11px] font-semibold text-black">{when(sale)}</p> : null}
           </div>
         </header>
         <div className="mt-3">
@@ -166,7 +166,7 @@ export function ReceiptSlip({
         <div className="mt-3">
           <ItemList lines={lines} wide L={L} />
         </div>
-        <div className="mt-3 ml-auto w-full max-w-xs border border-ink-950/20 p-3">
+        <div className="mt-3 ml-auto w-full max-w-xs border-2 border-black p-3">
           <Totals sale={sale} discount={discount} given={given} change={change} due={due} method={method} L={L} />
         </div>
         <Footer invoice={invoice} />
@@ -178,9 +178,9 @@ export function ReceiptSlip({
     return (
       <article className={`receipt-slip receipt-design-compact ${paperClass(invoice?.paper_size)}`} dir={dir}>
         <header className="text-center">
-          <h1 className="text-sm font-semibold leading-tight">{shopName}</h1>
-          {address ? <p className="text-[10px] leading-snug text-ink-700/70">{address}</p> : null}
-          <p className="text-[10px] text-ink-700/70">
+          <h1 className="text-sm font-extrabold leading-tight text-black">{shopName}</h1>
+          {address ? <p className="text-[10px] font-semibold leading-snug text-black">{address}</p> : null}
+          <p className="text-[10px] font-semibold text-black">
             {sale.number}
             {when(sale) ? ` · ${when(sale)}` : ""}
           </p>
@@ -201,13 +201,13 @@ export function ReceiptSlip({
         {invoice?.show_logo && shop?.logo ? (
           <img src={shop.logo} alt="" className="mx-auto mb-2 h-12 object-contain" />
         ) : null}
-        <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-ink-700/55">{L("invoice")}</p>
-        <h1 className="mt-1 font-display text-xl leading-tight text-ink-950">{shopName}</h1>
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-black">{L("invoice")}</p>
+        <h1 className="mt-1 font-display text-xl leading-tight text-black">{shopName}</h1>
         {shop?.address || shop?.city ? (
-          <p className="mt-1 text-[11px] leading-snug text-ink-700/75">{address}</p>
+          <p className="mt-1 text-[11px] font-semibold leading-snug text-black">{address}</p>
         ) : null}
-        {shop?.phone ? <p className="text-[11px] text-ink-700/75">{L("tel")} {shop.phone}</p> : null}
-        {shop?.tax_number ? <p className="text-[11px] text-ink-700/75">{L("ntn")} {shop.tax_number}</p> : null}
+        {shop?.phone ? <p className="text-[11px] font-semibold text-black">{L("tel")} {shop.phone}</p> : null}
+        {shop?.tax_number ? <p className="text-[11px] font-semibold text-black">{L("ntn")} {shop.tax_number}</p> : null}
       </header>
 
       <div className="receipt-rule" />
@@ -224,11 +224,11 @@ export function ReceiptSlip({
 
       <div className="receipt-rule" />
       {lines.length === 0 ? (
-        <p className="py-3 text-center text-xs text-ink-700/70">{L("no_items")}</p>
+        <p className="py-3 text-center text-xs font-semibold text-black">{L("no_items")}</p>
       ) : wide ? (
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-ink-950/20 text-[10px] uppercase tracking-wide text-ink-700/60">
+            <tr className="border-b-2 border-black text-[10px] font-extrabold uppercase tracking-wide text-black">
               <th className="pb-1.5 font-semibold">{L("item")}</th>
               <th className="pb-1.5 text-right font-semibold">{L("qty")}</th>
               <th className="pb-1.5 text-right font-semibold">{L("rate")}</th>
@@ -237,42 +237,42 @@ export function ReceiptSlip({
           </thead>
           <tbody>
             {lines.map((line, i) => (
-              <tr key={line.id || `${line.sku}-${i}`} className="border-b border-ink-950/10">
+              <tr key={line.id || `${line.sku}-${i}`} className="border-b border-black">
                 <td className="py-1.5 pr-3 align-top">
-                  <span className="block font-medium text-ink-950">{line.product_name}</span>
+                  <span className="block font-extrabold text-black">{line.product_name}</span>
                   {line.variant_name && line.variant_name !== line.product_name ? (
-                    <span className="block text-[10px] text-ink-700/60">{line.variant_name}</span>
+                    <span className="block text-[10px] font-semibold text-black">{line.variant_name}</span>
                   ) : null}
-                  {line.sku ? <span className="block text-[10px] text-ink-700/55">{line.sku}</span> : null}
+                  {line.sku ? <span className="block text-[10px] font-semibold text-black">{line.sku}</span> : null}
                 </td>
                 <td className="py-1.5 text-right align-top tabular-nums">{fmtQty(line.quantity)}</td>
                 <td className="py-1.5 text-right align-top tabular-nums">{rs(line.promo_price || line.unit_price)}</td>
-                <td className="py-1.5 text-right align-top font-medium tabular-nums">{rs(line.line_total)}</td>
+                <td className="py-1.5 text-right align-top font-extrabold tabular-nums text-black">{rs(line.line_total)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
         <div>
-          <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-ink-700/55">
+          <div className="flex justify-between text-[10px] font-extrabold uppercase tracking-wide text-black">
             <span>{L("item")}</span>
             <span>{L("amount")}</span>
           </div>
           {lines.map((line, i) => {
             const unit = num(line.promo_price || line.unit_price);
             return (
-              <div key={line.id || `${line.sku}-${i}`} className="border-b border-dashed border-ink-950/15 py-1.5">
-                <p className="text-xs font-medium leading-snug text-ink-950">{line.product_name}</p>
+              <div key={line.id || `${line.sku}-${i}`} className="border-b border-dashed border-black py-1.5">
+                <p className="text-xs font-extrabold leading-snug text-black">{line.product_name}</p>
                 {line.variant_name && line.variant_name !== line.product_name ? (
-                  <p className="text-[10px] text-ink-700/60">{line.variant_name}</p>
+                  <p className="text-[10px] font-semibold text-black">{line.variant_name}</p>
                 ) : null}
-                <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[11px]">
-                  <span className="text-ink-700/70">
+                <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[11px] font-semibold text-black">
+                  <span>
                     {L("qty")} {fmtQty(line.quantity)}
                     {unit > 0 ? ` × ${rs(unit)}` : ""}
                     {line.sku ? ` · ${line.sku}` : ""}
                   </span>
-                  <span className="shrink-0 font-medium tabular-nums text-ink-950">{rs(line.line_total)}</span>
+                  <span className="shrink-0 font-extrabold tabular-nums text-black">{rs(line.line_total)}</span>
                 </div>
               </div>
             );
@@ -284,7 +284,7 @@ export function ReceiptSlip({
       <div className={wide ? "ml-auto w-72" : ""}>
         <Row label={L("subtotal")} value={rs(sale.subtotal || sale.total)} />
         {discount > 0 ? <Row label={L("discount")} value={`− ${rs(discount)}`} /> : null}
-        <div className="my-1 border-t border-ink-950/20 pt-1">
+          <div className="my-1 border-t-2 border-black pt-1">
           <Row label={L("total")} value={rs(total)} strong />
         </div>
         <Row label={L("paid")} value={rs(given)} />
@@ -296,10 +296,10 @@ export function ReceiptSlip({
       {invoice?.footer_note ? (
         <>
           <div className="receipt-rule" />
-          <p className="text-center text-[11px] leading-snug text-ink-800">{invoice.footer_note}</p>
+          <p className="text-center text-[11px] font-bold leading-snug text-black">{invoice.footer_note}</p>
         </>
       ) : null}
-      {invoice?.terms ? <p className="mt-2 text-center text-[10px] leading-snug text-ink-700/70">{invoice.terms}</p> : null}
+      {invoice?.terms ? <p className="mt-2 text-center text-[10px] font-semibold leading-snug text-black">{invoice.terms}</p> : null}
     </article>
   );
 }
@@ -341,7 +341,7 @@ function ItemList({
   L: (k: string) => string;
 }) {
   if (lines.length === 0) {
-    return <p className="py-3 text-center text-xs text-ink-700/70">{L("no_items")}</p>;
+    return <p className="py-3 text-center text-xs font-semibold text-black">{L("no_items")}</p>;
   }
   if (!wide) {
     return (
@@ -349,14 +349,14 @@ function ItemList({
         {lines.map((line, i) => {
           const unit = num(line.promo_price || line.unit_price);
           return (
-            <div key={line.id || `${line.sku}-${i}`} className="border-b border-dashed border-ink-950/15 py-1">
-              <p className={`${compact ? "text-[11px]" : "text-xs"} font-medium leading-snug text-ink-950`}>{line.product_name}</p>
-              <div className="flex items-baseline justify-between gap-2 text-[10px]">
-                <span className="text-ink-700/70">
+            <div key={line.id || `${line.sku}-${i}`} className="border-b border-dashed border-black py-1">
+              <p className={`${compact ? "text-[11px]" : "text-xs"} font-extrabold leading-snug text-black`}>{line.product_name}</p>
+              <div className="flex items-baseline justify-between gap-2 text-[10px] font-semibold text-black">
+                <span>
                   {fmtQty(line.quantity)}
                   {unit > 0 ? ` × ${rs(unit)}` : ""}
                 </span>
-                <span className="font-medium tabular-nums">{rs(line.line_total)}</span>
+                <span className="font-extrabold tabular-nums">{rs(line.line_total)}</span>
               </div>
             </div>
           );
@@ -367,7 +367,7 @@ function ItemList({
   return (
     <table className="w-full border-collapse text-left text-xs">
       <thead>
-        <tr className="border-b border-ink-950 text-[10px] uppercase tracking-wide">
+        <tr className="border-b-2 border-black text-[10px] font-extrabold uppercase tracking-wide text-black">
           <th className="py-1 font-semibold">{L("item")}</th>
           <th className="py-1 text-right font-semibold">{L("qty")}</th>
           <th className="py-1 text-right font-semibold">{L("rate")}</th>
@@ -376,16 +376,16 @@ function ItemList({
       </thead>
       <tbody>
         {lines.map((line, i) => (
-          <tr key={line.id || `${line.sku}-${i}`} className="border-b border-ink-950/10">
+          <tr key={line.id || `${line.sku}-${i}`} className="border-b border-black">
             <td className="py-1.5 pr-2">
-              <span className="block font-medium">{line.product_name}</span>
+              <span className="block font-extrabold text-black">{line.product_name}</span>
               {line.variant_name && line.variant_name !== line.product_name ? (
-                <span className="block text-[10px] text-ink-700/60">{line.variant_name}</span>
+                <span className="block text-[10px] font-semibold text-black">{line.variant_name}</span>
               ) : null}
             </td>
             <td className="py-1.5 text-right tabular-nums">{fmtQty(line.quantity)}</td>
             <td className="py-1.5 text-right tabular-nums">{rs(line.promo_price || line.unit_price)}</td>
-            <td className="py-1.5 text-right font-medium tabular-nums">{rs(line.line_total)}</td>
+            <td className="py-1.5 text-right font-extrabold tabular-nums text-black">{rs(line.line_total)}</td>
           </tr>
         ))}
       </tbody>
@@ -418,7 +418,7 @@ function Totals({
       <Row label={L("subtotal")} value={rs(sale.subtotal || sale.total)} />
       {discount > 0 ? <Row label={L("discount")} value={`− ${rs(discount)}`} /> : null}
       {hideTotal ? null : (
-        <div className="my-1 border-t border-ink-950/20 pt-1">
+        <div className="my-1 border-t-2 border-black pt-1">
           <Row label={L("total")} value={rs(total)} strong />
         </div>
       )}
@@ -437,10 +437,10 @@ function Footer({ invoice }: { invoice?: InvoiceSettings | null }) {
       {invoice.footer_note ? (
         <>
           <div className="receipt-rule" />
-          <p className="text-center text-[11px] leading-snug text-ink-800">{invoice.footer_note}</p>
+          <p className="text-center text-[11px] font-bold leading-snug text-black">{invoice.footer_note}</p>
         </>
       ) : null}
-      {invoice.terms ? <p className="mt-2 text-center text-[10px] leading-snug text-ink-700/70">{invoice.terms}</p> : null}
+      {invoice.terms ? <p className="mt-2 text-center text-[10px] font-semibold leading-snug text-black">{invoice.terms}</p> : null}
     </div>
   );
 }
@@ -448,8 +448,8 @@ function Footer({ invoice }: { invoice?: InvoiceSettings | null }) {
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 text-xs ${strong ? "mt-1" : ""}`}>
-      <span className="shrink-0 text-ink-700/70">{label}</span>
-      <span className={`min-w-0 break-words text-right tabular-nums ${strong ? "font-display text-base text-ink-950" : "text-ink-950"}`}>
+      <span className="shrink-0 font-semibold text-black">{label}</span>
+      <span className={`min-w-0 break-words text-right tabular-nums text-black ${strong ? "font-display text-base font-extrabold" : "font-bold"}`}>
         {value}
       </span>
     </div>

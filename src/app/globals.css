@@ -170,15 +170,26 @@ input, select, textarea {
 th, td { overflow-wrap: break-word; }
 
 /* ── Receipt / Print ────────────────────────────────────────────────────────── */
-/* Receipt uses hardcoded near-black so it prints correctly regardless of theme */
+/* Receipt uses hardcoded black so it prints dark and readable on thermal paper */
 .receipt-slip {
   border-radius: 2px;
   background: #ffffff;
   padding: 1rem 0.75rem;
-  color: #14110e;   /* original ink — dark for print */
+  color: #000000;
+  font-weight: 600;
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+  -webkit-font-smoothing: none;
+}
+.receipt-slip,
+.receipt-slip * {
+  color: #000000;
+  opacity: 1;
+}
+.receipt-design-bold header,
+.receipt-design-bold header * {
+  color: #ffffff;
 }
 .receipt-design-bold    { overflow: hidden; padding: 0; }
 .receipt-design-compact { padding: 0.5rem; font-size: 11px; }
@@ -188,7 +199,7 @@ th, td { overflow-wrap: break-word; }
 .receipt-paper-a4  { width: 190mm; max-width: 100%; }
 .receipt-rule {
   margin: 0.5rem 0;
-  border-top: 1px dashed rgba(20,17,14,0.22);
+  border-top: 1.5px dashed #000000;
 }
 
 @page receipt-80 { size: 80mm auto; margin: 2mm; }
@@ -222,6 +233,28 @@ th, td { overflow-wrap: break-word; }
   .receipt-design-bold  { padding: 0 !important; }
   .receipt-design-formal{ padding: 6mm !important; }
   .receipt-no-print     { display: none !important; }
+  #receipt-print-root,
+  #receipt-print-root .receipt-slip,
+  #receipt-print-root .receipt-slip * {
+    color: #000000 !important;
+    opacity: 1 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    -webkit-font-smoothing: none !important;
+  }
+  #receipt-print-root .receipt-slip {
+    background: #ffffff !important;
+    font-weight: 700 !important;
+  }
+  #receipt-print-root .receipt-rule,
+  #receipt-print-root .receipt-slip [class*="border"] {
+    border-color: #000000 !important;
+  }
+  #receipt-print-root .receipt-design-bold header,
+  #receipt-print-root .receipt-design-bold header * {
+    color: #ffffff !important;
+    background: #000000 !important;
+  }
 }
 
 /* ── Misc utilities ─────────────────────────────────────────────────────────── */

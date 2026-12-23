@@ -129,22 +129,22 @@ export function buildReceiptHtml({
 
   const widthMm = paper === "A4" ? 210 : tiny ? 58 : 80;
   const padX = paper === "A4" ? "14mm" : tiny ? "2mm" : "2.5mm";
-  const lineMm = Math.max(1, lines.length) * (tiny ? 9 : 10);
+  const lineMm = Math.max(1, lines.length) * (tiny ? 8 : 9);
   const heightMm =
     paper === "A4"
       ? 297
       : Math.min(
-          400,
+          2000,
           Math.max(
-            85,
-            28 +
+            50,
+            24 +
               (logo ? 12 : 0) +
-              18 +
-              meta.filter((row) => row[1]).length * 4.6 +
-              lineMm +
-              totals.length * 5 +
               16 +
-              (terms ? 10 : 0),
+              meta.filter((row) => row[1]).length * 4.4 +
+              lineMm +
+              totals.length * 4.6 +
+              12 +
+              (terms ? 8 : 0),
           ),
         );
 
@@ -171,7 +171,7 @@ export function buildReceiptHtml({
       : `<div class="cols"><span>Item</span><span>Amount</span></div>${itemRows}<div class="rule"></div>${totalsHtml}`;
 
   const css = `
-  @page { size: ${widthMm}mm ${paper === "A4" ? 297 : heightMm}mm; margin: 0; }
+  @page { size: ${widthMm}mm ${paper === "A4" ? "297mm" : "auto"}; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body {
     margin: 0;
@@ -182,11 +182,14 @@ export function buildReceiptHtml({
     overflow: ${paper === "A4" ? "visible" : "hidden"};
     background: #fff;
     color: #000;
+    -webkit-font-smoothing: none;
   }
+  body, body * { color: #000; opacity: 1; }
   body {
     font-family: Arial, Helvetica, sans-serif;
-    font-size: ${tiny ? "11px" : narrow ? "12px" : "13px"};
-    line-height: 1.25;
+    font-size: ${tiny ? "12px" : narrow ? "13px" : "13px"};
+    line-height: 1.3;
+    font-weight: 700;
   }
   .sheet {
     width: ${widthMm}mm;
@@ -194,27 +197,28 @@ export function buildReceiptHtml({
     padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`};
   }
   .head { text-align: center; ${boldHead ? "background:#000;color:#fff;padding:3mm 2mm;" : ""} }
+  ${boldHead ? ".head-dark, .head-dark * { color:#fff !important; }" : ""}
   .logo { display:block; height:${paper === "A4" ? "42px" : "28px"}; width:auto; max-width:70%; margin:0 auto 3px; object-fit:contain; }
-  .kicker { letter-spacing:.16em; font-size:8px; font-weight:700; text-transform:uppercase; margin:0 0 1px; }
-  h1 { font-size:${paper === "A4" ? "22px" : tiny ? "14px" : "15px"}; line-height:1.15; margin:1px 0 2px; font-weight:800; }
-  .muted { margin:0; font-size:${tiny ? "10px" : "11px"}; font-weight:600; }
-  .rule { border:0; border-top:1px solid #000; height:0; margin:4px 0; }
-  .meta { display:flex; justify-content:space-between; gap:8px; font-size:${tiny ? "10.5px" : "11.5px"}; padding:1px 0; font-weight:600; }
-  .meta span:last-child { text-align:right; font-weight:700; }
-  .cols { display:flex; justify-content:space-between; font-size:8.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; border-bottom:1.5px solid #000; padding-bottom:2px; margin:2px 0 1px; }
-  .item { padding:3px 0 4px; border-bottom:1px dashed #111; }
-  .name { font-weight:800; font-size:${tiny ? "11.5px" : "12.5px"}; }
-  .var { font-size:${tiny ? "10px" : "11px"}; margin-top:1px; }
-  .row { display:flex; justify-content:space-between; gap:8px; margin-top:1px; font-size:${tiny ? "10.5px" : "11.5px"}; font-weight:600; }
+  .kicker { letter-spacing:.16em; font-size:${tiny ? "10px" : "11px"}; font-weight:800; text-transform:uppercase; margin:0 0 1px; color:#000; }
+  h1 { font-size:${paper === "A4" ? "22px" : tiny ? "15px" : "16px"}; line-height:1.15; margin:1px 0 2px; font-weight:800; color:#000; }
+  .muted { margin:0; font-size:${tiny ? "11px" : "12px"}; font-weight:700; color:#000; }
+  .rule { border:0; border-top:1.5px solid #000; height:0; margin:4px 0; }
+  .meta { display:flex; justify-content:space-between; gap:8px; font-size:${tiny ? "11.5px" : "12.5px"}; padding:1px 0; font-weight:700; color:#000; }
+  .meta span:last-child { text-align:right; font-weight:800; }
+  .cols { display:flex; justify-content:space-between; font-size:${tiny ? "10px" : "11px"}; font-weight:800; letter-spacing:.06em; text-transform:uppercase; border-bottom:2px solid #000; padding-bottom:2px; margin:2px 0 1px; color:#000; }
+  .item { padding:3px 0 4px; border-bottom:1.5px dashed #000; }
+  .name { font-weight:800; font-size:${tiny ? "12.5px" : "13.5px"}; color:#000; }
+  .var { font-size:${tiny ? "11px" : "12px"}; margin-top:1px; font-weight:700; color:#000; }
+  .row { display:flex; justify-content:space-between; gap:8px; margin-top:1px; font-size:${tiny ? "11.5px" : "12.5px"}; font-weight:700; color:#000; }
   .strong { font-weight:800; }
-  .sum { display:flex; justify-content:space-between; gap:8px; font-size:${tiny ? "11.5px" : "12.5px"}; padding:1px 0; font-weight:700; }
-  .sum.total { margin:3px 0 2px; border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; font-size:${tiny ? "14px" : "15px"}; font-weight:800; }
+  .sum { display:flex; justify-content:space-between; gap:8px; font-size:${tiny ? "12.5px" : "13.5px"}; padding:1px 0; font-weight:800; color:#000; }
+  .sum.total { margin:3px 0 2px; border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; font-size:${tiny ? "15px" : "16px"}; font-weight:800; }
   .foot { text-align:center; margin-top:6px; }
-  .thanks { margin:0; font-weight:800; font-size:${tiny ? "11px" : "12px"}; }
-  .terms { margin:3px 0 0; font-size:10px; }
+  .thanks { margin:0; font-weight:800; font-size:${tiny ? "12px" : "13px"}; color:#000; }
+  .terms { margin:3px 0 0; font-size:11px; font-weight:700; color:#000; }
   table { width:100%; border-collapse:collapse; margin-top:8px; }
-  th { font-size:10px; letter-spacing:.04em; text-transform:uppercase; border-bottom:2px solid #000; padding:4px 5px; font-weight:800; }
-  td { border-bottom:1px solid #ccc; padding:5px; vertical-align:top; }
+  th { font-size:11px; letter-spacing:.04em; text-transform:uppercase; border-bottom:2px solid #000; padding:4px 5px; font-weight:800; color:#000; }
+  td { border-bottom:1.5px solid #000; padding:5px; vertical-align:top; font-weight:700; color:#000; }
   .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .empty { text-align:center; padding:10px 0; }
   .totals { width:100%; margin-top:8px; }
@@ -227,7 +231,9 @@ export function buildReceiptHtml({
   ` : ""}
   @media print {
     html, body, .sheet { width: ${widthMm}mm !important; margin: 0 !important; min-height: 0 !important; }
-    html, body { height: auto !important; overflow: ${paper === "A4" ? "visible" : "hidden"} !important; }
+    html, body { height: auto !important; overflow: ${paper === "A4" ? "visible" : "hidden"} !important; color: #000 !important; background: #fff !important; }
+    body, body * { color: #000 !important; opacity: 1 !important; -webkit-font-smoothing: none !important; }
+    ${boldHead ? ".head-dark, .head-dark * { color: #fff !important; background: #000 !important; }" : ""}
     .sheet { padding: ${paper === "A4" ? "14mm" : `2mm ${padX} 3mm`} !important; }
     .item, .sum, .head, .foot { page-break-inside: avoid; break-inside: avoid; }
   }
@@ -246,7 +252,7 @@ export function buildReceiptHtml({
     ${
       formal && paper === "A4"
         ? `<div class="top"><div class="head">${shopBlock}</div><div class="badge"><p class="kicker">INVOICE</p><h2>${esc(sale.number || "")}</h2><p>${esc(when(sale))}</p></div></div>`
-        : `<header class="head">${shopBlock}</header><div class="rule"></div>`
+        : `<header class="head${boldHead ? " head-dark" : ""}">${shopBlock}</header><div class="rule"></div>`
     }
     ${metaHtml}
     <div class="rule"></div>
