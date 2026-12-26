@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";import { FormEvent, useEffect, useState } from "react";
 
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { ApiError, api, apiCached, fieldErrors, invalidateApiCache } from "@/lib/api";
@@ -343,6 +342,15 @@ export default function ProductDetailPage() {
           </Button>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+function PRow({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="w-28 shrink-0 text-slate-400">{label}</dt>
+      <dd className={`font-medium break-all ${warn ? "text-red-600" : "text-slate-700"}`}>{value}</dd>
     </div>
   );
 }
