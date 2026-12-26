@@ -9,7 +9,11 @@ import { ApiError, api, fieldErrors } from "@/lib/api";
 import { usePagedList } from "@/lib/query";
 import type { Supplier } from "@/lib/types";
 
-const blank = { name: "", phone: "", email: "", city: "", address: "", tax_number: "", notes: "" };
+const blank = {
+  name: "", phone: "", email: "", city: "", address: "",
+  tax_number: "", license_no: "", company_code: "", website: "",
+  salesman_name: "", salesman_phone: "", notes: "",
+};
 
 export default function SuppliersPage() {
   const list = usePagedList<Supplier>("/api/suppliers/");
@@ -56,7 +60,8 @@ export default function SuppliersPage() {
             <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
               <tr>
                 <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">City</th>
+                <th className="px-4 py-3">Salesman</th>
+                <th className="px-4 py-3">License No</th>
                 <th className="px-4 py-3">Orders</th>
                 <th className="px-4 py-3">Payable</th>
               </tr>
@@ -69,12 +74,17 @@ export default function SuppliersPage() {
                       {row.name}
                     </Link>
                     <p className="text-xs text-surface-400">{row.phone || row.email || "—"}</p>
+                    {row.city ? <p className="text-xs text-surface-400">{row.city}</p> : null}
                   </td>
-                  <td className="px-4 py-3">{row.city || "—"}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{row.salesman_name || "—"}</p>
+                    {row.salesman_phone ? <p className="text-xs text-surface-400">{row.salesman_phone}</p> : null}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs">{row.license_no || "—"}</td>
                   <td className="px-4 py-3">{row.order_count ?? 0}</td>
                   <td className="px-4 py-3">
                     <Badge tone={Number(row.payable_balance || 0) > 0 ? "warn" : "good"}>
-                      Rs {row.payable_balance || 0}
+                      Rs {Number(row.payable_balance || 0).toLocaleString()}
                     </Badge>
                   </td>
                 </tr>
@@ -104,6 +114,17 @@ export default function SuppliersPage() {
           <Field label="NTN / tax">
             <Input value={form.tax_number} onChange={(e) => setForm({ ...form, tax_number: e.target.value })} />
           </Field>
+          <Field label="License No">
+            <Input value={form.license_no} onChange={(e) => setForm({ ...form, license_no: e.target.value })} placeholder="DSL / License number" />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Salesman Name">
+              <Input value={form.salesman_name} onChange={(e) => setForm({ ...form, salesman_name: e.target.value })} />
+            </Field>
+            <Field label="Salesman Phone">
+              <Input value={form.salesman_phone} onChange={(e) => setForm({ ...form, salesman_phone: e.target.value })} />
+            </Field>
+          </div>
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save supplier"}
           </Button>

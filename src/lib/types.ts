@@ -495,10 +495,16 @@ export type Supplier = {
   address: string;
   city: string;
   tax_number: string;
+  license_no: string;
+  company_code: string;
+  website: string;
+  salesman_name: string;
+  salesman_phone: string;
   notes: string;
   is_active: boolean;
   payable_balance?: string;
   order_count?: number;
+  created_at?: string;
 };
 
 export type PurchaseOrderLine = {

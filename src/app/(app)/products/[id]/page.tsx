@@ -18,6 +18,7 @@ export default function ProductDetailPage() {
   const electronics = isElectronics(user);
   const restaurant = isRestaurant(user);
   const [product, setProduct] = useState<Product | null>(null);
+  const [supplierInfo, setSupplierInfo] = useState<any>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [open, setOpen] = useState(false);
@@ -38,6 +39,15 @@ export default function ProductDetailPage() {
   async function load() {
     const row = await api<Product>(`/api/products/${params.id}/`);
     setProduct(row);
+    // load supplier info via GR lines
+    try {
+      const grs = await api<{ results: any[] }>(`/api/goods-receipts/?search=${encodeURIComponent(row.sku || row.name)}`);
+      const list = Array.isArray(grs) ? grs : (grs as any).results || [];
+      if (list.length > 0 && list[0].supplier) {
+        const sup = await api<any>(`/api/suppliers/${list[0].supplier}/`);
+        setSupplierInfo(sup);
+      }
+    } catch { /* supplier info is optional */ }
   }
 
   useEffect(() => {
@@ -192,6 +202,45 @@ export default function ProductDetailPage() {
           </>
         )}
       </div>
+      {/* ── Pharmacy fields ── */}
+      {(product.batch_no || product.expiry_date || product.generic_name || product.strength || product.dosage_form) ? (
+        <div className="mb-6 card p-5">
+          <h2 className="mb-3 font-semibold text-slate-800">Pharmacy Details</h2>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {product.generic_name ? <PRow label="Generic Name" value={product.generic_name} /> : null}
+            {product.strength     ? <PRow label="Strength"     value={product.strength} /> : null}
+            {product.dosage_form  ? <PRow label="Dosage Form"  value={product.dosage_form} /> : null}
+            {product.batch_no     ? <PRow label="Batch No"     value={product.batch_no} /> : null}
+            {product.expiry_date  ? (
+              <PRow
+                label="Expiry"
+                value={new Date(product.expiry_date).toLocaleDateString("en-PK", { year: "numeric", month: "long" })}
+                warn={new Date(product.expiry_date) < new Date(Date.now() + 90 * 86400000)}
+              />
+            ) : null}
+          </dl>
+        </div>
+      ) : null}
+
+      {/* ── Supplier info ── */}
+      {supplierInfo ? (
+        <div className="mb-6 card p-5">
+          <h2 className="mb-3 font-semibold text-slate-800">Supplier / Company</h2>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <PRow label="Company"      value={supplierInfo.name} />
+            {supplierInfo.phone        ? <PRow label="Phone"       value={supplierInfo.phone} /> : null}
+            {supplierInfo.salesman_name? <PRow label="Salesman"    value={supplierInfo.salesman_name} /> : null}
+            {supplierInfo.salesman_phone?<PRow label="Salesman Cell" value={supplierInfo.salesman_phone} /> : null}
+            {supplierInfo.license_no   ? <PRow label="License No"  value={supplierInfo.license_no} /> : null}
+            {supplierInfo.tax_number   ? <PRow label="NTN"         value={supplierInfo.tax_number} /> : null}
+            {supplierInfo.address      ? <PRow label="Address"     value={supplierInfo.address} /> : null}
+          </dl>
+          <Link href={`/suppliers/${supplierInfo.id}`} className="mt-3 inline-block text-xs text-indigo-600 hover:underline">
+            View supplier ledger →
+          </Link>
+        </div>
+      ) : null}
+
       <div className="card overflow-hidden">
         <table className="w-full text-left text-sm">
           <thead className="bg-surface-50 text-xs uppercase tracking-wide text-surface-400">
